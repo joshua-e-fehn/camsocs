@@ -11,6 +11,7 @@
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
 import type * as authEmail from "../authEmail.js";
+import type * as broker_coverage from "../broker/coverage.js";
 import type * as broker_graph from "../broker/graph.js";
 import type * as broker_interactions from "../broker/interactions.js";
 import type * as broker_introductions from "../broker/introductions.js";
@@ -49,6 +50,7 @@ import type * as ingest_talks from "../ingest/talks.js";
 import type * as ingest_termDates from "../ingest/termDates.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_brokerRows from "../lib/brokerRows.js";
+import type * as lib_coverageConfirmations from "../lib/coverageConfirmations.js";
 import type * as lib_checkValue from "../lib/checkValue.js";
 import type * as lib_derived from "../lib/derived.js";
 import type * as lib_entityStore from "../lib/entityStore.js";
@@ -85,6 +87,7 @@ import type * as notifications from "../notifications.js";
 import type * as orgs from "../orgs.js";
 import type * as related from "../related.js";
 import type * as requestAgent from "../requestAgent.js";
+import type * as research from "../research.js";
 import type * as retention from "../retention.js";
 import type * as runs from "../runs.js";
 import type * as searchConsole from "../searchConsole.js";
@@ -104,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   auth: typeof auth;
   authEmail: typeof authEmail;
+  "broker/coverage": typeof broker_coverage;
   "broker/graph": typeof broker_graph;
   "broker/interactions": typeof broker_interactions;
   "broker/introductions": typeof broker_introductions;
@@ -142,6 +146,7 @@ declare const fullApi: ApiFromModules<{
   "ingest/termDates": typeof ingest_termDates;
   "lib/auth": typeof lib_auth;
   "lib/brokerRows": typeof lib_brokerRows;
+  "lib/coverageConfirmations": typeof lib_coverageConfirmations;
   "lib/checkValue": typeof lib_checkValue;
   "lib/derived": typeof lib_derived;
   "lib/entityStore": typeof lib_entityStore;
@@ -178,6 +183,7 @@ declare const fullApi: ApiFromModules<{
   orgs: typeof orgs;
   related: typeof related;
   requestAgent: typeof requestAgent;
+  research: typeof research;
   retention: typeof retention;
   runs: typeof runs;
   searchConsole: typeof searchConsole;

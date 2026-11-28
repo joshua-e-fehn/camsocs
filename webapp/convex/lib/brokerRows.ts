@@ -106,7 +106,7 @@ export function bestRoleAddress(org: Addressed): OutreachAddress | undefined {
 
 /** Whether the listing publishes any non-personal address (coverage's
  * "email"), whether or not the outreach may use it. */
-function hasPublishedAddress(org: Addressed): boolean {
+export function hasPublishedAddress(org: Addressed): boolean {
   if (org.email && !isPersonal(org.email)) return true
   return org.roleEmails.some((item) => !isPersonal(item.email))
 }
