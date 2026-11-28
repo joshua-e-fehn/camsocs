@@ -52,6 +52,20 @@ without the D9 baseline (fail fast: a coverage drop must reach Slack, not
 a log). Counts only. Without
 `CONVEX_HTTP_URL` and `PIPELINE_API_KEY` it is not run.
 
+**Inbox queue (ENG-284).** `inbox_queue` reads the counts of the
+mailing-list inbox (`ConvexLoader.inbound_summary`, `POST
+/api/pipeline/inbound/summary`, the pipeline key) and fails when the oldest
+`pending` mail with no failed attempt is older than `INBOX_PENDING_MAX_HOURS`
+(the daily `inbox` stage is not draining the queue, or an outage leaves it
+pending) or when the `failed` count rose since the previous run's status
+file (a mail gave up after three attempts, or a reply never validated). A
+mail that is retrying is left to the second rule, so one transient mail
+pages once, when it gives up, not also for its age. It pages at once: new
+checks fail fast, with no shadow baseline (Joshua, 2026-11-24). A first
+run, or one after an `unknown`, has no count to compare and judges only the
+age. Counts only. Without
+`CONVEX_HTTP_URL` and `PIPELINE_API_KEY` it is not run.
+
 **New listing requests (ENG-33).** Not a check: each run counts the
 `listing_request_received` events (Convex sends one per stored claim,
 correction, removal, objection or addition, with its `kind` only) since the
@@ -1207,6 +1221,77 @@ def check_location_coverage(read: Callable[[], Mapping[str, Any]]) -> CheckResul
     )
 
 
+# --- inbox queue (ENG-284) ---------------------------------------------------------------
+
+#: The check's name (webapp/convex/ingest/inbound.ts `summaryPage`).
+INBOX_NAME = "inbox_queue"
+#: The daily `inbox` stage drains the queue; mail older than this is stuck.
+INBOX_PENDING_MAX_HOURS = 48
+
+
+def _previous_detail(previous: Mapping[str, Any], name: str, key: str) -> int | float | None:
+    """`key` of check `name`'s detail in the previous status file, if any."""
+    checks = previous.get("checks")
+    if not isinstance(checks, list):
+        return None
+    for check in checks:
+        if isinstance(check, Mapping) and check.get("name") == name:
+            detail = check.get("detail")
+            value = detail.get(key) if isinstance(detail, Mapping) else None
+            if isinstance(value, int | float) and not isinstance(value, bool):
+                return value
+    return None
+
+
+def check_inbox_queue(
+    read: Callable[[], Mapping[str, Any]], previous: Mapping[str, Any]
+) -> CheckResult:
+    """`inbox_queue` from the inbox's counts (`ConvexLoader.inbound_summary`):
+    failed when the oldest pending mail with no failed attempt is older than
+    `INBOX_PENDING_MAX_HOURS`, or when more mail is `failed` than the previous
+    run counted (`previous`, its status file). The value is the number of
+    those two that hold. `unknown` (never paged) when Convex does not answer."""
+    try:
+        answer = read()
+        by_extraction = answer.get("byExtraction")
+        if not isinstance(by_extraction, Mapping):
+            raise QueryFailed("malformed answer")
+        pending = _number(by_extraction.get("pending"))
+        failed = _number(by_extraction.get("failed"))
+        retrying = _number(answer.get("retrying", 0))
+        # Mail still retrying is judged when it gives up (`failed` rose); a
+        # server without the fresh age (before it) gives the oldest of all.
+        key = (
+            "oldestFreshPendingAgeHours"
+            if "oldestFreshPendingAgeHours" in answer
+            else "oldestPendingAgeHours"
+        )
+        age = answer.get(key)
+        age = None if age is None else _number(age)
+    except Exception as error:
+        return CheckResult(INBOX_NAME, "unknown", None, 0, "gt", None, {}, type(error).__name__)
+    before = _previous_detail(previous, INBOX_NAME, "failed")
+    stale = 1 if age is not None and age > INBOX_PENDING_MAX_HOURS else 0
+    rose = 1 if before is not None and failed > before else 0
+    value = stale + rose
+    return CheckResult(
+        INBOX_NAME,
+        "failed" if value > 0 else "ok",
+        value,
+        0,
+        "gt",
+        None,
+        {
+            "pending": pending,
+            "failed": failed,
+            "failedBefore": before,
+            "retrying": retrying,
+            "oldestPendingHours": age,
+            "maxPendingHours": INBOX_PENDING_MAX_HOURS,
+        },
+    )
+
+
 # --- new listing requests (ENG-33) -------------------------------------------------------
 
 
@@ -1499,6 +1584,8 @@ __all__ = [
     "GROUP_TIME_LIMIT_S",
     "HARVEST_STALE_HOURS",
     "HEARTBEAT_HOURS",
+    "INBOX_NAME",
+    "INBOX_PENDING_MAX_HOURS",
     "LLM_ERROR_MAX_RATE",
     "LLM_FALLBACK_MAX_RATE",
     "LLM_HOURS",
@@ -1544,6 +1631,7 @@ __all__ = [
     "assess",
     "camel",
     "campus_filter",
+    "check_inbox_queue",
     "check_location_coverage",
     "check_site",
     "check_sites",

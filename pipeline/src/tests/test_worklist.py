@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -14,13 +15,19 @@ import camsocs_pipeline.pipeline.load as load
 from camsocs_pipeline.cli import cli
 from camsocs_pipeline.models.wire import MailingListInfo, WorklistOrg
 from camsocs_pipeline.pipeline.state import SyncState, save_state
+from camsocs_pipeline.resolve.lookup import load_sympa_matches, sympa_matches_path
 from camsocs_pipeline.sources.sympa import (
     SympaList,
     best_list,
     parse_search,
     subscribe_instruction,
 )
-from camsocs_pipeline.worklist import SympaMatcher, compact, rank_organisations
+from camsocs_pipeline.worklist import (
+    SympaMatcher,
+    compact,
+    rank_organisations,
+    write_sympa_matches,
+)
 
 SITE = "https://happy-otter-123.convex.site"
 
@@ -199,3 +206,79 @@ def test_the_worklist_still_runs_when_sympa_is_unreachable(make_settings, net) -
     assert result.exit_code == 0, result.output
     assert (settings.reports_dir / "mailing-list-worklist.csv").exists()
     assert not (settings.reports_dir / "sympa-soc-lists.csv").exists()
+
+
+# --- ENG-284: confident matches for the inbox, robot suffixes ------------------------------
+
+MATCH_PAGE = """
+<ul class="listenum">
+  <li class="listenum"><a href="/sympa/info/soc-cuqas"></a>
+    <p class="listenum">Quokkas</p></li>
+  <li class="listenum"><a href="/sympa/info/soc-anglogerman-news"></a>
+    <p class="listenum">Anglo-German Society news</p></li>
+  <li class="listenum"><a href="/sympa/info/soc-ab"></a>
+    <p class="listenum">AB list</p></li>
+</ul>
+"""
+
+
+def test_only_short_name_matches_are_confident(tmp_path) -> None:
+    orgs = [
+        org("org-quokka", "Quokka Appreciation Society", short_name="CUQAS"),
+        # Its full name is inside another society's description.
+        org("org-german", "German Society"),
+        org("org-ab", "Alpha Beta Club", short_name="AB"),
+    ]
+    matcher = SympaMatcher(parse_search(MATCH_PAGE))
+    assigned = matcher.assign(orgs)
+    assert set(assigned) == {"org-quokka", "org-german", "org-ab"}
+    assert matcher.basis == {
+        "soc-cuqas": "short_name",
+        "soc-anglogerman-news": "description",
+        "soc-ab": "short_label",
+    }
+    assert matcher.confident() == {"soc-cuqas": "org-quokka"}
+
+    path, count = write_sympa_matches(
+        matcher, tmp_path / "state" / "sympa-matches.json", now=datetime(2026, 11, 28, tzinfo=UTC)
+    )
+    assert count == 1
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["generated_at"] == "2026-11-28T00:00:00+00:00"
+    assert payload["matches"] == [
+        {"list": "soc-cuqas", "society": "cuqas", "org_key": "org-quokka", "basis": "short_name"}
+    ]
+    assert not path.with_suffix(".tmp").exists()
+
+
+def test_a_robot_list_seen_counts_as_its_list_joined() -> None:
+    rows = rank_organisations(
+        ORGS, receiving_lists=["soc-busy-request", "SOC-ORRERY-ANNOUNCE-OWNER"]
+    )
+    keys = {row.org_key for row in rows}
+    assert "org-busy" not in keys and "org-orrery" not in keys
+    assert "org-mail" in keys
+
+
+def test_the_worklist_command_persists_confident_matches(make_settings, net) -> None:
+    settings = make_settings(convex_http_url=SITE, pipeline_api_key="test-key", min_host_interval=0)
+    net.post(f"{SITE}/api/pipeline/worklist").mock(
+        return_value=httpx.Response(200, json=worklist_page(ORGS, done=True, cursor="c"))
+    )
+    net.get("https://lists.cam.ac.uk/robots.txt").mock(return_value=httpx.Response(404))
+    net.get("https://lists.cam.ac.uk/sympa/search_list/soc-").mock(
+        return_value=httpx.Response(200, text=SEARCH_PAGE, headers={"content-type": "text/html"})
+    )
+    result = CliRunner().invoke(cli, ["worklist"], obj={"settings": settings})
+    assert result.exit_code == 0, result.output
+    path = sympa_matches_path(settings.staging_dir)
+    matches = load_sympa_matches(path)
+    assert {m["list"]: m["org_key"] for m in matches} == {"soc-cuqas": "org-quokka"}
+    with (settings.reports_dir / "sympa-soc-lists.csv").open(encoding="utf-8") as handle:
+        lists = {row["list"]: row for row in csv.DictReader(handle)}
+    assert lists["soc-cuqas"]["match_basis"] == "short_name+description"
+
+    # A run without the public lists leaves the persisted matches alone.
+    again = CliRunner().invoke(cli, ["worklist", "--no-sympa"], obj={"settings": settings})
+    assert again.exit_code == 0, again.output
+    assert load_sympa_matches(path) == matches

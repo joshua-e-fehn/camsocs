@@ -22,6 +22,7 @@ files                  `FileUpload`                    (http action) → ingest/
 inbound/pending        `InboundPendingRequest`         ingest/inbound:pending
 inbound/file           `InboundFileRequest`            (http action) → ingest/inbound:fileOf
 inbound/mark           `InboundMarkBatch`              ingest/inbound:mark
+inbound/summary        `InboundSummaryRequest`         ingest/inbound:summaryPage
 crosswalk              `CrosswalkRequest`              ingest/orgInternal:crosswalk
 worklist               ``{paginationOpts}``            ingest/orgInternal:worklistPage
 suppressions           ``{}``                          ingest/suppressions:list
@@ -78,6 +79,9 @@ RelationshipVisibilityStr = Vocab(RELATIONSHIP_VISIBILITIES)
 OrganiserRoleStr = Vocab(EVENT_ORGANISER_ROLES)
 NeedOfferItemStr = Vocab(NEED_OFFER_ITEMS)
 ExtractionStr = Vocab(INBOUND_EXTRACTION_STATUSES)
+#: What `inbound/mark` accepts: a stored status, or `retry` (one failed
+#: attempt; not a status: the mail stays `pending`, ENG-284).
+MarkOutcomeStr = Vocab((*INBOUND_EXTRACTION_STATUSES, "retry"))
 TermStr = Vocab(TERMS)
 
 
@@ -385,6 +389,13 @@ class PendingMail(WireModel):
     #: A trusted receiver verified the From domain (DKIM / DMARC; the server's
     #: `senderAuthenticated`). Only then may the mail speak for an organisation.
     sender_verified: bool = False
+    #: `Auto-Submitted` / `Precedence` keywords (lower-cased, parameters cut;
+    #: the server's `robotHeader`): robot mail can be skipped without reading
+    #: the body. None on mail stored before ENG-284 or without the header.
+    auto_submitted: str | None = None
+    precedence: str | None = None
+    #: Failed attempts so far (`InboundMark` with `retry`); None = none.
+    attempts: int | None = None
 
 
 class CrosswalkRequest(WireModel):
@@ -416,8 +427,13 @@ class CrosswalkRow(WireModel):
 
 
 class InboundMark(WireModel):
+    """One mail's outcome. `retry` records a failed attempt (transport: the
+    LLM or Convex did not answer); the note is then the exception's class
+    name only (the server keeps the leading identifier, ≤ 200 characters).
+    The third retry makes the mail `failed`."""
+
     message_id: str
-    extraction: ExtractionStr
+    extraction: MarkOutcomeStr
     extracted_event_keys: list[str] | None = None
     org_key: str | None = None
     note: str | None = None
@@ -425,6 +441,57 @@ class InboundMark(WireModel):
 
 class InboundMarkBatch(WireModel):
     items: list[InboundMark]
+
+
+class InboundSummaryRequest(WireModel):
+    #: Convex's pagination cursor; omitted for the first page.
+    cursor: str | None = None
+
+
+class InboundCountPair(WireModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+    yes: int = 0
+    no: int = 0
+
+
+class InboundNoteCount(WireModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+    category: str
+    count: int
+
+
+class InboundDayCounts(WireModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+    #: A UTC date, ``YYYY-MM-DD``.
+    day: str
+    received: int = 0
+    pending: int = 0
+    done: int = 0
+    failed: int = 0
+    skipped: int = 0
+
+
+class InboundSummaryPage(WireModel):
+    """One page of the inbox queue's counts (`inbound/summary`). Counts only:
+    no subject, sender, body, list name or message id is ever in it."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+    rows: int
+    by_extraction: dict[str, int]
+    by_note: list[InboundNoteCount] = Field(default_factory=list)
+    sender_verified: InboundCountPair = Field(default_factory=InboundCountPair)
+    has_list_id: InboundCountPair = Field(default_factory=InboundCountPair)
+    has_org_key: InboundCountPair = Field(default_factory=InboundCountPair)
+    robot_header: InboundCountPair = Field(default_factory=InboundCountPair)
+    retrying: int = 0
+    cooling_down: int = 0
+    oldest_pending_received_at: int | None = None
+    #: The oldest pending mail with no failed attempt (absent from a server
+    #: before the field: the monitor then judges `oldest_pending_received_at`).
+    oldest_fresh_pending_received_at: int | None = None
+    days: list[InboundDayCounts] = Field(default_factory=list)
+    is_done: bool = True
+    continue_cursor: str | None = None
 
 
 class InboundFileRequest(WireModel):
@@ -657,11 +724,16 @@ __all__ = [
     "EventsScanRequest",
     "FileResult",
     "FileUpload",
+    "InboundCountPair",
+    "InboundDayCounts",
     "InboundFile",
     "InboundFileRequest",
     "InboundMark",
     "InboundMarkBatch",
+    "InboundNoteCount",
     "InboundPendingRequest",
+    "InboundSummaryPage",
+    "InboundSummaryRequest",
     "InferredItem",
     "MailingListInfo",
     "OrgInternalBatch",

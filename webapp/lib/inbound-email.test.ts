@@ -16,6 +16,8 @@ import {
   plausibleDate,
   recipientAllowed,
   resendMessage,
+  robotHeader,
+  robotHeaders,
   senderAuthenticated,
   trustedAuthservIds,
   verifySvixSignature,
@@ -95,6 +97,44 @@ describe("headers", () => {
     expect(plausibleDate("Wed, 07 Oct 2026 13:00:00 +0000", NOW)).toBe(NOW)
     expect(plausibleDate("Sat, 10 Oct 2026 12:00:00 +0000", NOW)).toBeUndefined()
     expect(plausibleDate("garbage", NOW)).toBeUndefined()
+  })
+})
+
+describe("robot headers", () => {
+  test("robotHeader keeps the keyword only, lower-cased", () => {
+    expect(robotHeader("Auto-Generated")).toBe("auto-generated")
+    expect(robotHeader('auto-replied; owner-email="someone@example.org"')).toBe("auto-replied")
+    expect(robotHeader(" bulk (Sympa) ")).toBe("bulk")
+    expect(robotHeader("not a keyword")).toBeUndefined()
+    expect(robotHeader("")).toBeUndefined()
+    expect(robotHeader(undefined)).toBeUndefined()
+    expect(robotHeader("x".repeat(100))).toHaveLength(40)
+  })
+
+  test("robotHeaders omits absent headers; both parsers store them", () => {
+    expect(robotHeaders({ "AUTO-SUBMITTED": "auto-generated", Precedence: "list" })).toEqual({
+      autoSubmitted: "auto-generated",
+      precedence: "list",
+    })
+    expect(robotHeaders({})).toEqual({})
+    const generic = parseGenericPayload(
+      {
+        messageId: "<w@x>",
+        from: "soc-zz-request@lists.cam.ac.uk",
+        subject: "Welcome",
+        text: "Welcome to the list",
+        headers: { "Auto-Submitted": "auto-replied" },
+      },
+      NOW,
+    )
+    expect(generic.ok && generic.value.autoSubmitted).toBe("auto-replied")
+    expect(generic.ok && generic.value.precedence).toBeUndefined()
+    const resend = resendMessage(
+      { emailId: "e1", from: "a@b.org", to: [], subject: "", attachmentCount: 0 },
+      { text: "hi", headers: { precedence: "Bulk" } },
+      NOW,
+    )
+    expect(resend.precedence).toBe("bulk")
   })
 })
 

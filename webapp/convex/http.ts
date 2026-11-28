@@ -192,6 +192,8 @@ readRoute("inbound/pending", internal.ingest.inbound.pending)
 // Every organisation key with its identifiers, for the pipeline's resolver.
 readRoute("crosswalk", internal.ingest.orgInternal.crosswalk)
 ingestionRoute("inbound/mark", internal.ingest.inbound.mark)
+// Counts only, a page a call (ENG-284): the queue for `camsocs` and the VPS monitor.
+readRoute("inbound/summary", internal.ingest.inbound.summaryPage)
 // The mailing-list sign-up worklist (`camsocs worklist`).
 readRoute("worklist", internal.ingest.orgInternal.worklistPage)
 // What accepted removals and objections took off the site: the load stage
@@ -515,6 +517,8 @@ async function storeInbound(ctx: ActionCtx, message: InboundMessage): Promise<Re
     htmlStorageId,
     attachments,
     senderVerified: message.senderVerified,
+    autoSubmitted: message.autoSubmitted,
+    precedence: message.precedence,
     note: notes.length ? `skipped: ${notes.join("; ")}` : undefined,
   })
   if (!stored) {

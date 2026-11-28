@@ -128,6 +128,20 @@ describe("POST /api/inbound/email — provider-agnostic JSON", () => {
     })
   })
 
+  test("stores the Auto-Submitted and Precedence keywords on the row", async () => {
+    await withEnv(ENV, async () => {
+      const t = newTest()
+      const response = await postGeneric(t, {
+        ...GENERIC,
+        messageId: "<welcome-1@lists.cam.ac.uk>",
+        headers: { ...GENERIC.headers, "Auto-Submitted": "auto-replied", Precedence: "list" },
+      })
+      expect(await response.json()).toEqual({ stored: true })
+      const [row] = await inbox(t)
+      expect(row).toMatchObject({ autoSubmitted: "auto-replied", precedence: "list" })
+    })
+  })
+
   test("denies a wrong secret, and everyone when INBOUND_EMAIL_SECRET is unset", async () => {
     await withEnv(ENV, async () => {
       const t = newTest()

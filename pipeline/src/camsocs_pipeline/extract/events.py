@@ -70,8 +70,42 @@ LONDON = ZoneInfo("Europe/London")
 
 _URL = re.compile(r"https?://[^\s<>()\"']+", re.I)
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+#: Phone-shaped numbers only (ENG-284: the old pattern ate ticket ids, order
+#: codes and "0930 1030 1130"): a UK number, "0" or "+44" / "+44 (0)" and
+#: 9-10 more digits, or "+CC" and 7-13 digits, digits optionally separated by a
+#: space, dot, hyphen or bracket; never part of a longer digit run (nor a
+#: dotted date and time, "07.11.2026 19.30").
+_PHONE_DIGIT = r"(?:[\s.()-]{0,2}\d)"
 _PHONE = re.compile(
-    r"(?<![\d/])(?:\+44\s?\(?0?\)?\s?\d{2,4}|\(?0\d{2,4}\)?)[\s-]?\d{3,4}[\s-]?\d{3,4}(?!\d)"
+    r"(?<![\w/#=.+-])(?:"
+    rf"\+44[\s.-]?(?:\(0\)[\s.-]?)?\d{_PHONE_DIGIT}{{8,9}}"
+    rf"|\(?0{_PHONE_DIGIT}{{9,10}}"
+    rf"|\+(?!44)[1-9]\d{{0,2}}{_PHONE_DIGIT}{{7,13}}"
+    r")(?![.-]?\d)"
+)
+#: Words that make a number an identifier, not a phone: "Order code 0123…".
+#: Not "booking" or "pin": "booking line 01223 …" is a phone.
+_NOT_PHONE_BEFORE = re.compile(
+    r"\b(?:order|code|id|ref(?:erence)?|ticket|invoice|transaction)\b"
+    r"\W{0,3}(?:no\.?|number|#)?\W{0,3}$",
+    re.I,
+)
+#: A UK mobile number ("07…", "+44 7…"): a phone whatever label is before it.
+_MOBILE = re.compile(r"^(?:\+44[\s.-]?(?:\(0\)[\s.-]?)?|\(?0)7")
+#: URLs (with or without a scheme) are not redacted inside, except where they
+#: carry a phone number (`_URL_PHONE`): their digit runs are ids (Eventbrite,
+#: Google Forms, `?igsh=`), not phone numbers.
+_URL_SPAN = re.compile(
+    r"https?://[^\s<>\"']+|\bwww\.[^\s<>\"']+|"
+    r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/[^\s<>\"']*",
+    re.I,
+)
+#: A phone number in a URL: a WhatsApp chat link (`wa.me/447…`,
+#: `api.whatsapp.com/send?phone=…`) or a `tel` / `phone` / `mobile` query value.
+_URL_PHONE = re.compile(
+    r"(?<=wa\.me/)\+?\d[\d%+-]{6,}|"
+    r"(?<=[?&])((?:phone|tel|mobile|whatsapp)=)\+?[\d%()+.-]{7,}",
+    re.I,
 )
 
 
@@ -85,8 +119,33 @@ def redact_contacts(text: str) -> str:
     """Email addresses and phone numbers → `[email]` / `[phone]` before text is
     sent to the LLM: events need neither, and list mail carries the
     subscriber's and committee members' addresses. Quotes are then checked
-    against this same redacted text."""
-    return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text))
+    against this same redacted text.
+
+    Addresses go everywhere, URLs included (`[email]` keeps no domain). Phone
+    numbers go when phone-shaped (`_PHONE`) and not labelled as an identifier
+    ("Order code", "Event ID", "Ref"; a UK mobile number goes whatever its
+    label); inside a URL only a WhatsApp number or a `tel=` / `phone=` value
+    goes (`_URL_PHONE`). A `tel:` / `sms:` link is no URL here: its number goes."""
+    text = _EMAIL.sub("[email]", text)
+    out: list[str] = []
+    position = 0
+    for url in _URL_SPAN.finditer(text):
+        out.append(_redact_phones(text[position : url.start()], text, position))
+        out.append(_URL_PHONE.sub(lambda m: f"{m.group(1) or ''}[phone]", url.group(0)))
+        position = url.end()
+    out.append(_redact_phones(text[position:], text, position))
+    return "".join(out)
+
+
+def _redact_phones(segment: str, text: str, offset: int) -> str:
+    def replace(match: re.Match[str]) -> str:
+        before = text[max(0, offset + match.start() - 30) : offset + match.start()]
+        number = match.group(0)
+        if _NOT_PHONE_BEFORE.search(before) and not _MOBILE.match(number):
+            return number
+        return "[phone]"
+
+    return _PHONE.sub(replace, segment)
 
 
 # --- what the model returns --------------------------------------------------------

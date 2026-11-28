@@ -10,13 +10,18 @@
     camsocs harvest [--dry-run] [--limit N]   = sync --group full: every stage, re-derive, report
     camsocs derive                       re-derive statuses, term weeks, stale flags now
     camsocs purge-dev --yes              empty pipeline tables on the DEV deployment
-    camsocs worklist [--no-sympa]        rank societies for mailing-list sign-up (CSV)
+    camsocs inbox-summary                the inbox queue in counts, as JSON (ENG-284); no
+                                         mail content
+    camsocs worklist [--no-sympa]        rank societies for mailing-list sign-up (CSV); the
+                                         confident public-list matches → var/state/
+                                         sympa-matches.json, read by the inbox (ENG-284)
     camsocs coverage [--before DIR]      field coverage of staged organisations; offline
     camsocs prune-cache [--older-than 90d] [--dry-run]   retention R7 for var/cache + staging
     camsocs clean-events [--titles] [--apply]   stored events no reader restates; --apply
                                          only with --env prod (docs/deploy.md §7)
     camsocs monitor [--status-json PATH] [--json]   production checks against PostHog and
-                                         the site, new listing requests (ENG-10, ENG-33);
+                                         the site, the inbox queue, new listing requests
+                                         (ENG-10, ENG-33, ENG-284);
                                          exits 1 when it pages; shadow checks never page
                                          (D9, docs/ops-vps.md)
     camsocs request-drafts               the request agent, one round: drafts for open listing
@@ -68,6 +73,7 @@ from camsocs_pipeline.extract.llm import LLMClient, ModelRefused, assert_model_a
 from camsocs_pipeline.monitor import (
     PostHogQueryClient,
     assess,
+    check_inbox_queue,
     check_indexing,
     check_location_coverage,
     check_sites,
@@ -101,6 +107,7 @@ from camsocs_pipeline.request_agent import run_drafts
 from camsocs_pipeline.request_jobs import run_job
 from camsocs_pipeline.request_site import run_site_checks
 from camsocs_pipeline.resolve.crosswalk import quarantine_path
+from camsocs_pipeline.resolve.lookup import sympa_matches_path
 from camsocs_pipeline.sources.base import PoliteClient
 from camsocs_pipeline.sources.sympa import SympaUnavailable, fetch_soc_lists
 from camsocs_pipeline.stages import groups as campus_groups
@@ -111,6 +118,7 @@ from camsocs_pipeline.worklist import (
     SympaMatcher,
     rank_organisations,
     write_sympa_lists,
+    write_sympa_matches,
     write_worklist,
 )
 
@@ -528,6 +536,23 @@ def derive(ctx: click.Context) -> None:
     click.echo("ok — derivation scheduled")
 
 
+@cli.command("inbox-summary")
+@_env_option
+@click.pass_context
+def inbox_summary(ctx: click.Context) -> None:
+    """The inbox queue in counts (`inbound/summary`, ENG-284) as JSON: mail by
+    status, by note category, with / without a List-Id, an organisation and
+    a robot header, retrying mail, the oldest pending mail's age, and per
+    receipt day for the last 14 days. Counts only: no subject, sender, body,
+    list name or message id is ever in it."""
+    try:
+        with _loader(_settings(ctx)) as loader:
+            counts = loader.inbound_summary()
+    except ConvexError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(json.dumps(counts, indent=1, ensure_ascii=False))
+
+
 @cli.command("purge-dev")
 @click.option("--yes", is_flag=True, help="Confirm: delete every pipeline-owned row on dev.")
 @click.pass_context
@@ -620,7 +645,9 @@ def clean_events(ctx: click.Context, apply: bool, titles: bool) -> None:
 def monitor(ctx: click.Context, status_json: Path | None, as_json: bool) -> None:
     """Production checks (monitor.py) for the campus: against PostHog an
     error spike, a stale harvest, a high zero-result search rate, no
-    pageviews; the campus site's pages answering 200; and new listing
+    pageviews; the campus site's pages answering 200; where Convex is
+    configured Google indexing and the inbox queue (`inbox_queue`: pending
+    mail older than 48 h, more mail failed than last run); and new listing
     requests by kind. Exits 1 when it pages: a check fails, a site check
     recovers, or a request arrived. A query PostHog cannot answer is
     `unknown` and never fails the run. The scraper-health checks run in
@@ -651,6 +678,8 @@ def monitor(ctx: click.Context, status_json: Path | None, as_json: bool) -> None
         if convex:
             with _loader(settings) as loader:
                 results.append(check_indexing(lambda: loader.post("indexing/summary", {}), now=now))
+                # The inbox queue (ENG-284): oldest pending mail, failed mail rising.
+                results.append(check_inbox_queue(loader.inbound_summary, previous))
                 # Location coverage (docs/locations-and-map.md §2): pages since 2026-11-24.
                 location = check_location_coverage(lambda: loader.post("locations/summary", {}))
         if convex and not location.shadow:
@@ -728,7 +757,10 @@ def request_jobs(ctx: click.Context) -> None:
 @click.pass_context
 def worklist(ctx: click.Context, no_sympa: bool) -> None:
     """Rank organisations for mailing-list sign-up (PLAN.md J4) and write
-    var/reports/mailing-list-worklist.csv (+ sympa-soc-lists.csv)."""
+    var/reports/mailing-list-worklist.csv (+ sympa-soc-lists.csv). When the
+    public Sympa lists were read, the confident matches also replace
+    var/state/sympa-matches.json, which the inbox stage reads to attribute
+    list mail (ENG-284); a run without them leaves the file as it was."""
     settings = _settings(ctx)
     try:
         with _loader(settings) as loader:
@@ -762,6 +794,10 @@ def worklist(ctx: click.Context, no_sympa: bool) -> None:
     if lists:
         sympa_path = write_sympa_lists(matcher, settings.reports_dir)
         click.echo(f"{len(lists)} public soc- lists, {len(matcher.matched)} matched → {sympa_path}")
+        matches_path, confident = write_sympa_matches(
+            matcher, sympa_matches_path(settings.staging_dir)
+        )
+        click.echo(f"{confident} confident matches for the inbox → {matches_path}")
 
 
 @cli.command()
