@@ -1,0 +1,339 @@
+{
+  "file": "pipeline/research/2026-11-28-websites-b3.json",
+  "websites": [
+    {
+      "orgKey": "org-in-situ-theatre",
+      "url": "https://insitutheatre.co.uk/about",
+      "why": "Search for 'in situ theatre Cambridge' returns this own domain (insitutheatre.co.uk); the page plainly identifies in situ: theatre as the Cambridge company listed on Camdram. Quote: \"a ground-breaking theatre ensemble based in Cambridge\". Checked https://insitutheatre.co.uk/about on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "url": "https://cuwas.soc.srcf.net/",
+      "why": "The society's own Linktree (linktr.ee/cuwas) links cuwas.soc.srcf.net as its 'Society Homepage'. The site is on SRCF, has a 2026/10 event post, and its header names the society. Quote: \"Cambridge University Whisky Appreciation Society\". Checked https://linktr.ee/cuwas on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "url": "https://www.cambridgegreekplay.classics.cam.ac.uk/",
+      "why": "The dedicated Cambridge Greek Play site, hosted on the Classics Faculty domain, covers current and past productions, sponsorship and tickets. It is the production's own site. Quote: \"Experience Euripides' Ion at the Cambridge Greek Play 2026\". Checked https://www.cambridgegreekplay.classics.cam.ac.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-psychedelic-society-cambridge",
+      "url": "https://sites.google.com/view/cambridge-psychedelic-society",
+      "why": "Linked as 'Our Website (Google Sites)' from the society's own Linktree (linktr.ee/campsychsoc, in its socials); page names the society. Quote: \"The Cambridge Psychedelic Society is a platform to encourage discussion on psychedelic substances\". Checked https://linktr.ee/campsychsoc on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-romanian-society",
+      "url": "https://sites.google.com/view/cam-rosoc/home",
+      "why": "Google Site plainly names the Cambridge Romanian Society, describes uniting Romanian students in Cambridge, and gives [address withheld] (University SU society email) as contact. Quote: \"Cambridge Romanian Society is a young society\". Checked https://sites.google.com/view/cam-rosoc/home on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-rover-challenge-society",
+      "url": "https://camrover.uk/",
+      "why": "Listed as the society's website on its Cambridge SU profile; the site names the Cambridge Rover Challenge Society building rovers for the European Rover Challenge. Quote: \"Cambridge Rover Challenge Society\". Checked https://www.cambridgesu.co.uk/organisation/28081/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sociology-society",
+      "url": "https://www.sociology.cam.ac.uk/socsoc",
+      "why": "The society's own Linktree links it as 'OUR WEBSITE'; the page loads on the Department of Sociology site and is the SocSoc page. Quote: \"Cambridge University Sociology Society (SocSoc)\". Checked https://linktr.ee/camsocsoc on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-the-penguin-club",
+      "url": "https://penguinclub.org.uk/",
+      "why": "The Camdram society description links its website (http://www.penguinclub.org.uk/). Fetched: it redirects to https://foh.penguinclub.org.uk/ (HTTP 200), whose page title names The Penguin Club and Cambridge, and it links back to penguinclub.org.uk pages for shows and committee. Quote: \"The Penguin Club | Bringing theatre to life in Cambridge since 1983.\". Checked https://www.camdram.net/societies.json on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-the-festival-players",
+      "url": "https://festivalplayers.org/",
+      "why": "The society's own Camdram description (camdram.net/societies/festival-players) ends with the link https://festivalplayers.org, and the site's title is 'Festival Players, Cambridge – Performing Quality Musical Theatre'. It advertises their ADC Theatre show for January 2027. Quote: \"Festival Players are a friendly, Cambridge based musical theatre society for all ages.\". Checked https://www.camdram.net/societies/festival-players.json on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "url": "https://cuus.uk/",
+      "why": "The society's own Linktree (linked from its SU profile) lists https://cuus.uk/ as its Website link. The site loaded and names the Cambridge University Ukrainian Society. Quote: \"CUUS is the society for Ukrainians studying or researching at the University of Cambridge.\". Checked https://linktr.ee/cam.ukr.soc on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-tedx-society",
+      "url": "https://tedxcambridgeuniversity.com/",
+      "why": "The page loads (HTTP 200; it is a Canva export, so it was rendered in a browser) and calls itself TEDx Cambridge University, with organisers from King's College and a 2026 University of Cambridge event. SU page 24445 describes TEDxCambridgeUniversity as rooted in the University of Cambridge community. The old domain, tedxcambridgeuniversity.org, now gives Cloudflare error 526. Confidence is moderate because the site does not link the Instagram account @tedxcambridgeusociety. Quote: \"Want to be part of TEDxCambridgeUniversity? ... 27 June 2026 I University of Cambridge\". Checked https://tedxcambridgeuniversity.com/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "url": "https://memcr.soc.srcf.net/",
+      "why": "SRCF site 'memcr' (the MCR's identifier per Wikipedia infobox); its pages are titled 'Postgraduate Society of Murray Edwards College, University of Cambridge' and host MCR committee/constitution FAQs. Footer shows 2026-27. Quote: \"A community for postgraduate life\". Checked https://memcr.soc.srcf.net/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-peterhouse-mcr",
+      "url": "https://www.peterhousemcr.co.uk/",
+      "why": "Own domain; page names the Peterhouse MCR, describes organising social events and representing graduate students; hosts the MCR's 'New Petrean' guide and incoming-students pages. Quote: \"Peterhouse Middle Combination Room\". Checked https://www.peterhousemcr.co.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sidney-sussex-college-students-union",
+      "url": "http://www.sscsu.org.uk/",
+      "why": "College SSCSU/JCR profile page links 'SSCSU website' to http://www.sscsu.org.uk/; that site's header names the union. Quote: \"Sidney Sussex College Students' Union\". Checked https://www.sid.cam.ac.uk/life-sidney/clubs-and-societies/sscsu-jcr on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-homerton-college-mcr",
+      "url": "https://www.homerton-mcr.co.uk",
+      "why": "Homerton's own MCR Freshers Guide 2024-25 PDF on homerton.cam.ac.uk names it as the MCR site, and the site describes itself as Homerton's postgraduate MCR. It shows 2025-26 committee and ET 2026 elections. Quote: \"We represent all the Postgrad students of Homerton College at the University of Cambridge.\". Checked https://www.homerton-mcr.co.uk on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-kings-graduate-society",
+      "url": "https://www.kcgu.org/",
+      "why": "The profile page (kcsu.org.uk) links https://www.kcgu.org as 'King's College Graduate Union (KCGU)', King's graduate body. King's pages use both names, KCGS and KCGU, for the graduate society. Quote: \"King's College Graduate Union\". Checked https://kcsu.org.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-bawds",
+      "url": "https://bawds.org/",
+      "why": "The Sardines Magazine listing for BAWDS gives bawds.org as its website. The page title is 'Bawds' and its meta description calls it a Cambridge amateur theatre company. Quote: \"Cambridge's leading amateur theatre production company\". Checked https://www.sardinesmagazine.co.uk/society/bawds/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-between-the-bars",
+      "url": "http://btbtheatre.com/wp/",
+      "why": "The society's email [address withheld] matches the domain. The page title is 'Between the Bars Theatre – Discovering Undiscovered Talent' and the page describes shows in Cambridge. Quote: \"in Cambridge and at the Edinburgh Festival Fringe, to fulfil our aim of discovering undiscovered talent\". Checked http://btbtheatre.com/wp/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [
+    {
+      "orgKey": "org-xeno-magazine",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the Cambridge SU societies directory as a student magazine, with no college attached. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-xeno-magazine",
+      "field": "orgType",
+      "value": "media",
+      "why": "Listed in the Cambridge SU societies directory as a student magazine, with no college attached. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-psychiatry-society",
+      "field": "level",
+      "value": "university",
+      "why": "Cambridge University Psychiatry Society is a university-wide student (medical) society, listed by RCPsych as Cambridge's PsychSoc. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-psychiatry-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Cambridge University Psychiatry Society is a university-wide student (medical) society, listed by RCPsych as Cambridge's PsychSoc. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-rheumatology-society",
+      "field": "level",
+      "value": "university",
+      "why": "Registered on Cambridge SU as a university-wide academic (medical specialty) society; no college named. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-rheumatology-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Registered on Cambridge SU as a university-wide academic (medical specialty) society; no college named. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-rhythm-and-vibez-dance-society",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the Cambridge SU societies directory with a 'cu_' (Cambridge University) Instagram handle and no college affiliation. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-rhythm-and-vibez-dance-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed in the Cambridge SU societies directory with a 'cu_' (Cambridge University) Instagram handle and no college affiliation. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-singapore-policy-journal",
+      "field": "level",
+      "value": "university",
+      "why": "SU-affiliated university-wide student policy journal (publication). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-singapore-policy-journal",
+      "field": "orgType",
+      "value": "media",
+      "why": "SU-affiliated university-wide student policy journal (publication). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-ski-touring-club",
+      "field": "level",
+      "value": "university",
+      "why": "SU-registered university-wide club running ski touring trips; a sport activity club. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-ski-touring-club",
+      "field": "orgType",
+      "value": "sports_club",
+      "why": "SU-registered university-wide club running ski touring trips; a sport activity club. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-for-women-in-the-arts-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "Branded Cambridge University Society for Women in the Arts, open to all students, SU-registered. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-for-women-in-the-arts-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "Branded Cambridge University Society for Women in the Arts, open to all students, SU-registered. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-of-ethics-and-philosophy",
+      "field": "level",
+      "value": "university",
+      "why": "SU-registered (cambridgesu.co.uk email) subject society open across the University. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-of-ethics-and-philosophy",
+      "field": "orgType",
+      "value": "society",
+      "why": "SU-registered (cambridgesu.co.uk email) subject society open across the University. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-of-social-scientists",
+      "field": "level",
+      "value": "university",
+      "why": "SU and Proctors-registered society bringing together social scientists across colleges and disciplines. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-society-of-social-scientists",
+      "field": "orgType",
+      "value": "society",
+      "why": "SU and Proctors-registered society bringing together social scientists across colleges and disciplines. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-cambridge-heritage-zine",
+      "field": "level",
+      "value": "university",
+      "why": "It is a zine (student publication) listed in the Cambridge SU societies directory with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-cambridge-heritage-zine",
+      "field": "orgType",
+      "value": "media",
+      "why": "It is a zine (student publication) listed in the Cambridge SU societies directory with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-cambridge-sams",
+      "field": "level",
+      "value": "university",
+      "why": "The SU listing describes a new university-wide social society that runs speaker and social events across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-cambridge-sams",
+      "field": "orgType",
+      "value": "society",
+      "why": "The SU listing describes a new university-wide social society that runs speaker and social events across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-camera",
+      "field": "level",
+      "value": "university",
+      "why": "It is an online arts and culture review publication run by graduate students and open to all submissions (per the SU listing). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-the-camera",
+      "field": "orgType",
+      "value": "media",
+      "why": "It is an online arts and culture review publication run by graduate students and open to all submissions (per the SU listing). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-studio-ghibli-society",
+      "field": "level",
+      "value": "university",
+      "why": "A student interest society registered with Cambridge SU, with an SU email address. It is not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-studio-ghibli-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A student interest society registered with Cambridge SU, with an SU email address. It is not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-tabula-musica",
+      "field": "level",
+      "value": "university",
+      "why": "Has a cambridgesu.co.uk email address, so it is an SU-registered student society, apparently a music group. It is not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-tabula-musica",
+      "field": "orgType",
+      "value": "society",
+      "why": "Has a cambridgesu.co.uk email address, so it is an SU-registered student society, apparently a music group. It is not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-tedx-society",
+      "field": "level",
+      "value": "university",
+      "why": "A student-run TEDx licence society listed on Cambridge SU (organisation 24445), open University-wide. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-tedx-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A student-run TEDx licence society listed on Cambridge SU (organisation 24445), open University-wide. (research 2026-11-28)"
+    }
+  ],
+  "absences": [
+    {
+      "orgKey": "org-padel-club",
+      "item": "website",
+      "note": "The University Sport club page lists only Instagram @camunipadelclub and a [address withheld] contact, with no separate club website. A web search found only sport.cam.ac.uk pages and a Varsity article.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/padel-club"
+    },
+    {
+      "orgKey": "org-rackets-club",
+      "item": "website",
+      "note": "The University Sport club page shows no club website or club-specific social channel, only University Sport contacts. A web search found only sport.cam.ac.uk pages, the constitution PDF, and the separate Squash Rackets Club (CUSRC), which is a different club.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/rackets-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "website",
+      "note": "The University Sport club page (CUACC) lists only Instagram @cucroquet and University Sport contacts, with no club website. A web search found only an alumni magazine article, a Varsity article and Oxford's club site.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-raising-and-giving-rag-cambridge",
+      "item": "website",
+      "note": "Linktree lists only two Google Forms (calendar registration, mailing list) plus Instagram/LinkedIn; SU profile (cambridgesu.co.uk/organisation/cambridgesurag/) lists emails, Facebook, Instagram, Linktree, no website; web search found none.",
+      "evidenceUrl": "https://linktr.ee/ragcambridge"
+    },
+    {
+      "orgKey": "org-saudi-society-cambridge",
+      "item": "website",
+      "note": "Linktree lists SU membership page, Google Form, Visit Saudi, Instagram, X, LinkedIn: no website. Search finds only the SU/Graduate Union listing.",
+      "evidenceUrl": "https://linktr.ee/saudi.soc.cam"
+    },
+    {
+      "orgKey": "org-clare-actors",
+      "item": "website",
+      "note": "The society's own Camdram description lists only Instagram (@clare_actors) and a lists.cam.ac.uk mailing list (soc-clareactors). Web search found only Clare UCS listings and Clare Review mentions, no website.",
+      "evidenceUrl": "https://www.camdram.net/societies/clare-actors"
+    },
+    {
+      "orgKey": "org-emmett-brown-productions",
+      "item": "website",
+      "note": "The Camdram description says they do not advertise and gives only a producer's gmail address. Search found only a 2009 Camdram history page. It is probably defunct.",
+      "evidenceUrl": "https://www.camdram.net/societies/emmett-brown-productions.json"
+    },
+    {
+      "orgKey": "org-fitz-theatre",
+      "item": "website",
+      "note": "The society's own Camdram description names only its Camdram and Instagram (@fitz_theatre) for updates. Search found only Varsity articles and the college clubs list.",
+      "evidenceUrl": "https://www.camdram.net/societies/fitz-theatre"
+    },
+    {
+      "orgKey": "org-girton-amateur-dramatics-society",
+      "item": "website",
+      "note": "The society's own Camdram description gives only a Google Form for funding and email contacts. The Girton college societies page and the Girton JCR SRCF listing mention GADS but are not its own pages. Search found no website.",
+      "evidenceUrl": "https://www.camdram.net/societies/girton-amateur-dramatics-society"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-mcr",
+      "item": "website",
+      "note": "The MCR's Linktree lists a Drive file, an MS Form, members.lucy.cam.ac.uk (college intranet, freshers guide), SU and University support pages, and Instagram, but no MCR website. A web search found only election booklets hosted on lucy.cam.ac.uk.",
+      "evidenceUrl": "https://linktr.ee/lucycavmcr"
+    }
+  ]
+}
