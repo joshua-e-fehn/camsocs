@@ -47,6 +47,7 @@ const appModules = {
   "./broker/graph.ts": () => import("../broker/graph"),
   "./broker/interactions.ts": () => import("../broker/interactions"),
   "./broker/introductions.ts": () => import("../broker/introductions"),
+  "./broker/coverage.ts": () => import("../broker/coverage"),
   "./broker/listingRequests.ts": () => import("../broker/listingRequests"),
   "./broker/orgs.ts": () => import("../broker/orgs"),
   "./broker/overview.ts": () => import("../broker/overview"),
