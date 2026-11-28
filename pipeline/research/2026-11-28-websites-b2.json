@@ -1,0 +1,623 @@
+{
+  "file": "pipeline/research/2026-11-28-websites-b2.json",
+  "websites": [
+    {
+      "orgKey": "org-philharmonic-orchestra",
+      "url": "https://ucpo.weebly.com/",
+      "why": "The SU profile lists Website: https://ucpo.weebly.com/. The site's meta description calls UCPO a student-run orchestra in Cambridge, and its keywords include 'university of cambridge, philharmonic orchestra, ucpo, st giles'. Quote: \"the best post-concert parties in Cambridge\". Checked https://www.cambridgesu.co.uk/organisation/ucpo/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-churchill-jazz-band",
+      "url": "https://www.churchilljazzband.com/",
+      "why": "Churchill College's music society page links this site as the Jazz Band's website, and the site describes itself as the band. Quote: \"Churchill Jazz Band is a 20-piece band which draws on talent from across Cambridge University.\". Checked https://www.chu.cam.ac.uk/about/music-at-churchill/churchill-music-society on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-life-science-network-cambridge",
+      "url": "https://camls-committee.github.io/CamLS2024.github.io/",
+      "why": "Hosted under the camls-committee GitHub account. It has Committee, CamLS AS 2024 and Previous events pages, and the footer copyright names the network. Per search snippets, the society's talks.cam listing points to this site. It is the society's 2024 Annual Symposium site, the only one it runs that was found; the camls-committee.github.io root returns 404. Quote: \"© Cambridge Life Science Network\". Checked https://camls-committee.github.io/CamLS2024.github.io/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-mixed-martial-arts",
+      "url": "https://cumma.soc.srcf.net/",
+      "why": "The SRCF society site (loaded HTTP 200) is titled Cambridge University Mixed Martial Arts and links to facebook.com/cambridgeunimma, which matches the society's listed Facebook. Quote: \"Cambridge University Mixed Martial Arts | CUMMA\". Checked https://cumma.soc.srcf.net/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [
+    {
+      "orgKey": "org-peruvian-society-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "It is registered as a Cambridge SU society, with no college tie, and serves Peruvian students across the University. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-peruvian-society-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "It is registered as a Cambridge SU society, with no college tie, and serves Peruvian students across the University. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-dj-society",
+      "field": "level",
+      "value": "university",
+      "why": "Registered as Cambridge University DJ Society on the Cambridge SU societies directory; university-wide student society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-dj-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Registered as Cambridge University DJ Society on the Cambridge SU societies directory; university-wide student society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-disability-and-neurodiversity-alliance",
+      "field": "level",
+      "value": "university",
+      "why": "Student-run alliance listed on the Cambridge SU societies directory with no college affiliation. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-disability-and-neurodiversity-alliance",
+      "field": "orgType",
+      "value": "society",
+      "why": "Student-run alliance listed on the Cambridge SU societies directory with no college affiliation. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-documentary-society",
+      "field": "level",
+      "value": "university",
+      "why": "Appears as 'CU Documentary Society' in the University societies directory, i.e. a university-wide student society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-documentary-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Appears as 'CU Documentary Society' in the University societies directory, i.e. a university-wide student society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-east-african-society",
+      "field": "level",
+      "value": "university",
+      "why": "CamEAS is a Cambridge SU-registered society for students and alumni from East Africa, open university-wide. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-east-african-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "CamEAS is a Cambridge SU-registered society for students and alumni from East Africa, open university-wide. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-islam-ahmadiyya-muslim-society",
+      "field": "level",
+      "value": "university",
+      "why": "Cambridge SU-registered faith society open to all University students and staff, not tied to a college or department. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-islam-ahmadiyya-muslim-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Cambridge SU-registered faith society open to all University students and staff, not tied to a college or department. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-game-development-society",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide SU-registered society for game developers, artists and musicians, with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-game-development-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide SU-registered society for game developers, artists and musicians, with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-genomic-medicine-society",
+      "field": "level",
+      "value": "university",
+      "why": "An SU-registered student subject society with no college tie. It could be department-linked, but nothing shows a department runs it. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-genomic-medicine-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "An SU-registered student subject society with no college tie. It could be department-linked, but nothing shows a department runs it. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-herpetology-society",
+      "field": "level",
+      "value": "university",
+      "why": "The SU listing describes a university-wide society for people interested in amphibians and reptiles. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-herpetology-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "The SU listing describes a university-wide society for people interested in amphibians and reptiles. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-hip-hop-society",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide SU society (Hip Hop Collective) with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-hip-hop-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide SU society (Hip Hop Collective) with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-history-and-philosophy-of-science-society",
+      "field": "level",
+      "value": "university",
+      "why": "The SU listing says it is a student-led society that runs alongside the HPS Department and is open to the wider Cambridge community. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-history-and-philosophy-of-science-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "The SU listing says it is a student-led society that runs alongside the HPS Department and is open to the wider Cambridge community. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-christians-for-impact-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide SU society for Christian students that runs careers and impact talks, not tied to any college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-christians-for-impact-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide SU society for Christian students that runs careers and impact talks, not tied to any college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-christians-in-corporate",
+      "field": "level",
+      "value": "university",
+      "why": "An SU-registered society meant to build an intercollegiate community for corporate careers. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-christians-in-corporate",
+      "field": "orgType",
+      "value": "society",
+      "why": "An SU-registered society meant to build an intercollegiate community for corporate careers. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-commercial-awareness-society",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide SU society running law, finance and consulting speaker panels and workshops. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-commercial-awareness-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide SU society running law, finance and consulting speaker panels and workshops. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-common-sense-society",
+      "field": "level",
+      "value": "university",
+      "why": "An SU-registered university-wide discussion and dinner society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-common-sense-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "An SU-registered university-wide discussion and dinner society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-kazakh-society",
+      "field": "level",
+      "value": "university",
+      "why": "Registered University-wide student society (CU Kazakh Society) for Kazakh culture and history, not tied to any college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-kazakh-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Registered University-wide student society (CU Kazakh Society) for Kazakh culture and history, not tied to any college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-life-science-network-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "Student-run society connecting postgraduate students and researchers in the life sciences across Cambridge (per SU listing), not college-based. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-life-science-network-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "Student-run society connecting postgraduate students and researchers in the life sciences across Cambridge (per SU listing), not college-based. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-luxembourg-society",
+      "field": "level",
+      "value": "university",
+      "why": "National/cultural student society for Luxembourgish students at Cambridge, not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-luxembourg-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "National/cultural student society for Luxembourgish students at Cambridge, not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-magdalene-poetry-society",
+      "field": "level",
+      "value": "college",
+      "why": "Magdalene College student poetry society listed on the Magdalene JCR societies page. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-magdalene-poetry-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Magdalene College student poetry society listed on the Magdalene JCR societies page. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-european-law-student-association",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the past as a Cambridge SU university-wide student society, the local branch of the European Law Students' Association. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-european-law-student-association",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed in the past as a Cambridge SU university-wide student society, the local branch of the European Law Students' Association. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-fabricated-sewing-society",
+      "field": "level",
+      "value": "university",
+      "why": "Cambridge SU-registered university-wide sewing and textiles society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-fabricated-sewing-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Cambridge SU-registered university-wide sewing and textiles society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-feminist-film-society",
+      "field": "level",
+      "value": "university",
+      "why": "Cambridge SU-registered university-wide film discussion society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-feminist-film-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Cambridge SU-registered university-wide film discussion society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-mauritius-society",
+      "field": "level",
+      "value": "university",
+      "why": "University-wide national/cultural student society for Mauritians at Cambridge (SU-registered, cambridgesu.co.uk email). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-mauritius-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "University-wide national/cultural student society for Mauritians at Cambridge (SU-registered, cambridgesu.co.uk email). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-medics-revue",
+      "field": "level",
+      "value": "university",
+      "why": "Cambridge medical students' annual comedy revue show, staged as student theatre (reviewed by Varsity and Chortle). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-medics-revue",
+      "field": "orgType",
+      "value": "theatre_company",
+      "why": "Cambridge medical students' annual comedy revue show, staged as student theatre (reviewed by Varsity and Chortle). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-nepali-society",
+      "field": "level",
+      "value": "university",
+      "why": "University-wide national/cultural society (Cambridge University Nepalese Society, SU-registered, cambridgesu.co.uk email). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-nepali-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "University-wide national/cultural society (Cambridge University Nepalese Society, SU-registered, cambridgesu.co.uk email). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-non-law-into-law-society",
+      "field": "level",
+      "value": "university",
+      "why": "University-wide careers/academic society supporting non-law students heading into law (SU-registered). (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-non-law-into-law-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "University-wide careers/academic society supporting non-law students heading into law (SU-registered). (research 2026-11-28)"
+    }
+  ],
+  "absences": [
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "website",
+      "note": "SU profile lists only Gmail, two Facebook links and Instagram; web search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-palestine-solidarity-society",
+      "item": "website",
+      "note": "SU profile lists only email, Facebook, Twitter and Instagram; search found no own site (Cambridge PSC on actionnetwork.org is a separate local PSC branch, not this society).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9491/"
+    },
+    {
+      "orgKey": "org-pembroke-art-society",
+      "item": "website",
+      "note": "Pembroke JCR societies page lists PemArt with presidents and only an Instagram link (instagram.com/pemartsoc); no website found.",
+      "evidenceUrl": "https://jp.pem.cam.ac.uk/sports-socs/"
+    },
+    {
+      "orgKey": "org-pembroke-film-society",
+      "item": "website",
+      "note": "Pembroke JCR societies page lists Film Society (2025/26 presidents) with only instagram.com/pemfilmsoc; no website found.",
+      "evidenceUrl": "https://jp.pem.cam.ac.uk/sports-socs/"
+    },
+    {
+      "orgKey": "org-persian-society",
+      "item": "website",
+      "note": "SU profile lists only email, Facebook, Instagram and LinkedIn; search found only a public Telegram channel (t.me/s/cambridgepersian), not a website.",
+      "evidenceUrl": "https://cambridgesu.co.uk/organisation/cups"
+    },
+    {
+      "orgKey": "org-photonics-society-cambridge",
+      "item": "website",
+      "note": "SU profile (Optica Student Chapter) lists only [address withheld] and Instagram; search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26489/"
+    },
+    {
+      "orgKey": "org-physical-ai-founders-network-cambridge",
+      "item": "website",
+      "note": "SU profile lists only email and Instagram; search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27507/"
+    },
+    {
+      "orgKey": "org-plant-based-cambridge",
+      "item": "website",
+      "note": "The Linktree lists a Google Forms signup, WhatsApp, a petition, an open letter (Google Doc) and Instagram/LinkedIn/X/TikTok, with no website. A search found only the national Plant-Based Universities site and news coverage.",
+      "evidenceUrl": "https://linktr.ee/pbucambridge"
+    },
+    {
+      "orgKey": "org-poetry-and-prose-society",
+      "item": "website",
+      "note": "SU profile lists only email and Instagram; search found Varsity and May Anthology coverage but no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9561/"
+    },
+    {
+      "orgKey": "org-indian-classical-dance-society-cambridge-university",
+      "item": "website",
+      "note": "SU profile lists only [address withheld] and Instagram cu_icd; web search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25563/"
+    },
+    {
+      "orgKey": "org-indian-classical-music-society",
+      "item": "website",
+      "note": "Linktree's 'Website' icon points to the SU page (cambridgesu.co.uk/organisation/cuicmsoc/). Its other links are forms, Fixr, YouTube, a Google Calendar and the lists.cam.ac.uk list soc-cuicm-interest. Search found no own domain.",
+      "evidenceUrl": "https://linktr.ee/cuicm"
+    },
+    {
+      "orgKey": "org-infection-society",
+      "item": "website",
+      "note": "SU profile links only Instagram infection.soc and a constitution file. Searches only return Cambridge Infectious Diseases (infectiousdisease.cam.ac.uk), a University research network, not this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25869/"
+    },
+    {
+      "orgKey": "org-intercollegiate-debating-society",
+      "item": "website",
+      "note": "SU profile lists Gmail, Facebook CamCUIDS and Instagram cuids_ only; search found only a Varsity article.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8881/"
+    },
+    {
+      "orgKey": "org-international-students-association",
+      "item": "website",
+      "note": "SU profile lists isa-chair@ email and Instagram isa.cambridge only. international.cusu.cam.ac.uk belongs to the SU International Students' Campaign, a different body, so it is not used.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/isa/"
+    },
+    {
+      "orgKey": "org-international-veterinary-students-association",
+      "item": "website",
+      "note": "SU profile lists only Instagram cambivsa. IVSA Cambridge appears only in vet.cam.ac.uk news stories, with no page of its own found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27398/"
+    },
+    {
+      "orgKey": "org-investments-and-transactional-law-society",
+      "item": "website",
+      "note": "SU profile links only Instagram itls_su. The only other hit is a Faculty of Law event listing (law.cam.ac.uk), which is not the society's own page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27971/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "website",
+      "note": "SU profile links only Instagram cuiraqsoc; search found nothing else for the Cambridge society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-irish-dance-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram cu.irishdance; search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20463/"
+    },
+    {
+      "orgKey": "org-irish-society",
+      "item": "website",
+      "note": "SU profile lists email, a Facebook group and Instagram camirishsoc. It also mentions irishtooxbridge.com, which the page says a member runs for Irish applicants, so it is not the society's own site. Search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8931/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "website",
+      "note": "SU profile lists jetlag@ email, Instagram jetlagcambridge and Discord discord.gg/TeVmhNwy4w only; search found no site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-joy-luck-club",
+      "item": "website",
+      "note": "SU profile lists Gmail, Facebook and Instagram cu_joyluckclub only; search returns only results about the novel.",
+      "evidenceUrl": "https://cambridgesu.co.uk/organisation/20427"
+    },
+    {
+      "orgKey": "org-just-love-cambridge",
+      "item": "website",
+      "note": "SU profile lists justlovecambridge@ email and Instagram only. The national site justloveuk.com has no Cambridge-branch page linked, and its generic site does not qualify.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/justlovecam/"
+    },
+    {
+      "orgKey": "org-graduate-course-in-medicine-society-cambridge",
+      "item": "website",
+      "note": "The Graduate Union profile, as fetched, links only instagram.com/gradmedcam, and web search found no standalone site.",
+      "evidenceUrl": "https://www.gradunion.cam.ac.uk/organisation/22536/"
+    },
+    {
+      "orgKey": "org-heavy-metal-society",
+      "item": "website",
+      "note": "The SU profile 'Heavy Metal Society', as fetched, links only instagram.com/cuhmsofficial, and web search found no website. cuhms.soc.srcf.net returns 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24109/"
+    },
+    {
+      "orgKey": "org-hong-kong-postgraduate-scholars-association",
+      "item": "website",
+      "note": "The SU profile 'Hong Kong Postgraduate Scholars Association', as fetched, links only Facebook (cuhkpgsa) and Instagram (CUHKPGSA), and web search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8771/"
+    },
+    {
+      "orgKey": "org-chinese-rowers-network-cambridge",
+      "item": "website",
+      "note": "SU profile lists only the cambridgesu email and a WeChat article; web search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23438/"
+    },
+    {
+      "orgKey": "org-christian-fellowship",
+      "item": "website",
+      "note": "The Linktree also has a shorturl.at link that returned HTTP 403, so it was not checked.",
+      "evidenceUrl": "https://linktr.ee/cucf"
+    },
+    {
+      "orgKey": "org-class-act-society",
+      "item": "website",
+      "note": "The SU profile and the Linktree list Instagram, Facebook, WhatsApp, a Jotform and bit.ly guide links, but no website. The SU's own Class Act campaign pages at cambridgesu.co.uk/class-act-campaign belong to the SU, not this society.",
+      "evidenceUrl": "https://linktr.ee/cambridgeclassact"
+    },
+    {
+      "orgKey": "org-climate-repair-society",
+      "item": "website",
+      "note": "The SU profile lists only the Instagram handle camclimaterepairsoc. climaterepair.cam.ac.uk is the University's Centre for Climate Repair research group, not this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28212/"
+    },
+    {
+      "orgKey": "org-clinical-school-badminton-society",
+      "item": "website",
+      "note": "The SU profile lists only a Facebook group and Instagram. Web search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25021/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "website",
+      "note": "The SU profile lists only the cambridgesu email, Facebook and Instagram. Web search found only SU and Grad Union listings and a lists.cam mailing list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cucns/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "website",
+      "note": "The SU profile lists only the Instagram handle camconlangsoc. Web search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-endocrinology-society",
+      "item": "website",
+      "note": "SU profile (fetched) lists only Instagram and email; web search found no Cambridge society site (only a 2015 conference abstract and other universities' Endocrinology societies).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26015/"
+    },
+    {
+      "orgKey": "org-english-literature-society",
+      "item": "website",
+      "note": "SU profile (fetched) lists no website, only socials/email; searches for CUELS / cuenglishlitsoc found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26300/"
+    },
+    {
+      "orgKey": "org-entomological-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram cu_entosoc and [address withheld]; searches turned up only the Cambridge Natural History Society and Harvard's Cambridge Entomological Club, which are unrelated.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25200/"
+    },
+    {
+      "orgKey": "org-environmental-consulting-society",
+      "item": "website",
+      "note": "SU profile lists Facebook, Instagram and a gmail address, with no website. Search found only LinkedIn, a ClimaTalk article and a Wolfson listing, none of them its own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8401/"
+    },
+    {
+      "orgKey": "org-flute-choir-society",
+      "item": "website",
+      "note": "SU profile lists no website. Search found only a Cambridge Music Projects (cmp.cam.ac.uk) opportunity listing, which is a third-party listing and not the society's own site. It gives the venue as Lucy Cavendish, not Newnham.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8511/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "website",
+      "note": "SU profile lists a WhatsApp group, the mailing list lists.cam.ac.uk/sympa/subscribe/soc-fhn, Instagram and email, with no website. Search found nothing else.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-foundation-scholars-progression-network-fy-soc",
+      "item": "website",
+      "note": "SU profile lists no website. Searches found only the University's Foundation Year programme pages, which are not the society's own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23409/"
+    },
+    {
+      "orgKey": "org-freedom-from-torture",
+      "item": "website",
+      "note": "SU profile lists Facebook and Instagram only. freedomfromtorture.org is the national charity, not this Cambridge group's own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/freedomfromtorture/"
+    },
+    {
+      "orgKey": "org-french-society-societe-francaise",
+      "item": "website",
+      "note": "SU profile lists Facebook, Instagram and email only. Searches found no own site; the MMLL French pages belong to the Faculty.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8541/"
+    },
+    {
+      "orgKey": "org-medical-humanities-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (cu.mhs) and Facebook (CUMHS). Search finds only Association for Medical Humanities blog posts about joint events, with no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9281/"
+    },
+    {
+      "orgKey": "org-menstrual-health-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram and Facebook (cumenstrualhealthsoc). The Cambridge Period Project (tcpp.soc.srcf.net) is a different group, so it was not used.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25965/"
+    },
+    {
+      "orgKey": "org-middle-eastern-north-african-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (cambridgemena). Search finds only SU/GU listings. MENAF (Middle East and North Africa Forum) is a separate group.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/mena/"
+    },
+    {
+      "orgKey": "org-mycological-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (mycosoc) and Facebook. Search finds only SU event pages and a Visit Cambridge collaboration post. The British Mycological Society is unrelated.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20894/"
+    },
+    {
+      "orgKey": "org-neonatology-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (neonatologysoc) and Facebook. Search finds only NHS and Neonatal Society pages, not this student society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22783/"
+    },
+    {
+      "orgKey": "org-nigerian-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (cuns_cantab) and a Facebook group. Search finds only SU/GU listings, the Black Advisory Hub, and a news article. cuns.soc.srcf.net returns 410.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9411/"
+    }
+  ]
+}
