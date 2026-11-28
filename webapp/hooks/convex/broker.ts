@@ -10,6 +10,7 @@ import { useEffect } from "react"
 import { toast } from "sonner"
 import { api } from "@/convex/_generated/api"
 import type { EcosystemLayer } from "@/lib/broker/ecosystem"
+import { todayIso } from "@/lib/broker/format"
 import type { RelationshipType } from "@/lib/vocab"
 
 export type BrokerOrgRow = FunctionReturnType<typeof api.broker.orgs.page>["page"][number]
@@ -25,6 +26,7 @@ export type BrokerListingRequest = FunctionReturnType<
 export type BrokerOrgRef = FunctionReturnType<typeof api.broker.orgs.search>[number]
 export type BrokerSuppression = FunctionReturnType<typeof api.broker.suppressions.list>[number]
 export type BrokerSummary = FunctionReturnType<typeof api.broker.overview.summary>
+export type CoverageRow = FunctionReturnType<typeof api.broker.coverage.page>["page"][number]
 
 const PAGE = 250
 
@@ -45,6 +47,37 @@ export function useAllBrokerOrgRows() {
   return {
     rows: status === "LoadingFirstPage" ? undefined : results,
     complete: status === "Exhausted",
+  }
+}
+
+/** Pages of the coverage read (`broker.coverage.page` caps a page at 100). */
+const COVERAGE_PAGE = 100
+
+/**
+ * Every organisation as a coverage row (`/dashboard/coverage`), loading page
+ * after page until done, like `useAllBrokerOrgRows`.
+ */
+export function useAllCoverageRows() {
+  // The London date: recorded absences past their handover read as stale.
+  const today = todayIso()
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.broker.coverage.page,
+    { today },
+    { initialNumItems: COVERAGE_PAGE },
+  )
+  useEffect(() => {
+    if (status === "CanLoadMore") loadMore(COVERAGE_PAGE)
+  }, [status, loadMore])
+  return {
+    rows: status === "LoadingFirstPage" ? undefined : results,
+    complete: status === "Exhausted",
+  }
+}
+
+export function useCoverageMutations() {
+  return {
+    confirmNone: useMutation(api.broker.coverage.confirmNone),
+    clearConfirmation: useMutation(api.broker.coverage.clearConfirmation),
   }
 }
 

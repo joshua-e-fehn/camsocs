@@ -561,6 +561,18 @@ These live under `convex/broker/*` and every function calls `requireBrokerUser`.
   | notes | string? |
 
   `NEED_OFFER_ITEMS` = sponsorship, speakers, co_hosting, venue, members, volunteers, media_coverage, funding, mentoring, expertise, equipment, careers_access.
+- **coverageConfirmations**: recorded absences for the coverage page (`/dashboard/coverage`, `webapp/lib/broker/society-coverage.ts`). One row per organisation and item: the broker checked the society's own channels, or the society told us, that it has **no** such item (no Instagram, no website, no mailing list). Index `by_orgKey_item`. Deleted with its organisation (`ingest/purge:removeEntity`). Broker-only (`convex/broker/coverage.ts`); never in a public projection, and not a claim: a missing field's `meta` is unchanged.
+
+  | Field | Type |
+  |---|---|
+  | orgKey | string |
+  | item | a confirmable coverage item (`CONFIRMABLE_ITEMS`: email, website, instagram, facebook, mailingList, chatChannels, contactFormUrl, joinUrl, membership, trials, logo, accessibilityNote, sessions, termcardUrl, sport.kitCostNote) |
+  | method | `manual \| owner_submitted` |
+  | note | string? (≤ 500; how we know, no names of people) |
+  | evidenceUrl | string? (http(s)) |
+  | reviewAfter | ISO date: the first 30 June after the day the record was made or updated |
+
+  **Coverage states.** The page reads each item of each listed organisation as one of: `confirmed` (found / owner_confirmed / manual), `likely` (inferred / conflicting), `none` (a current record here), `none_stale` (a record past `reviewAfter`: check again), `searched` (`missing` with `not_found`, `not_published`, `access_restricted` or `unreachable`; a socials list without that platform; a personal address only), `unchecked` (`not_attempted`), `withheld` (removed at the society's request: the suppression's negative claim, `sourceUrl` `suppression:…`; neither known nor open, and never recorded as none) or `not_applicable` (also when the field registry's `applies` is false and only an old negative reading remains). Two items are counted, not claimed: `sessions` (any stored session: confirmed; none: unchecked) and `upcomingEvents` (an upcoming, uncancelled event it hosts or co-hosts that is not members-only: confirmed; none: searched). Known = confirmed + likely + none; open = none_stale + searched + unchecked. A `missing` reading is never a confirmed absence: a page that does not list an Instagram is not proof there is none. A value found after an absence was recorded wins, and the row lists the item as `contradicted` until the record is withdrawn.
 - **interactions**
 
   | Field | Type |

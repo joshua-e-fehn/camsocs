@@ -201,6 +201,16 @@ export async function deleteEntity(
 
   const affectedOrgs = new Set<string>()
   if (entityType === "organisation") {
+    // Recorded absences (broker coverage) go with the listing, so a key
+    // harvested again later does not inherit "confirmed none".
+    const confirmations = await ctx.db
+      .query("coverageConfirmations")
+      .withIndex("by_orgKey_item", (q) => q.eq("orgKey", key))
+      .take(100)
+    for (const row of confirmations) {
+      await ctx.db.delete("coverageConfirmations", row._id)
+      count("coverageConfirmations")
+    }
     const card = await ctx.db
       .query("orgCards")
       .withIndex("by_key", (q) => q.eq("key", key))

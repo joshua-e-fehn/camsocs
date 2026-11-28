@@ -282,11 +282,11 @@ export type FieldSpec = {
 const lower = (item: unknown) => String(item).trim().toLowerCase()
 const exactItem = (item: unknown) => String(item)
 
-const isSporty = (c: ApplicabilityContext) =>
+export const isSporty = (c: ApplicabilityContext) =>
   c.orgType === "sports_club" ||
   c.orgType === "college_boat_club" ||
   (c.categories ?? []).includes("sport")
-const isCollegeLevel = (c: ApplicabilityContext) =>
+export const isCollegeLevel = (c: ApplicabilityContext) =>
   c.level === "college" ||
   ["jcr", "mcr", "college_club", "college_boat_club"].includes(c.orgType ?? "")
 

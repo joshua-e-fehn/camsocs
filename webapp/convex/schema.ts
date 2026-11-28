@@ -96,7 +96,7 @@ import { literalUnion } from "./lib/validators"
  *     `sources`, `orgInternal`, `harvestRuns`, `inboundEmails`,
  *     `listingRequests`, `listingRequestSubmits`, `storedFiles`,
  *     `suppressions`, `coverageSnapshots`, `talkRuns`) and the broker tables (`people`,
- *     `orgBrokerProfiles`, `interactions`, `introductions`) are never
+ *     `orgBrokerProfiles`, `coverageConfirmations`, `interactions`, `introductions`) are never
  *     returned by a public query; broker functions call `requireBrokerUser`.
  *     `cam_only` events need a verified @cam.ac.uk session; `members_only`
  *     are never shown.
@@ -1099,6 +1099,25 @@ export const orgBrokerProfileFields = {
   ...stamps,
 }
 
+/**
+ * A recorded absence (`/dashboard/coverage`, lib/broker/society-coverage.ts):
+ * the broker, or the society itself, confirmed that a society has no such
+ * item (no Instagram, no website, no mailing list). It turns a gap into a
+ * known "none" until `reviewAfter` (the next handover, 30 June), when it is
+ * due to be checked again. A value found later wins over it. Broker-only.
+ */
+export const coverageConfirmationFields = {
+  orgKey: v.string(),
+  /** A confirmable item id (`CONFIRMABLE_ITEMS`). */
+  item: v.string(),
+  method: v.union(v.literal("manual"), v.literal("owner_submitted")),
+  note: v.optional(v.string()),
+  evidenceUrl: v.optional(v.string()),
+  /** ISO date; after it the confirmation counts as stale. */
+  reviewAfter: v.string(),
+  ...stamps,
+}
+
 export const interactionFields = {
   key: v.string(),
   date: v.number(),
@@ -1605,6 +1624,10 @@ export default defineSchema({
     .index("by_stale_staleAfter", ["stale", "staleAfter"]),
   expiredPeople: defineTable(expiredPersonFields).index("by_key", ["key"]),
   orgBrokerProfiles: defineTable(orgBrokerProfileFields).index("by_orgKey", ["orgKey"]),
+  coverageConfirmations: defineTable(coverageConfirmationFields).index("by_orgKey_item", [
+    "orgKey",
+    "item",
+  ]),
   interactions: defineTable(interactionFields)
     .index("by_key", ["key"])
     .index("by_orgKey_date", ["orgKey", "date"])

@@ -11,6 +11,7 @@
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
 import type * as authEmail from "../authEmail.js";
+import type * as broker_coverage from "../broker/coverage.js";
 import type * as broker_graph from "../broker/graph.js";
 import type * as broker_interactions from "../broker/interactions.js";
 import type * as broker_introductions from "../broker/introductions.js";
@@ -104,6 +105,7 @@ declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   auth: typeof auth;
   authEmail: typeof authEmail;
+  "broker/coverage": typeof broker_coverage;
   "broker/graph": typeof broker_graph;
   "broker/interactions": typeof broker_interactions;
   "broker/introductions": typeof broker_introductions;
