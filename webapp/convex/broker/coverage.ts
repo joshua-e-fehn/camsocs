@@ -1,12 +1,9 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server"
 import { type Infer, v } from "convex/values"
 import {
-  CONFIRMABLE_ITEMS,
   COVERAGE_ITEM_IDS,
   COVERAGE_STATES,
-  type CoverageItemId,
   coverageVerdicts,
-  isCoverageItem,
   itemLabel,
   type SearchedReason,
 } from "../../lib/broker/society-coverage"
@@ -14,10 +11,9 @@ import { ORG_LEVELS, ORG_STATUSES, ORG_TYPES } from "../../lib/vocab"
 import type { Doc } from "../_generated/dataModel"
 import { mutation, type QueryCtx, query } from "../_generated/server"
 import { requireBrokerUser } from "../lib/auth"
-import { checkIsoDate, cleanText, hasPublishedAddress } from "../lib/brokerRows"
-import { DAY_MS, nextHandoverDate } from "../lib/derived"
-import { findOrganisation } from "../lib/entityStore"
-import { isCollegeLevel, isHttpUrl, isSporty, ORGANISATION_SPECS } from "../lib/fields"
+import { checkIsoDate, hasPublishedAddress } from "../lib/brokerRows"
+import { recordAbsence } from "../lib/coverageConfirmations"
+import { isCollegeLevel, isSporty, ORGANISATION_SPECS } from "../lib/fields"
 import { literalUnion } from "../lib/validators"
 
 /**
@@ -32,8 +28,6 @@ import { literalUnion } from "../lib/validators"
 
 /** Organisation rows per page (~1 MB read, like `broker.orgs.page`). */
 export const MAX_PAGE = 100
-
-const LIMITS = { note: 500, url: 2_000 }
 
 const stateValidator = literalUnion(COVERAGE_STATES)
 const reasonValidator = v.union(
@@ -211,13 +205,6 @@ export const page = query({
   },
 })
 
-function checkItem(item: string): CoverageItemId {
-  if (!isCoverageItem(item) || !CONFIRMABLE_ITEMS.has(item)) {
-    throw new Error(`An absence cannot be recorded for “${item}”`)
-  }
-  return item
-}
-
 /**
  * Records that a society has no such item (or updates the record): the
  * broker checked its channels, or the society said so. Good until the next
@@ -234,36 +221,7 @@ export const confirmNone = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     await requireBrokerUser(ctx)
-    const item = checkItem(args.item)
-    const org = await findOrganisation(ctx, args.orgKey)
-    if (!org) throw new Error("That organisation was not found")
-    const note = cleanText(args.note, LIMITS.note, "note")
-    const evidenceUrl = cleanText(args.evidenceUrl, LIMITS.url, "evidence link")
-    if (evidenceUrl !== undefined && !isHttpUrl(evidenceUrl)) {
-      throw new Error("The evidence link must be an http(s) URL")
-    }
-    const now = Date.now()
-    const fields = {
-      method: args.method ?? ("manual" as const),
-      note,
-      evidenceUrl,
-      // From the day after, so a record made on 30 June is good for a year.
-      reviewAfter: nextHandoverDate(now + DAY_MS),
-      updatedAt: now,
-    }
-    const existing = await ctx.db
-      .query("coverageConfirmations")
-      .withIndex("by_orgKey_item", (q) => q.eq("orgKey", org.key).eq("item", item))
-      .unique()
-    if (existing) await ctx.db.patch("coverageConfirmations", existing._id, fields)
-    else {
-      await ctx.db.insert("coverageConfirmations", {
-        orgKey: org.key,
-        item,
-        ...fields,
-        createdAt: now,
-      })
-    }
+    await recordAbsence(ctx, args, Date.now())
     return null
   },
 })
