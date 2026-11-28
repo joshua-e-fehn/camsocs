@@ -1,0 +1,390 @@
+{
+  "file": "pipeline/research/2026-11-28-websites-b1.json",
+  "websites": [
+    {
+      "orgKey": "org-medical-society-medsoc-cambridge",
+      "url": "https://www.cambridgemedsoc.com/",
+      "why": "Domain matches the society email [address withheld]; page text matches the SU description (founded 1784, medical students at Cambridge). Quote: \"Welcome to Cambridge MedSoc Est. 1784 University of Cambridge\". Checked https://www.cambridgemedsoc.com/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-paediatrics-society",
+      "url": "https://paedsoc.soc.srcf.net/",
+      "why": "SRCF society site named after the society; it plainly says it is the University of Cambridge Paediatric Society and runs the Teddy Bear Hospital. Quote: \"CU Paediatric Society - Home University of Cambridge Paediatric Society\". Checked https://paedsoc.soc.srcf.net/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-schola-cantorum",
+      "url": "https://www.cambridgeschola.com/",
+      "why": "Domain matches the society's social handles (@cambridgeschola); page names the choir and matches the SU description wording. Quote: \"Cambridge University Schola Cantorum represents the pinnacle of the Cambridge choral scene.\". Checked https://www.cambridgeschola.com/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-board-gaming-and-diplomacy-society",
+      "url": "https://dipsoc.soc.srcf.net/",
+      "why": "SRCF society site whose title and H1 are the society's name. Its members page gives the same committee email as our record [address withheld]. Committee list is dated 2023/24, so the content is a bit stale. Quote: \"Cambridge University Board Gaming and Diplomacy Society\". Checked https://dipsoc.soc.srcf.net/pages/society.html on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-oxbridge-ai-x-cambridge",
+      "url": "https://www.oxbridgeaix.uk/",
+      "why": "The society's email [address withheld] is on this same domain, and the old Cambridge subdomain cam.oxbridgeaix.uk sat under it. Quote: \"We help people from Oxford, Cambridge and Imperial build AI startups.\". Checked https://www.oxbridgeaix.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "url": "https://www.ovc.org.uk/",
+      "why": "The Instagram handle is ovc.org.uk, and the page says it is the official website of Oxbridge Venture Club, registered with the Cambridge SU. Quote: \"Official club registered with the Cambridge University Student Union\". Checked https://www.ovc.org.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-thai-society",
+      "url": "https://camthaisoc.com/",
+      "why": "Same domain as the deadUrl and matches the @camthaisoc socials. The page title is the society's name. Quote: \"Cambridge University Thai Society\". Checked https://camthaisoc.com/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-trampoline-club",
+      "url": "https://www.cutc.org.uk/",
+      "why": "Same domain as the deadUrl, with the www prefix. The page names the club and describes CUTC. Quote: \"Welcome to Cambridge University Trampoline Club\". Checked https://www.cutc.org.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-180-degrees-consulting-cambridge",
+      "url": "https://180dc.org/branches/Cambridge",
+      "why": "This is the Cambridge branch's own page on the 180DC network site. It gives [address withheld], which matches the 180dc.org email domain we hold, and links the same Instagram (180dc.cambridge). Quote: \"Welcome to the Cambridge Branch of 180 Degrees Consulting!\". Checked https://180dc.org/branches/Cambridge on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-3d-printing-society",
+      "url": "https://sites.google.com/view/wwwcu3dsoccom",
+      "why": "The Google Site is named after the society's domain (wwwcu3dsoccom). Its homepage shows 'Welcome to CU3D!' and the domain www.CU3Dsoc.com, which is the website its SU profile (cambridgesu.co.uk/organisation/cu3d) lists. Quote: \"Cambridge University 3D printing society\". Checked https://sites.google.com/view/wwwcu3dsoccom/about-us/history on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cricket-club",
+      "url": "http://cucc.net/",
+      "why": "The page title and schema.org Organization name are 'Cambridge University Cricket Club'. Wikipedia's infobox and the University Sport site both link cucc.net as the club's website. Quote: \"CUCC - Cambridge University Cricket Club\". Checked http://cucc.net/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-fencing-club",
+      "url": "https://cufc.org.uk/",
+      "why": "The club's own SRCF site redirects here. The page names the club, links its Instagram and email, and is based at the University Sports Centre. Quote: \"As one of the largest and most exciting sports societies at the University, Cambridge University Fencing Club (CUFC)\". Checked https://cufc.org.uk/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-girton-college-boat-club",
+      "url": "https://gcbc.soc.srcf.net/",
+      "why": "Girton College's own news page links to it (per search results), and the page says it is the boat club of Girton College, Cambridge. Quote: \"GCBC is the boat club of Girton College, Cambridge, and is open to all members of the College\". Checked https://gcbc.soc.srcf.net/ on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-geopolitical-risk-society",
+      "url": "https://www.cugris.com",
+      "why": "The society's own Linktree (linked from its SU profile 25128) lists 'Website: https://www.cugris.com'. The site loads and its heading reads 'Cambridge Geopolitical Risk Society'. Quote: \"CUGRIS — Geopolitical Risk Society\". Checked https://linktr.ee/cugris on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-caribbean-students-association",
+      "url": "https://sites.google.com/view/cambridgecaribbeansociety/home",
+      "why": "The Google Site's header names the society and uses 'CUCSA'. Its only contact is [address withheld], the society's SU address. Our record has the typo [address withheld], which should be .co.uk. Quote: \"Cambridge University Caribbean Students' Association\". Checked https://sites.google.com/view/cambridgecaribbeansociety/home on 2026-11-28 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [
+    {
+      "orgKey": "org-business-and-enterprise",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the Cambridge SU societies directory as a student-led organisation open to the whole student body, with no college named. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-business-and-enterprise",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed in the Cambridge SU societies directory as a student-led organisation open to the whole student body, with no college named. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cu-latvian-society",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide cultural society registered with Cambridge SU ('CU Latvian Society'), with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cu-latvian-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide cultural society registered with Cambridge SU ('CU Latvian Society'), with no college tie. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cambridge-afghan-society",
+      "field": "level",
+      "value": "university",
+      "why": "Describes itself as 'The University of Cambridge Afghan Society' on its SU listing, a university-wide cultural society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cambridge-afghan-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Describes itself as 'The University of Cambridge Afghan Society' on its SU listing, a university-wide cultural society. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cambridge-global-south-forum",
+      "field": "level",
+      "value": "university",
+      "why": "Student discussion society for the whole University running an annual forum, debates and panels. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-cambridge-global-south-forum",
+      "field": "orgType",
+      "value": "society",
+      "why": "Student discussion society for the whole University running an annual forum, debates and panels. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-asian-women-development-plan-international-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "Student-led SU-registered society, a Cambridge chapter affiliated with a UK charity. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-asian-women-development-plan-international-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "Student-led SU-registered society, a Cambridge chapter affiliated with a UK charity. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-bma-society",
+      "field": "level",
+      "value": "university",
+      "why": "SU-registered student society for Cambridge medical students linked to the British Medical Association. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-bma-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "SU-registered student society for Cambridge medical students linked to the British Medical Association. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-oriental-dance-association",
+      "field": "level",
+      "value": "university",
+      "why": "University-wide dance society registered with Cambridge SU (CUODA), not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-oriental-dance-association",
+      "field": "orgType",
+      "value": "society",
+      "why": "University-wide dance society registered with Cambridge SU (CUODA), not tied to a college. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-oxbridge-ai-x-cambridge",
+      "field": "level",
+      "value": "university",
+      "why": "SU-registered Cambridge chapter of a student-run AI startup community open across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-oxbridge-ai-x-cambridge",
+      "field": "orgType",
+      "value": "society",
+      "why": "SU-registered Cambridge chapter of a student-run AI startup community open across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-camstart",
+      "field": "level",
+      "value": "university",
+      "why": "Student-run non-profit registered as a Cambridge SU society, open across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-camstart",
+      "field": "orgType",
+      "value": "society",
+      "why": "Student-run non-profit registered as a Cambridge SU society, open across the university. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-amoral-sciences-club",
+      "field": "level",
+      "value": "department",
+      "why": "An undergraduate philosophy society listed by the Faculty of Philosophy among its seminars and discussion groups. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-amoral-sciences-club",
+      "field": "orgType",
+      "value": "society",
+      "why": "An undergraduate philosophy society listed by the Faculty of Philosophy among its seminars and discussion groups. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-choice-cambridge-hong-kong-operation-for-international-childrens-education",
+      "field": "level",
+      "value": "university",
+      "why": "A university-wide student-run charity society registered with Cambridge SU, founded in 2010 by Hong Kong students at Cambridge. (research 2026-11-28)"
+    },
+    {
+      "orgKey": "org-choice-cambridge-hong-kong-operation-for-international-childrens-education",
+      "field": "orgType",
+      "value": "society",
+      "why": "A university-wide student-run charity society registered with Cambridge SU, founded in 2010 by Hong Kong students at Cambridge. (research 2026-11-28)"
+    }
+  ],
+  "absences": [
+    {
+      "orgKey": "org-bubble-tea-society",
+      "item": "website",
+      "note": "Fetched Linktree 'CU Bubble Tea Society' lists only a Google Form for events, a WhatsApp community, a membership form and Instagram. No website.",
+      "evidenceUrl": "https://linktr.ee/cam.bubbletea"
+    },
+    {
+      "orgKey": "org-cambridge-chinese-musical-society",
+      "item": "website",
+      "note": "SU profile links only Instagram (cambridgechinesemusicalsoc); no website field. Web search found none (CUCOS at cucos.soc.srcf.net is a different society, the Chinese Orchestra Society).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28896/"
+    },
+    {
+      "orgKey": "org-cambridge-horror-society",
+      "item": "website",
+      "note": "SU profile links Instagram (cambridgehorrorsoc) and a Facebook share link only; web search found no site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28849/"
+    },
+    {
+      "orgKey": "org-cambridge-public-speaking-society",
+      "item": "website",
+      "note": "Linktree (Est. July 2026) lists Instagram, LinkedIn and SU email only; SU profile (organisation/public_speaking) links Instagram and this Linktree. No website found in search (only a Varsity interview).",
+      "evidenceUrl": "https://linktr.ee/CambridgePublicSpeaking"
+    },
+    {
+      "orgKey": "org-cambridge-queer-medics-and-vets",
+      "item": "website",
+      "note": "SU profile links only Instagram (Camlgbtqmedics); search found no separate site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26189/"
+    },
+    {
+      "orgKey": "org-cambridge-rape-justice",
+      "item": "website",
+      "note": "SU profile links only Instagram (camrapejustice); search found only Varsity articles and the separate Cambridge Rape Crisis Centre.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26131/"
+    },
+    {
+      "orgKey": "org-cambridge-social-disc-society",
+      "item": "website",
+      "note": "SU profile (also at /organisation/socialdisc/) links only Instagram (camsocialdisc); ultimate.soc.srcf.net belongs to the separate university Ultimate club.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28186/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "website",
+      "note": "SU profile links only Instagram (cambridge_socialist_students). National socialiststudents.org.uk has no Cambridge branch page found; that national site is generic, not the branch's own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-ai-in-law-society",
+      "item": "website",
+      "note": "Linktree ('CU AI in Law Society') lists Instagram and LinkedIn only; SU profile 28488 links Instagram and the Linktree. Search found no site.",
+      "evidenceUrl": "https://linktr.ee/cuails"
+    },
+    {
+      "orgKey": "org-cambridge-university-ear-nose-and-throat-society",
+      "item": "website",
+      "note": "SU profile links only Instagram (cambridgeentsoc). A Medall event listing (2024 conference) gives Instagram, Facebook and [address withheld], but no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25669/"
+    },
+    {
+      "orgKey": "org-arknights-society",
+      "item": "website",
+      "note": "SU profile (fetched) lists only Instagram (cambridgearknightssociety); web search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27546/"
+    },
+    {
+      "orgKey": "org-barbie-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram (cambarbiesoc); web search found nothing.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27470/"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "website",
+      "note": "SU profile lists only Facebook and Instagram. University Sport has a page (sport.cam.ac.uk/node/9602), but it is not the club's own site. cubs.soc.srcf.net is a broken WordPress (HTTP 500) with no sign it belongs to this club.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cubs/"
+    },
+    {
+      "orgKey": "org-bibliophiles-cambridge",
+      "item": "website",
+      "note": "SU profile lists Facebook, Instagram and a lists.cam.ac.uk mailing list (soc-cambridgebibliophiles), no website. Search found none (the Cambridge Bibliographical Society is a different body).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cambridgebibliophile/"
+    },
+    {
+      "orgKey": "org-biotechnology-society",
+      "item": "website",
+      "note": "SU profile lists only Facebook and Instagram (cubiotech). Only a lists.cam.ac.uk soc-cubiotech mailing list exists; cubiotech.soc.srcf.net does not exist (404).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25613/"
+    },
+    {
+      "orgKey": "org-bird-society",
+      "item": "website",
+      "note": "SU profile lists only Facebook and Instagram; birdsoc.soc.srcf.net is 404. Cambridgeshire Bird Club (Google Site) is a different county group.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9461/"
+    },
+    {
+      "orgKey": "org-black-girls-space",
+      "item": "website",
+      "note": "SU profile lists only Instagram (cu.bgs) and a gmail address. A St Catharine's page (caths.cam.ac.uk/black-girls-space) is a college news item about the group, not its own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24350/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram (blackmmlamessoc); search found nothing.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "website",
+      "note": "SU profile lists only Facebook, Instagram and a gmail address; search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-bollywood-dance-troupe",
+      "item": "website",
+      "note": "SU profile lists only Facebook and Instagram (cubollywoodtroupe); search found no own site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7851/"
+    },
+    {
+      "orgKey": "org-cambridge-university-neurotechnology-society",
+      "item": "website",
+      "note": "The SU profile (29074) lists no external channels. Web searches found no site, only CamBRAIN and Cambridge NeuroWorks, which are different bodies. neurotech/cuneurotech.soc.srcf.net return 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29074/"
+    },
+    {
+      "orgKey": "org-cambridge-university-scrabble-club",
+      "item": "website",
+      "note": "The SU profile lists only an email and a Discord invite (discord.gg/D9SkEYBuay). scrabble.soc.srcf.net exists but returns HTTP 410, SRCF's 'unmaintained group website' page. Search found no site.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9851/"
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-global-affairs",
+      "item": "website",
+      "note": "The SU profile lists only Instagram (cuglobalaffairs) and LinkedIn (company/cuglobalaffairs). Searches found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28037/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "website",
+      "note": "The SU profile (28920) lists only Instagram cam.urplan_. Searches found no website, only the unrelated Cambridge University Land Society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-canadian-club",
+      "item": "website",
+      "note": "The SU profile lists only Facebook page/group, Instagram and a Google Form. Searches found no website. Its talks.cam list is not a website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/6501/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "website",
+      "note": "The SU profile lists only Facebook CantaBulgarian. cantabulgarian.soc.srcf.net returns 410 (unmaintained SRCF site). The .com/.org/.co.uk domains do not resolve. Search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cardiothoracic-surgery-society",
+      "item": "website",
+      "note": "The Linktree (linked from SU profile 25382) lists only a mailing-list Google Form and Instagram @cuctssoc. Search found no website. Note that the Linktree shows Instagram as cuctssoc, matching the SU profile.",
+      "evidenceUrl": "https://linktr.ee/cucts"
+    },
+    {
+      "orgKey": "org-chess-club",
+      "item": "website",
+      "note": "The Linktree (the only link on SU profile 8011) lists a dinner sign-up form, sponsor links and Instagram, with no website. The old srcf.ucam.org/chess redirects to chess.soc.srcf.net, which returns HTTP 410 'Unmaintained group website'. cucc.net is the Cricket Club, not the Chess Club. Club pages exist on Lichess and chess.com, but neither is a website.",
+      "evidenceUrl": "https://linktr.ee/cucc1873"
+    },
+    {
+      "orgKey": "org-chinese-deduction-games-society",
+      "item": "website",
+      "note": "The SU profile lists only Instagram mistyclub_cambridge, a WeChat link and a membership email [address withheld]. Search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25659/"
+    }
+  ]
+}

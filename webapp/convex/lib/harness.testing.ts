@@ -36,6 +36,7 @@ const appModules = {
   "./related.ts": () => import("../related"),
   "./requestAgent.ts": () => import("../requestAgent"),
   "./orgs.ts": () => import("../orgs"),
+  "./research.ts": () => import("../research"),
   "./retention.ts": () => import("../retention"),
   "./runs.ts": () => import("../runs"),
   "./sitemap.ts": () => import("../sitemap"),
