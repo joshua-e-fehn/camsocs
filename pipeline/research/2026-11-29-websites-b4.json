@@ -1,0 +1,58 @@
+{
+  "file": "pipeline/research/2026-11-29-websites-b4.json",
+  "websites": [
+    {
+      "orgKey": "org-cricket-club",
+      "url": "http://cucc.net/",
+      "why": "Same domain as the stored URL and the page title names the club. It is back up over plain HTTP (200), while HTTPS still fails, which explains the 'unreachable' record. Quote: \"CUCC - Cambridge University Cricket Club\". Checked http://cucc.net/ on 2026-11-29 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-queens-college-bats",
+      "url": "https://queensbats.org.uk/",
+      "why": "The society's own Camdram description says 'please visit our website: https://queensbats.org.uk/'. The site loaded (HTTP 200), and its schema sameAs lists facebook.com/queensbats. Quote: \"BATS is the Amateur Dramatics Society of Queens' College, Cambridge\". Checked https://www.camdram.net/societies/bats.json on 2026-11-29 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-180-degrees-consulting-cambridge",
+      "url": "https://www.180dc.org/branches/Cambridge",
+      "why": "This is the Cambridge branch's own page on the 180DC network site. It loaded with HTTP 200, and its contact [address withheld] matches the society's 180dc.org email domain. The branch page also links https://180cambridge.org, which does not resolve (ENOTFOUND). The deadUrl 180dc.org is the generic national homepage and does load. Quote: \"Welcome to the Cambridge Branch of 180 Degrees Consulting!\". Checked https://www.180dc.org/branches/Cambridge on 2026-11-29 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-thai-society",
+      "url": "https://camthaisoc.com/",
+      "why": "Same domain as the stored deadUrl; only the www host fails, the apex domain loads the society's own site (President's word, sponsors, events). Quote: \"Cambridge University Thai Society\". Checked https://camthaisoc.com/ on 2026-11-29 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-theological-colleges-boat-club",
+      "item": "website",
+      "note": "The CUCBC club page loaded and lists only a CUCBC email address. Its 'Club Website' field is empty, and a web search found nothing else.",
+      "evidenceUrl": "https://www.cucbc.org/node/120"
+    },
+    {
+      "orgKey": "org-sketch-club-7",
+      "item": "website",
+      "note": "Camdram lists only Facebook and Twitter, no website. Search finds only Varsity and Chortle coverage. Probably inactive (Fringe shows were in 2015-16).",
+      "evidenceUrl": "https://www.camdram.net/societies/sketch-club-7.json"
+    },
+    {
+      "orgKey": "org-international-theatre-festival",
+      "item": "website",
+      "note": "Camdram lists only Facebook, and its description is 'TODO'. A Pembroke blog post points readers to the festival's Facebook page. Probably defunct.",
+      "evidenceUrl": "https://www.camdram.net/societies/international-theatre-festival.json"
+    },
+    {
+      "orgKey": "org-eggbox-comedy",
+      "item": "website",
+      "note": "Camdram lists only Facebook (the society was set up in March 2016). Search hits are an unrelated Pleasance 'Eggbox' showcase. Probably defunct.",
+      "evidenceUrl": "https://www.camdram.net/societies/eggbox-comedy.json"
+    },
+    {
+      "orgKey": "org-magdalene-dramatic-society",
+      "item": "website",
+      "note": "The Magdalene JCR societies page lists MDS under 'Inactive Societies', with only Facebook and Instagram links and no website. A web search found none, and mds.soc.srcf.net returns 410.",
+      "evidenceUrl": "https://jcr.magd.cam.ac.uk/societies"
+    }
+  ]
+}
