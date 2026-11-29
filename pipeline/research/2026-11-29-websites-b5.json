@@ -1,0 +1,128 @@
+{
+  "file": "pipeline/research/2026-11-29-websites-b5.json",
+  "websites": [
+    {
+      "orgKey": "org-medical-society-medsoc-cambridge",
+      "url": "https://www.cambridgemedsoc.com",
+      "why": "The domain matches the society's email [address withheld]. The page loaded and calls itself the University of Cambridge medical society, established in 1784, which matches the SU description. Quote: \"Welcome to Cambridge MedSoc\". Checked https://www.cambridgemedsoc.com on 2026-11-29 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [
+    {
+      "orgKey": "org-medieval-voices-network",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the Cambridge SU societies directory with no college or department tie, so it is treated as a university-wide student society. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-medieval-voices-network",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed in the Cambridge SU societies directory with no college or department tie, so it is treated as a university-wide student society. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-cambridge-coaching-society",
+      "field": "level",
+      "value": "university",
+      "why": "Listed in the Cambridge SU societies directory under a 'Cambridge' name with no college tie, so it is treated as a university-level student society. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-cambridge-coaching-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed in the Cambridge SU societies directory under a 'Cambridge' name with no college tie, so it is treated as a university-level student society. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-poached-egg-society",
+      "field": "level",
+      "value": "university",
+      "why": "The handle cu_poachedeggsoc follows the 'CU' university-wide society naming pattern and the record comes from the SU societies directory; no college link is known. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-poached-egg-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "The handle cu_poachedeggsoc follows the 'CU' university-wide society naming pattern and the record comes from the SU societies directory; no college link is known. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-dermatological-surgery-society",
+      "field": "level",
+      "value": "university",
+      "why": "Listed as a University-wide (Cambridge SU) student society, apparently for clinical/medical students; no college tie. (research 2026-11-29)"
+    },
+    {
+      "orgKey": "org-dermatological-surgery-society",
+      "field": "orgType",
+      "value": "society",
+      "why": "Listed as a University-wide (Cambridge SU) student society, apparently for clinical/medical students; no college tie. (research 2026-11-29)"
+    }
+  ],
+  "absences": [
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "website",
+      "note": "SU profile (org 29087) lists only instagram.com/camyogasoc. Search turned up old leads: cambridgeyogasociety.wix.com/cuys now returns 404, and cambridgeuniyoga.com (cited on a 2024 Trinity Hall MCR page) does not resolve (DNS ENOTFOUND). No live website found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-surgical-society",
+      "item": "website",
+      "note": "SU profile (org 10171) links only facebook.com/cambridgesurgsoc. Searches found MedAll and Eventbrite listings and the @camsurgsoc Instagram, but no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10171/"
+    },
+    {
+      "orgKey": "org-taiwanese-society",
+      "item": "website",
+      "note": "The SU profile's website field is the Facebook page. It also lists Instagram and a gmail address. Search found no website. Do not confuse with the Cambridge Society of Taiwan, a separate alumni group on alumni.cam.ac.uk.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7081/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/azura.motorsport and the SU email. A MotoStudent motorcycle team. Searches found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-vocaloid-society",
+      "item": "website",
+      "note": "SU profile lists Instagram (cambridge_vocaloid_soc) and Discord (discord.gg/afJ7D9eXwd), with no website. Search found none. The Discord invite could be added as a social.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27517"
+    },
+    {
+      "orgKey": "org-crochet-and-knitting-society",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/cucrochetsoc. Search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26556/"
+    },
+    {
+      "orgKey": "org-camcapy",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/camcapysoc and the SU email. Search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26103/"
+    },
+    {
+      "orgKey": "org-radiology-society",
+      "item": "website",
+      "note": "SU profile links only facebook.com/camradsoc. CamRadSoc appears in the RCR URSA list and on MedAll event listings, but no website of its own was found. radiology.medschl.cam.ac.uk is the department.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24574/"
+    },
+    {
+      "orgKey": "org-japan-forum",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/cujf_japanforum. Search found no website. The 'Cambridge Japan Forum' business event at JBS is a different thing.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23270/"
+    },
+    {
+      "orgKey": "org-cubing-club",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/cam_cuber. Search found no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/19469/"
+    },
+    {
+      "orgKey": "org-the-royale-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram (the_royalesociety) and a Discord invite, no website; web search found only the SU page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28253/"
+    }
+  ]
+}
