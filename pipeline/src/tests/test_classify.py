@@ -233,21 +233,20 @@ def test_an_su_closed_notice_yields_to_another_current_register() -> None:
             listed("proctors_register", "proctors", "org-robots", "Robotics Society"),
         ),
     ]
-    # Re-registered under a new SU id: the new id's directory entry is this run's.
-    relisted, _ = su_society("org-relisted", "Relisted Society")
-    gone_id = record(
-        "su_profile", "org-relisted", "Relisted Society",
+    # Still on the SU directory is no exception: the notice closes that listing.
+    listed_but_closed, _ = su_society("org-listed", "Listed Society")
+    closed_profile = record(
+        "su_profile", "org-listed", "Listed Society",
         parser_field("defunct", True, extractor="su_profile.no_longer_active", evidence="primary"),
-        source_key="old-id",
     )  # fmt: skip
-    records += [relisted, gone_id]
+    records += [listed_but_closed, closed_profile]
     profiles = profiles_from(records)
-    assert not profiles["org-relisted"].defunct
+    assert profiles["org-listed"].defunct
     assert profiles["org-gone"].defunct
     assert not profiles["org-cricket"].defunct
     assert not profiles["org-robots"].defunct
     result = classify_records(records)
-    assert result.counts["organisations"] == 3
+    assert result.counts["organisations"] == 2
     assert values(result, "org-robots").get("level")
     assert not values(result, "org-gone")
 

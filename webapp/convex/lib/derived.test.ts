@@ -144,24 +144,15 @@ describe("deriveOrgStatus (data-model §6)", () => {
       },
     }
     expect(deriveOrgStatus(lastYear, now)).toBe("archived")
-    // An SU listing from the same run (a new SU id) outranks the notice.
-    const notice = { ...suNotice, retrievedAt: now - DAY_MS }
-    const relisted = {
+    // A fresh SU listing does not: the notice closes the SU's own listing.
+    const fresh = {
       ...closedOnSu,
       meta: {
-        defunct: notice,
+        defunct: { ...suNotice, retrievedAt: now - DAY_MS },
         "registrations.su": { status: "found" as const, retrievedAt: now - DAY_MS - 3_600_000 },
       },
     }
-    expect(deriveOrgStatus(relisted, now)).toBe("active")
-    const staleListing = {
-      ...relisted,
-      meta: {
-        ...relisted.meta,
-        "registrations.su": { status: "found" as const, retrievedAt: now - 30 * DAY_MS },
-      },
-    }
-    expect(deriveOrgStatus(staleListing, now)).toBe("archived")
+    expect(deriveOrgStatus(fresh, now)).toBe("archived")
     // A mark set by hand, or from any other source, wins over every register.
     const manual = {
       ...onProctors,

@@ -34,11 +34,11 @@ CLASSIFIED_FIELDS = (
 TEXT_SOURCES = ("su_profile", "camdram", "sport_club_page")
 #: Records that only name the organisation (registers), best first.
 NAME_SOURCES = ("su_directory", "proctors_register", "sport_az", "cucbc")
-#: Registers that list only the current year's groups: a listing on one in
-#: staging (this run's) outranks an SU "no longer active" notice. That includes
-#: the SU directory itself, which lists a group that re-registered under a new
-#: SU id; the closed id's own listing is not restaged once it drops off.
-REGISTERS_OUTRANKING_SU_NOTICE = ("su", "proctors", "sportsService", "cucbc")
+#: Registers that list only the current year's groups, other than the SU
+#: directory (whose listing the notice closes): a listing on one outranks an
+#: SU "no longer active" notice. A group re-registered under a new SU id is an
+#: operator's merge decision.
+REGISTERS_OUTRANKING_SU_NOTICE = ("proctors", "sportsService", "cucbc")
 #: Text per record a model reads at most.
 TEXT_LIMIT = 1_500
 

@@ -267,13 +267,10 @@ export function currentYearRegisters(
  * Proctors' register or the Sports Service list (CUCC, 29 Nov 2026: SU
  * organisation 12533 closed, the club on the sport list that morning). So a
  * defunct mark from `su_profile` yields to a current-year registration with
- * any other register, or to an SU directory listing from the same run (the
- * group re-registered under a new SU id). A mark set by hand always wins, and
- * so does one whose winning claim comes from any other source.
+ * any other register (never to the SU directory, whose listing it closes). A
+ * mark set by hand always wins, and so does one whose winning claim comes
+ * from any other source.
  */
-/** How far apart two readings of one harvest run can be. */
-const SAME_RUN_MS = 24 * 60 * 60 * 1000
-
 export function deriveOrgStatus(
   org: {
     defunct?: boolean
@@ -296,17 +293,10 @@ export function deriveOrgStatus(
   if (org.defunct === true) {
     const mark = org.meta?.defunct
     if (mark?.sourceType !== "su_profile" || mark.method === "manual") return "archived"
-    // The SU listing the notice closes is weeks old (28+ days on 29 Nov 2026);
-    // one seen in the same run (within a day) lists the group today, under
-    // another SU id, and outranks the notice like any other register.
-    const suSeenAt = org.meta?.["registrations.su"]?.retrievedAt
-    const listedOnSuToday =
-      suSeenAt !== undefined &&
-      mark.retrievedAt !== undefined &&
-      suSeenAt >= mark.retrievedAt - SAME_RUN_MS
-    const elsewhere = registers.some(
-      (body) => registeredNow(body) && (body !== "su" || listedOnSuToday),
-    )
+    // Not the SU directory itself: the listing the notice closes is the SU's
+    // own, and a reading's timing cannot tell it from a new SU id's. A group
+    // that re-registered under a new id is an operator's merge decision.
+    const elsewhere = registers.some((body) => body !== "su" && registeredNow(body))
     return elsewhere ? "active" : "archived"
   }
   if (registers.some(registeredNow)) return "active"
