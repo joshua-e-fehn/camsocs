@@ -261,7 +261,19 @@ export function currentYearRegisters(
  * A registration without a `year` counts as current when the claim that
  * reported it was retrieved in the current academic year — the registers list
  * the current year's societies.
+ *
+ * An SU profile's "no longer active" notice (ENG-286) speaks for that SU
+ * listing only: a group's old SU profile closes while it stays on the
+ * Proctors' register or the Sports Service list (CUCC, 29 Nov 2026: SU
+ * organisation 12533 closed, the club on the sport list that morning). So a
+ * defunct mark from `su_profile` yields to a current-year registration with
+ * any other register, or to an SU directory listing from the same run (the
+ * group re-registered under a new SU id). A mark set by hand always wins, and
+ * so does one whose winning claim comes from any other source.
  */
+/** How far apart two readings of one harvest run can be. */
+const SAME_RUN_MS = 24 * 60 * 60 * 1000
+
 export function deriveOrgStatus(
   org: {
     defunct?: boolean
@@ -272,16 +284,32 @@ export function deriveOrgStatus(
   now: number,
   profile: CampusProfile = deploymentProfile(),
 ): OrgStatus {
-  if (org.defunct === true) return "archived"
   const currentYear = academicYearOf(now)
-  const registeredNow = currentYearRegisters(profile).some((body) => {
+  const registeredNow = (body: RegistrationBody): boolean => {
     const registration = org.registrations?.[body]
     if (!registration?.registered) return false
     if (registration.year !== undefined) return registration.year === currentYear
     const seenAt = org.meta?.[`registrations.${body}`]?.retrievedAt
     return seenAt !== undefined && academicYearOf(seenAt) === currentYear
-  })
-  if (registeredNow) return "active"
+  }
+  const registers = currentYearRegisters(profile)
+  if (org.defunct === true) {
+    const mark = org.meta?.defunct
+    if (mark?.sourceType !== "su_profile" || mark.method === "manual") return "archived"
+    // The SU listing the notice closes is weeks old (28+ days on 29 Nov 2026);
+    // one seen in the same run (within a day) lists the group today, under
+    // another SU id, and outranks the notice like any other register.
+    const suSeenAt = org.meta?.["registrations.su"]?.retrievedAt
+    const listedOnSuToday =
+      suSeenAt !== undefined &&
+      mark.retrievedAt !== undefined &&
+      suSeenAt >= mark.retrievedAt - SAME_RUN_MS
+    const elsewhere = registers.some(
+      (body) => registeredNow(body) && (body !== "su" || listedOnSuToday),
+    )
+    return elsewhere ? "active" : "archived"
+  }
+  if (registers.some(registeredNow)) return "active"
   if (org.lastActiveAt !== undefined) {
     return now - org.lastActiveAt <= ACTIVE_WINDOW_MS ? "active" : "dormant"
   }

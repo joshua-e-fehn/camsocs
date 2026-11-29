@@ -101,6 +101,80 @@ describe("deriveOrgStatus (data-model §6)", () => {
     expect(deriveOrgStatus({ defunct: true, lastActiveAt: now }, now)).toBe("archived")
   })
 
+  test("an SU closed notice yields to another current register; a manual mark never does", () => {
+    const seen = now - DAY_MS
+    const suNotice = {
+      status: "found" as const,
+      sourceType: "su_profile" as const,
+      method: "parser" as const,
+    }
+    const closedOnSu = {
+      defunct: true,
+      registrations: { su: { registered: true } },
+      meta: {
+        defunct: suNotice,
+        "registrations.su": { status: "found" as const, retrievedAt: seen },
+      },
+    }
+    // The stale SU listing is what the notice overrides: still archived.
+    expect(deriveOrgStatus(closedOnSu, now)).toBe("archived")
+    const onSportList = {
+      ...closedOnSu,
+      registrations: { ...closedOnSu.registrations, sportsService: { registered: true } },
+      meta: {
+        ...closedOnSu.meta,
+        "registrations.sportsService": { status: "found" as const, retrievedAt: seen },
+      },
+    }
+    expect(deriveOrgStatus(onSportList, now)).toBe("active")
+    const onProctors = {
+      ...closedOnSu,
+      registrations: {
+        ...closedOnSu.registrations,
+        proctors: { registered: true, year: "2026-27" },
+      },
+    }
+    expect(deriveOrgStatus(onProctors, now)).toBe("active")
+    // Last year's Proctors listing is no current registration.
+    const lastYear = {
+      ...closedOnSu,
+      registrations: {
+        ...closedOnSu.registrations,
+        proctors: { registered: true, year: "2025-26" },
+      },
+    }
+    expect(deriveOrgStatus(lastYear, now)).toBe("archived")
+    // An SU listing from the same run (a new SU id) outranks the notice.
+    const notice = { ...suNotice, retrievedAt: now - DAY_MS }
+    const relisted = {
+      ...closedOnSu,
+      meta: {
+        defunct: notice,
+        "registrations.su": { status: "found" as const, retrievedAt: now - DAY_MS - 3_600_000 },
+      },
+    }
+    expect(deriveOrgStatus(relisted, now)).toBe("active")
+    const staleListing = {
+      ...relisted,
+      meta: {
+        ...relisted.meta,
+        "registrations.su": { status: "found" as const, retrievedAt: now - 30 * DAY_MS },
+      },
+    }
+    expect(deriveOrgStatus(staleListing, now)).toBe("archived")
+    // A mark set by hand, or from any other source, wins over every register.
+    const manual = {
+      ...onProctors,
+      meta: { ...onProctors.meta, defunct: { ...suNotice, method: "manual" as const } },
+    }
+    expect(deriveOrgStatus(manual, now)).toBe("archived")
+    const research = {
+      ...onProctors,
+      meta: { ...onProctors.meta, defunct: { status: "found" as const } },
+    }
+    expect(deriveOrgStatus(research, now)).toBe("archived")
+  })
+
   test("recent activity is active; old activity without a registration is dormant", () => {
     expect(deriveOrgStatus({ lastActiveAt: now - 10 * DAY_MS }, now)).toBe("active")
     expect(deriveOrgStatus({ lastActiveAt: now - ACTIVE_WINDOW_MS - DAY_MS }, now)).toBe("dormant")

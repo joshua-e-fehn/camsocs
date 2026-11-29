@@ -204,9 +204,11 @@ export function BrokerCoverage({ colleges }: { colleges: readonly CollegeRef[] }
   )
 
   const worklist = useMemo(() => {
-    if (!scoped) return undefined
-    const matches = scoped.filter((row) => {
-      if (!withArchived && row.status === "archived") return false
+    // Archived rows are scored nowhere; the worklist shows them on request.
+    const candidates =
+      rows && withArchived ? rowsInScope(rows, scope, collegeKey, { archived: true }) : scoped
+    if (!candidates) return undefined
+    const matches = candidates.filter((row) => {
       if (!focus) return openItems(row).length > 0 || row.contradicted.length > 0
       const state = row.items[focus]
       if (focusState === "open") return state !== undefined && OPEN_STATES.has(state)
@@ -215,7 +217,7 @@ export function BrokerCoverage({ colleges }: { colleges: readonly CollegeRef[] }
     return matches
       .map((row) => ({ row, score: rowScore(row) }))
       .sort((a, b) => a.score.share - b.score.share || a.row.name.localeCompare(b.row.name))
-  }, [scoped, focus, focusState, withArchived])
+  }, [rows, scoped, scope, collegeKey, focus, focusState, withArchived])
 
   const resetLimit = () => setLimit(STEP)
   const chooseCollege = (key: string | undefined) => {
@@ -387,6 +389,9 @@ function CensusCard({ counts }: { counts: ReturnType<typeof census> | undefined 
           counted).
           {counts && counts.hidden > 0
             ? ` ${n(counts.hidden)} are hidden from the public site.`
+            : ""}
+          {counts && counts.archived > 0
+            ? ` ${n(counts.archived)} archived (closed) societies are left out of every count.`
             : ""}
         </CardDescription>
       </CardHeader>

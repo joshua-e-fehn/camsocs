@@ -202,6 +202,56 @@ def test_counterparts_and_defunct_entries_are_not_classified() -> None:
     assert result.counts.get("organisations", 0) == 0
 
 
+def test_an_su_closed_notice_yields_to_another_current_register() -> None:
+    """ENG-286's "no longer active" notice speaks for the SU listing only: a
+    club still on the Sports Service list (CUCC, 29 Nov 2026) or the Proctors'
+    register is classified; one on no other register is not."""
+
+    def closed(key: str, name: str, *others: Observation) -> list[Observation]:
+        # Off the SU directory: only the re-read profile, with its notice.
+        notice = parser_field(
+            "defunct", True, extractor="su_profile.no_longer_active", evidence="primary"
+        )
+        return [record("su_profile", key, name, notice), *others]
+
+    def listed(source_type: str, register: str, key: str, name: str) -> Observation:
+        registration = parser_field(
+            f"registrations.{register}", {"registered": True}, extractor="t", evidence="secondary"
+        )
+        return record(source_type, key, name, registration)
+
+    records = [
+        *closed("org-gone", "Gone Society"),
+        *closed(
+            "org-cricket",
+            "Cricket Club",
+            listed("sport_az", "sportsService", "org-cricket", "Cricket Club"),
+        ),
+        *closed(
+            "org-robots",
+            "Robotics Society",
+            listed("proctors_register", "proctors", "org-robots", "Robotics Society"),
+        ),
+    ]
+    # Re-registered under a new SU id: the new id's directory entry is this run's.
+    relisted, _ = su_society("org-relisted", "Relisted Society")
+    gone_id = record(
+        "su_profile", "org-relisted", "Relisted Society",
+        parser_field("defunct", True, extractor="su_profile.no_longer_active", evidence="primary"),
+        source_key="old-id",
+    )  # fmt: skip
+    records += [relisted, gone_id]
+    profiles = profiles_from(records)
+    assert not profiles["org-relisted"].defunct
+    assert profiles["org-gone"].defunct
+    assert not profiles["org-cricket"].defunct
+    assert not profiles["org-robots"].defunct
+    result = classify_records(records)
+    assert result.counts["organisations"] == 3
+    assert values(result, "org-robots").get("level")
+    assert not values(result, "org-gone")
+
+
 # --- the model -----------------------------------------------------------------------------
 
 
