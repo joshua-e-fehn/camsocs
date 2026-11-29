@@ -167,6 +167,9 @@ STAGES: list[Stage] = [
         pillar="societies",
         campus="cam",
         writes=("su_directory", "su_profile"),
+        # The crosswalk's SU ids: closed societies drop off the directory (ENG-286).
+        reads=(_ORGS,),
+        sinks=("crosswalk",),
         network=True,
         docs=("source-research§1",),
     ),

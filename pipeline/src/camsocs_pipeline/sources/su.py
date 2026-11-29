@@ -36,6 +36,13 @@ Rules that are easy to get wrong, and where they are enforced:
   voter groups with their creators' names. It is never read.
 - A social URL typed into the website slot (Linktree, Instagram, …) is a
   social, not a website. A chat invite is only ever a platform.
+- **"<Name> is no longer active."** The SU answers a closed society's profile
+  with a 200 error page saying so (ENG-286). That page claims ``defunct``
+  (so `status` derives to ``archived``) and nothing else. Every readable
+  profile withdraws it again: its ``defunct`` reading is ``missing``, the
+  newest reading from the same source, so a revived society comes back by
+  itself. A closed society also drops off the directory; the stage re-reads
+  the profiles of the SU ids we know that the directory no longer lists.
 """
 
 from __future__ import annotations
@@ -258,6 +265,30 @@ _TICKETING = (
     ("eventbrite.co.uk", re.compile(r"^/o/[^/]+")),
     ("eventbrite.com", re.compile(r"^/o/[^/]+")),
 )
+
+
+_INACTIVE = re.compile(r"^(?P<name>.+?)\s+is no longer active\.?$")
+
+
+def is_error_page(html: str) -> bool:
+    """The SU's soft error page: HTTP 200, headed "Sorry, there was a problem".
+    Only its closed-society sentence (`inactive_notice`) is a reading; any
+    other such page is unreadable, never an empty profile."""
+    tree = LexborHTMLParser(html)
+    return any("there was a problem" in html_to_text(h).lower() for h in tree.css("h1"))
+
+
+def inactive_notice(html: str) -> str | None:
+    """The SU's "<Name> is no longer active." sentence when the profile is its
+    closed-society error page ("Sorry, there was a problem"), else None."""
+    if not is_error_page(html):
+        return None
+    tree = LexborHTMLParser(html)
+    for paragraph in tree.css("p"):
+        text = " ".join(html_to_text(paragraph).split())
+        if _INACTIVE.match(text):
+            return text
+    return None
 
 
 def parse_profile(html: str, url: str) -> Profile:
@@ -622,6 +653,8 @@ def profile_observation(entry: DirectoryEntry, profile: Profile, page: FetchResu
     )
     if profile.join_requires_login:
         fields.append(absent("joinUrl", "access_restricted", "join"))
+    # A readable profile is the SU no longer saying "no longer active".
+    fields.append(absent("defunct", "not_found", "no_longer_active"))
 
     termcard = current_termcard(profile.resources, _fetched_at(page))
     if termcard is not None:
@@ -702,6 +735,56 @@ def unavailable_profile_observation(entry: DirectoryEntry, page: FetchResult) ->
     )
 
 
+def inactive_profile_observation(
+    entry: DirectoryEntry, page: FetchResult, notice: str
+) -> Observation:
+    """A profile the SU answers with "<Name> is no longer active.": the
+    society is ``defunct`` (primary: the SU's own register says so)."""
+    return Observation(
+        entity_type="organisation",
+        source_type="su_profile",
+        source_key=entry.su_id,
+        source_url=entry.profile_url,
+        retrieved_at=_fetched_at(page),
+        content_sha256=page.content_sha256,
+        fetch=_fetch_info(page, note="no_longer_active"),
+        identity=_identity(entry),
+        fields=[
+            parser_field(
+                "defunct",
+                True,
+                extractor="su_profile.no_longer_active",
+                evidence=EVIDENCE,
+                value_raw=notice,
+            )
+        ],
+        internal=_internal(entry),
+    )
+
+
+def revived_profile_observation(entry: DirectoryEntry, page: FetchResult) -> Observation:
+    """A readable profile of an SU id the directory does not list: it says
+    only that the SU no longer calls the society closed (``defunct`` missing),
+    lifting an earlier "no longer active" reading. Nothing else is claimed
+    from an unlisted profile."""
+    return Observation(
+        entity_type="organisation",
+        source_type="su_profile",
+        source_key=entry.su_id,
+        source_url=entry.profile_url,
+        retrieved_at=_fetched_at(page),
+        content_sha256=page.content_sha256,
+        fetch=_fetch_info(page, note="not_listed"),
+        identity=_identity(entry),
+        fields=[
+            missing_field(
+                "defunct", "not_found", extractor="su_profile.no_longer_active", evidence=EVIDENCE
+            )
+        ],
+        internal=_internal(entry),
+    )
+
+
 def current_termcard(
     resources: list[Resource], retrieved_at: datetime
 ) -> tuple[Resource, bool] | None:
@@ -746,10 +829,14 @@ __all__ = [
     "academic_year_of",
     "current_termcard",
     "directory_observation",
+    "inactive_notice",
+    "inactive_profile_observation",
+    "is_error_page",
     "logo_field",
     "parse_directory",
     "parse_profile",
     "profile_observation",
+    "revived_profile_observation",
     "sympa_list_name",
     "unavailable_profile_observation",
 ]

@@ -40,7 +40,8 @@ ANNOTATIONS: dict[str, tuple] = {
         "seed", "societies", "cam", (), (), ("collegeFinances",), True, False, ("§22",)
     ),
     "su_directory": (
-        "harvest", "societies", "cam", ("su_directory", "su_profile"), (), (), True, False, ("§1",)
+        "harvest", "societies", "cam", ("su_directory", "su_profile"), (ORG,), XW, True, False,
+        ("§1",),
     ),
     "proctors_register": (
         "harvest", "societies", "cam", ("proctors_register",), (), (), True, False, ("§2",)

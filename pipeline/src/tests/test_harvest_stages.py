@@ -15,6 +15,7 @@ from camsocs_pipeline.pipeline.context import StageContext
 from camsocs_pipeline.pipeline.load import ConvexLoader
 from camsocs_pipeline.pipeline.report import RunReport
 from camsocs_pipeline.pipeline.state import SyncState
+from camsocs_pipeline.resolve.crosswalk import Crosswalk, CrosswalkEntry, crosswalk_path
 from camsocs_pipeline.sources.proctors import REGISTER_URL
 from camsocs_pipeline.sources.su import DIRECTORY_URL, parse_directory
 from camsocs_pipeline.stages import proctors_register, su_directory
@@ -93,6 +94,54 @@ def test_the_su_stage_stages_directory_and_profile_observations(settings, net) -
     assert "11 listed; 11 directory and 11 profile observations; 1 profiles unreadable" in (
         ctx.report.notes
     )
+
+
+def test_closed_societies_are_read_listed_or_not(settings, net) -> None:
+    """ENG-286: a listed profile saying "no longer active" is staged as
+    defunct, and so is a known SU id the directory dropped; another delisted
+    answer claims nothing and does not fail the stage."""
+    crosswalk = Crosswalk(
+        [
+            CrosswalkEntry(key="org-amoral", name="Amoral Sciences Club", ids=["su:6251"]),
+            CrosswalkEntry(key="org-gone", name="Gone Society", ids=["su:7000"]),
+            CrosswalkEntry(key="org-back", name="Back Society", ids=["su:7100"]),
+            CrosswalkEntry(key="org-180dc", name="180 Degrees", ids=["su:15759"]),
+        ]
+    )
+    crosswalk.save(crosswalk_path(settings.staging_dir))
+    entries = parse_directory((FIXTURES / "su" / "directory.html").read_text(encoding="utf-8"))
+    profiles = {
+        urlsplit(e.profile_url).path: html("profile_9791_cusu_termcard.html") for e in entries
+    }
+    profiles["/organisation/15759/"] = html("profile_6251_no_longer_active.html")
+    profiles["/organisation/6251/"] = html("profile_6251_no_longer_active.html")
+    profiles["/organisation/7000/"] = httpx.Response(404)
+    profiles["/organisation/7100/"] = html("profile_15759_full.html")
+    # A soft error page without the closed sentence is unreadable, not an empty profile.
+    profiles["/organisation/9791/"] = httpx.Response(
+        200,
+        text="<html><body><h1>Sorry, there was a problem</h1><p>Try again.</p></body></html>",
+        headers={"content-type": "text/html; charset=utf-8"},
+    )
+    mock_su(net, profiles)
+    ctx = context(settings)
+
+    su_directory.run(ctx)
+
+    staged = {record.source_key: record for record in ctx.staging.read_latest("su_profile")}
+    for key in ("15759", "6251"):
+        assert [(f.field, f.value) for f in staged[key].fields] == [("defunct", True)]
+    assert staged["6251"].identity.name == "Amoral Sciences Club"
+    assert "7000" not in staged
+    # Readable again while still unlisted: only the closed reading is withdrawn.
+    [back] = staged["7100"].fields
+    assert (back.field, back.status, back.missing_reason) == ("defunct", "missing", "not_found")
+    assert "9791" not in staged
+    assert ctx.report.ok and ctx.report.skipped == 1
+    assert (
+        "2 profiles say the society is no longer active; "
+        "3 known SU ids no longer listed were re-read"
+    ) in ctx.report.notes
 
 
 def test_a_dry_run_replays_the_cache_and_stages_nothing(settings, net) -> None:

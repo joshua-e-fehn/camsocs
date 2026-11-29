@@ -121,8 +121,10 @@ flowchart LR
   end
   stage_term_dates ==> sink_termDates
   stage_college_finances ==> sink_collegeFinances
+  sel_org_lookup -.-> stage_su_directory
   stage_su_directory --> dir_su_directory
   stage_su_directory --> dir_su_profile
+  sink_crosswalk -.-> stage_su_directory
   stage_proctors_register --> dir_proctors_register
   stage_sport_clubs --> dir_sport_az
   stage_sport_clubs --> dir_sport_club_page
