@@ -72,6 +72,12 @@ export type InboundMessage = {
   /** A trusted receiver verified the `From` domain (`senderAuthenticated`).
    * Only then may the pipeline attribute the mail to an organisation. */
   senderVerified: boolean
+  /** `Auto-Submitted` (RFC 3834) and `Precedence`, normalised
+   * (`robotHeader`): what lets the pipeline tell list-robot mail (Sympa's
+   * welcome and confirmation messages) from announcements without reading a
+   * body. Absent when the header is. */
+  autoSubmitted?: string
+  precedence?: string
 }
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -109,6 +115,37 @@ export function parseListId(raw: string | undefined): { listId?: string; listNam
     phrase = phrase.slice(1, -1).trim()
   }
   return phrase ? { listId: id, listName: phrase.slice(0, 300) } : { listId: id }
+}
+
+/** The longest robot-header value kept (`auto-replied`, `bulk`, `list`…). */
+const MAX_ROBOT_HEADER_CHARS = 40
+
+/**
+ * `Auto-Submitted` / `Precedence` → its keyword, lower-cased, without
+ * parameters or comments (`auto-generated; owner-email=…` gives
+ * `auto-generated`), at most 40 characters of `[a-z0-9._-]`. Undefined when
+ * absent or not a keyword: only the token is stored, never an address a
+ * parameter may carry.
+ */
+export function robotHeader(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  const token = raw
+    .replace(/\([^()]*\)/g, " ")
+    .split(";")[0]
+    .trim()
+    .toLowerCase()
+  if (!token || !/^[a-z0-9._-]+$/.test(token)) return undefined
+  return token.slice(0, MAX_ROBOT_HEADER_CHARS)
+}
+
+/** Both robot headers of a header map, omitting the absent ones. */
+export function robotHeaders(headers: unknown): { autoSubmitted?: string; precedence?: string } {
+  const autoSubmitted = robotHeader(headerValue(headers, "auto-submitted"))
+  const precedence = robotHeader(headerValue(headers, "precedence"))
+  return {
+    ...(autoSubmitted ? { autoSubmitted } : {}),
+    ...(precedence ? { precedence } : {}),
+  }
 }
 
 /** `<id@host>` with surrounding whitespace removed; angle brackets added when a
@@ -442,8 +479,9 @@ function str(value: unknown): string | undefined {
 
 /**
  * The provider-agnostic JSON body. Required: `messageId`, `from`, `subject`
- * and a body (`text` or `html`). `headers` is a plain object (`List-Id` is read
- * from it); `date` (or a `Date` header) dates the mail.
+ * and a body (`text` or `html`). `headers` is a plain object (`List-Id`,
+ * `Auto-Submitted` and `Precedence` are read from it); `date` (or a `Date`
+ * header) dates the mail.
  */
 export function parseGenericPayload(
   body: unknown,
@@ -507,6 +545,7 @@ export function parseGenericPayload(
       text: chooseText(text, html),
       html: html || undefined,
       ...parseListId(headerValue(headers, "list-id")),
+      ...robotHeaders(headers),
       attachments,
       skipped,
       senderVerified: senderAuthenticated(headers, from, trusted),
@@ -597,6 +636,7 @@ export function resendMessage(
     text: chooseText(email.text ?? undefined, html),
     html,
     ...parseListId(headerValue(headers, "list-id")),
+    ...robotHeaders(headers),
     attachments: [],
     skipped: [],
     senderVerified: senderAuthenticated(headers, from || "", trusted),

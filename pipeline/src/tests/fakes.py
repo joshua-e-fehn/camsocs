@@ -292,6 +292,41 @@ WELCOME = PendingMail(
     sender_verified=True,
 )
 
+#: Sympa's reply to a subscription: from the list's `-request` robot, no List-Id.
+REQUEST_WELCOME = PendingMail(
+    message_id="<request-welcome@lists.cam.ac.uk>",
+    received_at=_ms(2026, 10, 7, 9, 5),
+    **{"from": "soc-cuqas-request@lists.cam.ac.uk"},
+    subject="Welcome to list soc-cuqas",
+    text="Welcome to list soc-cuqas. Quiz night is Week 3 Wednesday, 7:30pm!",
+    sender_verified=True,
+)
+
+#: A Mailchimp double opt-in, sent in the society's own name.
+MAILCHIMP_CONFIRM = PendingMail(
+    message_id="<confirm-123@mail.example.org>",
+    received_at=_ms(2026, 10, 7, 9, 10),
+    **{"from": '"CUQAS" <committee@cuqas.example.org>'},
+    list_id="a1b2c3.list-id.mcsv.net",
+    subject="CUQAS: Please Confirm Subscription",
+    text="Yes, subscribe me to this list. Pub Quiz Wednesday of Week 3, 7:30pm.",
+    sender_verified=True,
+)
+
+#: A society newsletter that also relays a talks.cam listing.
+TALKS_RELAY_TEXT = """Hi all,
+
+Marsupials talk on Friday 23rd October, 6pm, Babbage Lecture Theatre.
+
+Also of interest: Zoology seminar on wombats, Tuesday 3pm.
+Details: https://www.talks.cam.ac.uk/talk/index/123456
+
+See the whole series at talks.cam.ac.uk/show/index/9999 too.
+
+Best wishes,
+The CUQAS Committee
+"""
+
 EXPECTED_WEEKLY_STARTS = {
     # Wed 28 Oct 2026 19:30 GMT (clocks went back on Sun 25 Oct).
     "Pub Quiz": _ms(2026, 10, 28, 19, 30),

@@ -994,7 +994,7 @@
       "kind": "selector",
       "name": "org_lookup",
       "selector": "@org_lookup",
-      "description": "the organisations known so far: _resolved and the crosswalk"
+      "description": "the organisations known so far: _resolved, the crosswalk, and the lists matched by `camsocs worklist` (var/state/sympa-matches.json) and in data/mailchimp_lists.json"
     },
     {
       "id": "sel:cam:event_index",

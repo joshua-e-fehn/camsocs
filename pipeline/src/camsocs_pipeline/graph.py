@@ -93,11 +93,17 @@ READ_ROUTES: frozenset[str] = frozenset(
         "locations/pending",
         "venues/all",
         "locations/summary",
+        # The monitor's inbox-queue check and `camsocs inbox-summary`
+        # (monitor.py `check_inbox_queue`, ENG-284).
+        "inbound/summary",
     }
 )
 
 SELECTOR_DESCRIPTIONS: Mapping[str, str] = {
-    "@org_lookup": "the organisations known so far: _resolved and the crosswalk",
+    "@org_lookup": (
+        "the organisations known so far: _resolved, the crosswalk, and the lists matched "
+        "by `camsocs worklist` (var/state/sympa-matches.json) and in data/mailchimp_lists.json"
+    ),
     "@event_index": "the events already staged",
     "@all_observations": "every source directory at once",
 }

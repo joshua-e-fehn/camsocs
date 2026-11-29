@@ -29,21 +29,45 @@ when the answer is unique — a wrong organisation is worse than none:
    crosswalk's name signature (`names.py`), among compatible organisations
    (level, type family, college — `identity.conflict`).
 
-The other lookups (`by_list`, `by_address`, `by_domain`, `by_name`) serve
-the inbox (source-research §16); `feeds`, `owner_of_talks_list` and
+The other lookups (`by_list` / `list_owner`, `by_address`, `by_domain`,
+`by_name`) serve the inbox (source-research §16); `feeds`, `owner_of_talks_list` and
 `resolve_venue` the events stages; `instagram_targets` and `termcards` the
 Instagram and termcard stages. Nothing here leaves the pipeline: personal
 addresses are only compared.
+
+Which organisation a list belongs to (`list_owner`, ENG-284) is answered from
+three sources, in this order, and the answer says which one decided it:
+
+1. **on record** — a Sympa list in staging or an address on lists.cam.ac.uk
+   (`sympaList`, `email`, `mailingList`);
+2. **matched** — the public ``soc-`` lists `camsocs worklist` matched to an
+   organisation by its short name or an alias (`worklist.SympaMatcher`),
+   persisted in ``var/state/sympa-matches.json`` (`sympa_matches_path`). Only
+   the confident matches are written there (`worklist.write_sympa_matches`),
+   and one is never used against the record: when the list, or another list
+   of its society component, is on record for a different organisation, the
+   matched mapping is ignored;
+3. **Mailchimp** — a List-Id ``<labels>.list-id.mcsv.net`` whose labels hold
+   an audience id (and account hash) in the committed map
+   ``data/mailchimp_lists.json`` (`load_mailchimp_lists`).
+
+The list name has a Sympa robot suffix (``-request``, ``-owner``,
+``-editor``, ``-bounces``) removed first (`strip_robot_suffix`), then falls
+back to its society component (``soc-cugs-news`` → ``soc-cugs``, the UIS rule
+``soc-<society>[-<group>]``). Every answer is unique or none; a matched or
+mapped organisation must be known (staging or the crosswalk).
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -52,7 +76,7 @@ from camsocs_pipeline.keys import slugify
 from camsocs_pipeline.models.observation import IdentityHints, Observation
 from camsocs_pipeline.pipeline.load import ConvexError
 from camsocs_pipeline.resolve.colleges import BY_ID as COLLEGES_BY_ID
-from camsocs_pipeline.resolve.crosswalk import Crosswalk, crosswalk_path
+from camsocs_pipeline.resolve.crosswalk import Crosswalk, crosswalk_path, var_dir
 from camsocs_pipeline.resolve.identity import identity_of
 from camsocs_pipeline.sources.links import instagram_handle
 from camsocs_pipeline.staging.store import StagingStore
@@ -100,6 +124,20 @@ SHARED_DOMAINS = frozenset(
 
 SYMPA_HOST = "lists.cam.ac.uk"
 _SYMPA_PATH = re.compile(r"^/sympa/(?:info|subscribe|review|arc)/([a-z0-9][a-z0-9._-]*)", re.I)
+#: Sympa's (and Mailman's) robot addresses next to a list: `soc-x-request`
+#: is the robot of `soc-x`, never a list of its own.
+ROBOT_SUFFIXES = ("-request", "-owner", "-editor", "-bounces", "-subscribe", "-unsubscribe")
+
+#: The namespace of Mailchimp's List-Id (`<labels>.list-id.mcsv.net`).
+MAILCHIMP_LIST_ID_SUFFIX = ".list-id.mcsv.net"
+_MAILCHIMP_LABEL = re.compile(r"^[a-z0-9]+$")
+#: An audience id (the `id=` of a sign-up form URL) and an account hash (its `u=`).
+_MAILCHIMP_AUDIENCE = re.compile(r"^[0-9a-f]{10}$")
+_MAILCHIMP_ACCOUNT = re.compile(r"^[0-9a-f]{16,40}$")
+#: The committed map of Mailchimp audiences to organisations (format in the file's `_doc`).
+MAILCHIMP_LISTS_PATH = Path(__file__).resolve().parent.parent / "data" / "mailchimp_lists.json"
+#: The file name of the persisted Sympa matches under `var/state/`.
+SYMPA_MATCHES_FILE = "sympa-matches.json"
 
 #: Words stripped from the front / back of a name to form a looser match key.
 _NAME_PREFIXES = ("university-of-cambridge-", "cambridge-university-", "cambridge-", "cu-")
@@ -161,6 +199,69 @@ def sympa_list_name(value: str) -> str | None:
     return None
 
 
+def strip_robot_suffix(list_name: str) -> str:
+    """`soc-x-request` → `soc-x` (also `-owner`, `-editor`, `-bounces`,
+    `-subscribe`, `-unsubscribe`: Sympa's reserved robot suffixes), for a list
+    name of any number of parts; other names unchanged, lower-cased. The one
+    definition: `sources.inbox` and `worklist` use it too."""
+    name = list_name.strip().lower()
+    for suffix in ROBOT_SUFFIXES:
+        if name.endswith(suffix) and len(name) > len(suffix):
+            return name[: -len(suffix)]
+    return name
+
+
+def society_list(list_name: str) -> str | None:
+    """The society component of a ``soc-`` list as a list name:
+    `soc-cugs-news` → `soc-cugs`; None for a name that is not ``soc-<x>…``."""
+    parts = list_name.strip().lower().split("-")
+    if len(parts) >= 2 and parts[0] == "soc" and parts[1]:
+        return f"soc-{parts[1]}"
+    return None
+
+
+def mailchimp_labels(list_id: str | None) -> tuple[str, ...] | None:
+    """The labels of a Mailchimp List-Id as stored (`<a>.<b>.list-id.mcsv.net`,
+    lower-cased, no angle brackets) → `(a, b)`; None for any other List-Id."""
+    if not list_id:
+        return None
+    text = list_id.strip().lower().removeprefix("<").removesuffix(">")
+    if not text.endswith(MAILCHIMP_LIST_ID_SUFFIX):
+        return None
+    labels = tuple(text[: -len(MAILCHIMP_LIST_ID_SUFFIX)].split("."))
+    if not labels or not all(_MAILCHIMP_LABEL.match(label) for label in labels):
+        return None
+    return labels
+
+
+def sympa_matches_path(staging_dir: Path) -> Path:
+    """``var/state/sympa-matches.json`` — the confident public-list matches of
+    the last `camsocs worklist` (gitignored; `worklist.write_sympa_matches`)."""
+    return var_dir(staging_dir) / "state" / SYMPA_MATCHES_FILE
+
+
+def _read_json_entries(path: Path, key: str) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        logger.warning("%s not read: %s", path.name, error)
+        return []
+    entries = payload.get(key) if isinstance(payload, dict) else None
+    return [entry for entry in entries or [] if isinstance(entry, dict)]
+
+
+def load_sympa_matches(path: Path) -> list[dict[str, Any]]:
+    """The persisted matches (`{list, society, org_key, basis}`), or none."""
+    return _read_json_entries(path, "matches")
+
+
+def load_mailchimp_lists(path: Path = MAILCHIMP_LISTS_PATH) -> list[dict[str, Any]]:
+    """The committed Mailchimp map (`{audience_id, account?, list_id?, org_key}`)."""
+    return _read_json_entries(path, "lists")
+
+
 def _slug(text: str | None) -> str | None:
     if not text or not text.strip():
         return None
@@ -217,6 +318,24 @@ class FeedRef:
     value: str
 
 
+@dataclass(frozen=True)
+class ListOwner:
+    """The organisation a list belongs to and how that is known: ``record``
+    (a list in staging), ``matched`` (`camsocs worklist`'s public-list match)
+    or ``mailchimp`` (the committed Mailchimp map)."""
+
+    org_key: str
+    list_name: str
+    via: Literal["record", "matched", "mailchimp"]
+
+    @property
+    def how(self) -> str:
+        """The note an attribution carries: `list soc-x`, `list soc-x (matched)`,
+        `list <id> (Mailchimp map)`."""
+        suffix = {"record": "", "matched": " (matched)", "mailchimp": " (Mailchimp map)"}
+        return f"list {self.list_name}{suffix[self.via]}"
+
+
 @dataclass
 class KnownOrg:
     """What the lookup knows about one organisation."""
@@ -259,6 +378,8 @@ class OrgLookup:
         self._by: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._venues: dict[str, set[str]] = defaultdict(set)
         self._feeds: dict[tuple[str, str, str], FeedRef] = {}
+        #: `{audience, account, list_id, org_key}` of the Mailchimp map.
+        self._mailchimp: list[tuple[str | None, str | None, str | None, str]] = []
 
     # -- building --------------------------------------------------------------------
 
@@ -281,14 +402,54 @@ class OrgLookup:
     def for_stage(cls, ctx: StageContext) -> OrgLookup:
         """The lookup a stage uses: the local crosswalk, merged with Convex's
         (not in a dry run, which touches no network; a route that is not
-        deployed or does not answer leaves the local copy), plus staging."""
+        deployed or does not answer leaves the local copy), plus staging, the
+        confident list matches of the last `camsocs worklist`
+        (`var/state/sympa-matches.json`) and the committed Mailchimp map
+        (`data/mailchimp_lists.json`)."""
         crosswalk = Crosswalk.load(crosswalk_path(ctx.settings.staging_dir))
         if not ctx.dry_run:
             try:
                 crosswalk.merge_remote(ctx.loader.crosswalk())
             except (ConvexError, httpx.HTTPError) as error:
                 ctx.report.notes.append(f"crosswalk from Convex unavailable ({error}); local only")
-        return cls.from_staging(ctx.staging, crosswalk)
+        lookup = cls.from_staging(ctx.staging, crosswalk)
+        lookup.add_matched_lists(load_sympa_matches(sympa_matches_path(ctx.settings.staging_dir)))
+        lookup.add_mailchimp_lists(load_mailchimp_lists())
+        return lookup
+
+    def add_matched_lists(self, matches: Iterable[dict[str, Any]]) -> None:
+        """Index `camsocs worklist`'s confident public-list matches
+        (`{list, org_key}`; module docstring, source 2): the list itself and
+        its society component."""
+        for entry in matches:
+            list_name, key = entry.get("list"), entry.get("org_key")
+            if not isinstance(list_name, str) or not isinstance(key, str) or not key:
+                continue
+            name = list_name.strip().lower()
+            self._put("matched_list", name, key)
+            component = society_list(name)
+            if component and component != name:
+                self._put("matched_list", component, key)
+
+    def add_mailchimp_lists(self, entries: Iterable[dict[str, Any]]) -> None:
+        """Index the committed Mailchimp map (module docstring, source 3).
+        An entry needs an org key and an audience id or an exact List-Id;
+        malformed ids are ignored."""
+        for entry in entries:
+            key = entry.get("org_key")
+            if not isinstance(key, str) or not key:
+                continue
+            audience = str(entry.get("audience_id") or "").strip().lower() or None
+            account = str(entry.get("account") or "").strip().lower() or None
+            exact = str(entry.get("list_id") or "").strip().lower() or None
+            if audience and not _MAILCHIMP_AUDIENCE.match(audience):
+                continue
+            if account and not _MAILCHIMP_ACCOUNT.match(account):
+                continue
+            if exact and mailchimp_labels(exact) is None:
+                continue
+            if audience or exact:
+                self._mailchimp.append((audience, account, exact, key))
 
     def add_all(self, records: Iterable[object]) -> None:
         for record in records:
@@ -443,6 +604,7 @@ class OrgLookup:
     def _add_list(self, org: KnownOrg, list_name: str) -> None:
         org.sympa_lists.add(list_name)
         self._put("list", list_name, org.key)
+        self._put("list_society", society_list(list_name) or list_name, org.key)
 
     def _add_feed(self, feed: FeedRef) -> None:
         self._feeds.setdefault((feed.org_key, feed.kind, feed.value), feed)
@@ -518,19 +680,57 @@ class OrgLookup:
     # -- the inbox's lookups ------------------------------------------------------------
 
     def by_list(self, list_id: str | None) -> str | None:
-        """A List-Id (`soc-x.lists.cam.ac.uk`) or Sympa list name. Tries the
-        list itself, then its society component (`soc-cugs-news` → `soc-cugs`),
-        per the UIS naming rule `soc-<society>[-<group>]`."""
+        """A List-Id (`soc-x.lists.cam.ac.uk`, a Mailchimp id) or Sympa list
+        name → the organisation key (`list_owner`)."""
+        owner = self.list_owner(list_id)
+        return owner.org_key if owner else None
+
+    def list_owner(self, list_id: str | None) -> ListOwner | None:
+        """The organisation a list belongs to and how that is known (module
+        docstring): on record, else matched, else the Mailchimp map. Tries the
+        list without a robot suffix, then its society component."""
         if not list_id:
             return None
         name = sympa_list_name(list_id) or list_id.strip().lower()
-        found = self._unique("list", name)
-        if found:
-            return found
-        parts = name.split("-")
-        if len(parts) > 2 and parts[0] == "soc":
-            return self._unique("list", "-".join(parts[:2]))
-        return None
+        base = strip_robot_suffix(name)
+        names = list(dict.fromkeys([name, base]))
+        component = society_list(base)
+        tried = [*names, *([component] if component and component not in names else [])]
+        for candidate in tried:
+            found = self._unique("list", candidate)
+            if found:
+                return ListOwner(found, base, "record")
+            if self._by.get("list", {}).get(candidate):
+                return None  # on record for several organisations: nobody
+        on_record = self._by.get("list_society", {}).get(component or base, set())
+        for candidate in tried:
+            found = self._unique("matched_list", candidate)
+            if found and self._known(found) and on_record <= {found}:
+                return ListOwner(found, base, "matched")
+            if self._by.get("matched_list", {}).get(candidate):
+                return None
+        found = self._by_mailchimp(name)
+        return ListOwner(found, name, "mailchimp") if found else None
+
+    def _by_mailchimp(self, list_id: str) -> str | None:
+        labels = mailchimp_labels(list_id)
+        if labels is None:
+            return None
+        exact = list_id.strip().lower().removeprefix("<").removesuffix(">")
+        keys = {
+            key
+            for audience, account, listed, key in self._mailchimp
+            if (listed is not None and listed == exact)
+            or (
+                audience is not None
+                and audience in labels
+                and (account is None or account in labels)
+            )
+        }
+        if len(keys) != 1:
+            return None
+        found = next(iter(keys))
+        return found if self._known(found) else None
 
     def by_address(self, address: str | None) -> str | None:
         """An exact published address (the society's own or role address)."""
@@ -607,13 +807,23 @@ class OrgLookup:
 
 __all__ = [
     "FEED_FIELDS",
+    "MAILCHIMP_LISTS_PATH",
+    "ROBOT_SUFFIXES",
     "SHARED_DOMAINS",
+    "SYMPA_MATCHES_FILE",
     "FeedRef",
     "KnownOrg",
+    "ListOwner",
     "OrgLookup",
     "domain_of",
     "instagram_key",
     "is_shared_domain",
+    "load_mailchimp_lists",
+    "load_sympa_matches",
+    "mailchimp_labels",
     "name_keys",
+    "society_list",
+    "strip_robot_suffix",
     "sympa_list_name",
+    "sympa_matches_path",
 ]

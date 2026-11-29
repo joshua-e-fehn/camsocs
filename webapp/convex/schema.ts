@@ -772,9 +772,20 @@ export const inboundEmailFields = {
    * `ARC-Authentication-Results` / `Authentication-Results`; lib/inbound-email.ts
    * `senderAuthenticated`). Unverified mail is never attributed. */
   senderVerified: v.optional(v.boolean()),
+  /** `Auto-Submitted` / `Precedence` keywords (lib/inbound-email.ts
+   * `robotHeader`), so the pipeline can skip list-robot mail without reading
+   * its body. Absent on mail stored before ENG-284 and when the header is. */
+  autoSubmitted: v.optional(v.string()),
+  precedence: v.optional(v.string()),
   extraction: literalUnion(INBOUND_EXTRACTION_STATUSES),
   extractedEventKeys: v.array(v.string()),
   extractionNote: v.optional(v.string()),
+  /** Extraction attempts that failed in transport (`inbound/mark` outcome
+   * `retry`, ENG-284). The third makes the mail `failed`. Absent = none. */
+  attempts: v.optional(v.number()),
+  /** When the last such attempt was recorded: `inbound/pending` passes over a
+   * mail retried in the last six hours, so it cannot block the queue. */
+  lastAttemptAt: v.optional(v.number()),
   /** When the retention job removed the body (`text`, the stored HTML and the
    * attachments) of this processed mail (retention.md R4); the row itself
    * goes later. */

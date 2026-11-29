@@ -65,6 +65,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import TracebackType
 from typing import Any, Self
@@ -116,6 +117,8 @@ from camsocs_pipeline.models.wire import (
     InboundFile,
     InboundFileRequest,
     InboundMark,
+    InboundSummaryPage,
+    InboundSummaryRequest,
     InferredItem,
     OrgInternalPatch,
     PendingMail,
@@ -301,6 +304,76 @@ def entity_batches(claims: Sequence[ClaimInput], size: int = MAX_BATCH) -> list[
     if current:
         batches.append(current)
     return batches
+
+
+#: Receipt days `inbound_summary` lists (the server counts the last 14).
+INBOUND_SUMMARY_DAYS = 14
+_STATUSES = ("pending", "done", "failed", "skipped")
+
+
+def merge_inbound_summary(
+    pages: Sequence[InboundSummaryPage], *, now_ms: int, days: int = INBOUND_SUMMARY_DAYS
+) -> dict[str, Any]:
+    """The pages of `inbound/summary` as one count (see
+    `ConvexLoader.inbound_summary`)."""
+    by_extraction = dict.fromkeys(_STATUSES, 0)
+    by_note: dict[str, int] = {}
+    pairs = {
+        name: {"yes": 0, "no": 0}
+        for name in ("senderVerified", "hasListId", "hasOrgKey", "robotHeader")
+    }
+    per_day: dict[str, dict[str, int]] = {}
+    rows = retrying = cooling = 0
+    oldest: int | None = None
+    fresh: int | None = None
+    for page in pages:
+        rows += page.rows
+        for status, count in page.by_extraction.items():
+            by_extraction[status] = by_extraction.get(status, 0) + count
+        for note in page.by_note:
+            by_note[note.category] = by_note.get(note.category, 0) + note.count
+        for name, pair in (
+            ("senderVerified", page.sender_verified),
+            ("hasListId", page.has_list_id),
+            ("hasOrgKey", page.has_org_key),
+            ("robotHeader", page.robot_header),
+        ):
+            pairs[name]["yes"] += pair.yes
+            pairs[name]["no"] += pair.no
+        retrying += page.retrying
+        cooling += page.cooling_down
+        at = page.oldest_pending_received_at
+        if at is not None and (oldest is None or at < oldest):
+            oldest = at
+        at = page.oldest_fresh_pending_received_at
+        if at is not None and (fresh is None or at < fresh):
+            fresh = at
+        for day in page.days:
+            counts = per_day.setdefault(day.day, dict.fromkeys(("received", *_STATUSES), 0))
+            for name in counts:
+                counts[name] += getattr(day, name)
+    today = datetime.fromtimestamp(now_ms / 1000, UTC).date()
+    listed = [(today - timedelta(days=back)).isoformat() for back in range(days - 1, -1, -1)]
+    return {
+        "rows": rows,
+        "byExtraction": by_extraction,
+        "byNote": by_note,
+        **pairs,
+        "retrying": retrying,
+        "coolingDown": cooling,
+        "oldestPendingReceivedAt": oldest,
+        "oldestPendingAgeHours": (
+            round((now_ms - oldest) / 3_600_000, 1) if oldest is not None else None
+        ),
+        "oldestFreshPendingReceivedAt": fresh,
+        "oldestFreshPendingAgeHours": (
+            round((now_ms - fresh) / 3_600_000, 1) if fresh is not None else None
+        ),
+        "days": [
+            {"day": day, **per_day.get(day, dict.fromkeys(("received", *_STATUSES), 0))}
+            for day in listed
+        ],
+    }
 
 
 class ConvexLoader:
@@ -601,7 +674,37 @@ class ConvexLoader:
         return base64.b64decode(InboundFile.model_validate(response).data)
 
     def mark_inbound(self, items: Sequence[InboundMark]) -> BatchResult:
+        """Each mail's outcome; `retry` records one failed attempt (the third
+        makes it `failed`, ingest/inbound.ts `mark`)."""
         return self.post_batches("inbound/mark", "items", items, unit="inbound marks")
+
+    def inbound_summary(
+        self, *, now_ms: int | None = None, days: int = INBOUND_SUMMARY_DAYS, max_pages: int = 200
+    ) -> dict[str, Any]:
+        """The inbox queue in counts (`POST /api/pipeline/inbound/summary`,
+        ENG-284), every page added up: rows by extraction status, by note
+        category, by `senderVerified`, with / without a List-Id, an
+        organisation and a robot header; retrying mail; the oldest pending
+        mail's age in hours, and that of the oldest with no failed attempt;
+        and per UTC receipt day for the last `days` (every day listed, oldest
+        first). camelCase, as the monitor reads it.
+        Counts only: no subject, sender, body or list name. Raises
+        `ConvexNotFound` while the route is not deployed; zeros in a dry run.
+        """
+        now_ms = now_ms if now_ms is not None else int(time.time() * 1000)
+        pages: list[InboundSummaryPage] = []
+        cursor: str | None = None
+        if not self.dry_run:
+            for _ in range(max_pages):
+                body = InboundSummaryRequest(cursor=cursor).to_wire()
+                page = InboundSummaryPage.model_validate(self.post("inbound/summary", body))
+                pages.append(page)
+                if page.is_done:
+                    break
+                cursor = page.continue_cursor
+            else:
+                raise ConvexError(f"inbound/summary did not finish in {max_pages} pages")
+        return merge_inbound_summary(pages, now_ms=now_ms, days=days)
 
     def worklist(self, *, page_size: int = 100, max_pages: int = 100) -> list[WorklistOrg]:
         """Every non-counterpart organisation with what the mailing-list

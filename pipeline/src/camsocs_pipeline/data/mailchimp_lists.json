@@ -1,0 +1,35 @@
+{
+  "_doc": [
+    "Mailchimp audiences -> organisation keys, for the inbox's sender attribution (resolve/lookup.py `list_owner`, source 3; ENG-284).",
+    "Mailchimp list mail carries a List-Id ending in `.list-id.mcsv.net`; the labels before it are hex ids. An entry matches when its `audience_id` is one of those labels and, when `account` is given, that is one too (both must match); or when `list_id` equals the stored List-Id exactly (lower-case, no angle brackets).",
+    "`audience_id` is the `id=` and `account` the `u=` parameter of the society's own published sign-up form (`https://<x>.usN.list-manage.com/subscribe?u=<account>&id=<audience>`); `source` is that form URL. Which label of the List-Id holds which id is not documented by Mailchimp: if real mail shows a label that is neither, add the exact `list_id` instead.",
+    "Only add an entry when the form is the organisation's own sign-up page on record (its `mailingList.signupUrl`) or its key is otherwise certain. Two entries naming different organisations for one audience match nobody; an org key the pipeline does not know is ignored.",
+    "Never copy anything else from a mail into this file."
+  ],
+  "lists": [
+    {
+      "org_key": "org-african-society-of-cambridge-university",
+      "audience_id": "9bf80ea253",
+      "account": "4c3e9dd138da6cf772ef2cdf4",
+      "source": "https://africansocietycambridge.us7.list-manage.com/subscribe?u=4c3e9dd138da6cf772ef2cdf4&id=9bf80ea253"
+    },
+    {
+      "org_key": "org-blockchain-society",
+      "audience_id": "f52a72b97b",
+      "account": "e2f32f4a7ea73f2811ddb57be",
+      "source": "https://cambridgeblockchain.us18.list-manage.com/subscribe/post?u=e2f32f4a7ea73f2811ddb57be&id=f52a72b97b"
+    },
+    {
+      "org_key": "org-effective-altruism-cambridge",
+      "audience_id": "78a1b390e9",
+      "account": "aed355955a40c052807830848",
+      "source": "https://eacambridge.us11.list-manage.com/subscribe?u=aed355955a40c052807830848&id=78a1b390e9"
+    },
+    {
+      "org_key": "org-sing-inside",
+      "audience_id": "7c7a287437",
+      "account": "4d2d24b5bab64e77e0658097f",
+      "source": "https://singinside.us19.list-manage.com/subscribe?u=4d2d24b5bab64e77e0658097f&id=7c7a287437"
+    }
+  ]
+}
