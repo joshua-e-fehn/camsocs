@@ -19,8 +19,10 @@ A closed society answers "<Name> is no longer active." and drops off the
 directory (ENG-286). So after the listed profiles the stage re-reads the
 profile of every SU id the crosswalk knows (local, merged with Convex's) that
 the directory no longer lists: one that says so is staged as ``defunct``
-(`sources/su.py`); any other answer from such a profile is noted and claims
-nothing. These re-reads never count towards `MAX_UNREADABLE_SHARE`.
+(`sources/su.py`); a readable one withdraws that reading
+(`revived_profile_observation`); any other answer is noted and claims
+nothing. An SU error page without that sentence is unreadable. These
+re-reads never count towards `MAX_UNREADABLE_SHARE`.
 
 The stage fails (after staging what it read) when the directory cannot be
 read or parsed, or when more than `MAX_UNREADABLE_SHARE` of the profiles
@@ -51,9 +53,11 @@ from camsocs_pipeline.sources.su import (
     directory_observation,
     inactive_notice,
     inactive_profile_observation,
+    is_error_page,
     parse_directory,
     parse_profile,
     profile_observation,
+    revived_profile_observation,
     unavailable_profile_observation,
 )
 
@@ -103,6 +107,8 @@ def harvest(ctx: StageContext, client: PoliteClient) -> None:
         notice = inactive_notice(page.text) if page.ok else None
         if notice is not None:
             profile_records.append(inactive_profile_observation(entry, page, notice))
+        elif page.ok and is_error_page(page.text):
+            unreadable.append(f"{entry.profile_url}: SU error page")
         elif page.ok:
             profile = parse_profile(page.text, page.final_url)
             profiles.append(profile)
@@ -124,6 +130,9 @@ def harvest(ctx: StageContext, client: PoliteClient) -> None:
                 delisted_notes.append(f"{entry.profile_url}: no longer active")
             elif page is None:
                 delisted_notes.append(f"{entry.profile_url}: not cached")
+            elif page.ok and not is_error_page(page.text):
+                profile_records.append(revived_profile_observation(entry, page))
+                delisted_notes.append(f"{entry.profile_url}: not listed, profile readable")
             else:
                 delisted_notes.append(f"{entry.profile_url}: not listed, {page.outcome}")
 

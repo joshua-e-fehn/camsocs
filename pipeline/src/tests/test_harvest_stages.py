@@ -104,6 +104,7 @@ def test_closed_societies_are_read_listed_or_not(settings, net) -> None:
         [
             CrosswalkEntry(key="org-amoral", name="Amoral Sciences Club", ids=["su:6251"]),
             CrosswalkEntry(key="org-gone", name="Gone Society", ids=["su:7000"]),
+            CrosswalkEntry(key="org-back", name="Back Society", ids=["su:7100"]),
             CrosswalkEntry(key="org-180dc", name="180 Degrees", ids=["su:15759"]),
         ]
     )
@@ -115,6 +116,13 @@ def test_closed_societies_are_read_listed_or_not(settings, net) -> None:
     profiles["/organisation/15759/"] = html("profile_6251_no_longer_active.html")
     profiles["/organisation/6251/"] = html("profile_6251_no_longer_active.html")
     profiles["/organisation/7000/"] = httpx.Response(404)
+    profiles["/organisation/7100/"] = html("profile_15759_full.html")
+    # A soft error page without the closed sentence is unreadable, not an empty profile.
+    profiles["/organisation/9791/"] = httpx.Response(
+        200,
+        text="<html><body><h1>Sorry, there was a problem</h1><p>Try again.</p></body></html>",
+        headers={"content-type": "text/html; charset=utf-8"},
+    )
     mock_su(net, profiles)
     ctx = context(settings)
 
@@ -125,10 +133,14 @@ def test_closed_societies_are_read_listed_or_not(settings, net) -> None:
         assert [(f.field, f.value) for f in staged[key].fields] == [("defunct", True)]
     assert staged["6251"].identity.name == "Amoral Sciences Club"
     assert "7000" not in staged
-    assert ctx.report.ok and ctx.report.skipped == 0
+    # Readable again while still unlisted: only the closed reading is withdrawn.
+    [back] = staged["7100"].fields
+    assert (back.field, back.status, back.missing_reason) == ("defunct", "missing", "not_found")
+    assert "9791" not in staged
+    assert ctx.report.ok and ctx.report.skipped == 1
     assert (
         "2 profiles say the society is no longer active; "
-        "2 known SU ids no longer listed were re-read"
+        "3 known SU ids no longer listed were re-read"
     ) in ctx.report.notes
 
 
