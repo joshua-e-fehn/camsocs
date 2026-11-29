@@ -15,6 +15,13 @@ records as ``robots_override:society``. A profile fetched within
 one request. A dry run touches no network: it replays whatever the cache
 holds and stages nothing.
 
+A closed society answers "<Name> is no longer active." and drops off the
+directory (ENG-286). So after the listed profiles the stage re-reads the
+profile of every SU id the crosswalk knows (local, merged with Convex's) that
+the directory no longer lists: one that says so is staged as ``defunct``
+(`sources/su.py`); any other answer from such a profile is noted and claims
+nothing. These re-reads never count towards `MAX_UNREADABLE_SHARE`.
+
 The stage fails (after staging what it read) when the directory cannot be
 read or parsed, or when more than `MAX_UNREADABLE_SHARE` of the profiles
 could not be fetched — a source that is mostly down must show up as a failed
@@ -27,16 +34,23 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import timedelta
 
+import httpx
+
 from camsocs_pipeline.models.observation import Observation
 from camsocs_pipeline.pipeline.context import StageContext
+from camsocs_pipeline.pipeline.load import ConvexError
+from camsocs_pipeline.resolve.crosswalk import Crosswalk, crosswalk_path
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
 from camsocs_pipeline.sources.links import email_type
 from camsocs_pipeline.sources.policy import ROBOTS_OVERRIDE_NOTE, SOCIETY
 from camsocs_pipeline.sources.su import (
     DIRECTORY_URL,
+    SU_ORIGIN,
     DirectoryEntry,
     Profile,
     directory_observation,
+    inactive_notice,
+    inactive_profile_observation,
     parse_directory,
     parse_profile,
     profile_observation,
@@ -86,7 +100,10 @@ def harvest(ctx: StageContext, client: PoliteClient) -> None:
         if page is None:
             unreadable.append(f"{entry.profile_url}: not cached")
             continue
-        if page.ok:
+        notice = inactive_notice(page.text) if page.ok else None
+        if notice is not None:
+            profile_records.append(inactive_profile_observation(entry, page, notice))
+        elif page.ok:
             profile = parse_profile(page.text, page.final_url)
             profiles.append(profile)
             profile_records.append(profile_observation(entry, profile, page))
@@ -95,6 +112,20 @@ def harvest(ctx: StageContext, client: PoliteClient) -> None:
             unreadable.append(f"{entry.profile_url}: {page.outcome}")
         else:
             unreadable.append(f"{entry.profile_url}: {page.outcome} {page.detail or ''}".strip())
+
+    delisted_notes: list[str] = []
+    if ctx.limit is None:
+        listed_ids = {entry.su_id for entry in entries}
+        for entry in delisted_entries(ctx, listed_ids):
+            page = fetch(entry.profile_url, fresh_for=PROFILE_FRESH_FOR)
+            notice = inactive_notice(page.text) if page is not None and page.ok else None
+            if notice is not None:
+                profile_records.append(inactive_profile_observation(entry, page, notice))
+                delisted_notes.append(f"{entry.profile_url}: no longer active")
+            elif page is None:
+                delisted_notes.append(f"{entry.profile_url}: not cached")
+            else:
+                delisted_notes.append(f"{entry.profile_url}: not listed, {page.outcome}")
 
     if ctx.dry_run:
         ctx.report.notes.append("dry run: replayed from cache, nothing staged")
@@ -114,9 +145,46 @@ def harvest(ctx: StageContext, client: PoliteClient) -> None:
     )
     ctx.report.notes.extend(coverage_notes(entries, profiles, profile_records))
     ctx.report.notes.extend(f"  {line}" for line in unreadable[:10])
+    inactive = sum(
+        1
+        for record in profile_records
+        if any(f.field == "defunct" and f.value is True for f in record.fields)
+    )
+    ctx.report.notes.append(
+        f"{inactive} profiles say the society is no longer active; "
+        f"{len(delisted_notes)} known SU ids no longer listed were re-read"
+    )
+    ctx.report.notes.extend(f"  {line}" for line in delisted_notes[:20])
 
     if entries and not ctx.dry_run and len(unreadable) > MAX_UNREADABLE_SHARE * len(entries):
         raise RuntimeError(f"{len(unreadable)} of {len(entries)} SU profiles could not be read")
+
+
+def delisted_entries(ctx: StageContext, listed_ids: set[str]) -> list[DirectoryEntry]:
+    """The SU ids the crosswalk knows (local, merged with Convex's; not in a
+    dry run) that the directory does not list now, as entries to re-read."""
+    crosswalk = Crosswalk.load(crosswalk_path(ctx.settings.staging_dir))
+    if not ctx.dry_run:
+        try:
+            crosswalk.merge_remote(ctx.loader.crosswalk())
+        except (ConvexError, httpx.HTTPError) as error:
+            ctx.report.notes.append(f"crosswalk from Convex unavailable ({error}); local only")
+    found: dict[str, DirectoryEntry] = {}
+    for entry in crosswalk.entries.values():
+        su_ids = [i.split(":", 1)[1] for i in entry.ids if i.startswith("su:")]
+        slugs = [i.split(":", 1)[1] for i in entry.ids if i.startswith("su_slug:")]
+        for su_id in su_ids:
+            if su_id in listed_ids or su_id in found or not su_id.isdigit():
+                continue
+            found[su_id] = DirectoryEntry(
+                su_id=su_id,
+                name=entry.name,
+                profile_url=f"{SU_ORIGIN}/organisation/{su_id}/",
+                su_slug=slugs[0] if slugs else None,
+                category=None,
+                logo_url=None,
+            )
+    return sorted(found.values(), key=lambda e: int(e.su_id))
 
 
 def _cache_only(client: PoliteClient) -> Fetch:

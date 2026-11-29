@@ -97,6 +97,7 @@ Code cites the sections here as `§N`. All facts below were checked on **2026-10
 - A few profiles embed the SU's own event list (`.soc-event-list`, dates without a year). Those events belong to the SU What's On harvester (§12), not here.
 - Some description links are wrapped in Outlook SafeLinks. They are unwrapped from their own query string, never followed.
 - A test entry ("Test Soc", SU id 16109) is listed like any society. An operator's `manual` claim (`pipeline/resolve-decisions.json`) marks it `defunct`, so it is not listed.
+- A closed society's profile answers HTTP 200 with an error page, "Sorry, there was a problem" / "<Name> is no longer active.", and the society drops off the directory (ENG-286; 9 of 120 checked profiles in November 2026). The stage re-reads the profile of every SU id the crosswalk knows that the directory no longer lists; that sentence is a primary `defunct` claim, so `status` is `archived`. A readable profile posts a `missing` `defunct` reading, the newest from the same source, so a revived society comes back without an operator.
 - Resources (where termcards live) are served under `/asset/` and `/resourcehandler/`, both disallowed for every crawler, and the resource page itself errors for anonymous requests (checked 2026-10-07). Profiles link them as `/file/<id>/<name>/`, which redirects to the login page (seen 2026-10-08). Under D3 these cards are fetched with the society purpose; the login redirect is never followed, so they are recorded `access_restricted` (§21).
 
 ## §2 Proctors' register

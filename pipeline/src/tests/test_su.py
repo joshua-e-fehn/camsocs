@@ -18,6 +18,8 @@ from camsocs_pipeline.sources.su import (
     academic_year_of,
     current_termcard,
     directory_observation,
+    inactive_notice,
+    inactive_profile_observation,
     parse_directory,
     parse_profile,
     profile_observation,
@@ -287,6 +289,27 @@ def test_an_unavailable_profile_claims_nothing(entries) -> None:
     assert observation.fields == []
     assert observation.fetch is not None and observation.fetch.http_status == 404
     assert observation.fetch.access_note == "not_found"
+
+
+def test_a_closed_society_profile_claims_defunct_and_nothing_else(entries) -> None:
+    """ENG-286: the SU answers a closed society's profile with a 200 error page."""
+    html = fixture("profile_6251_no_longer_active.html")
+    notice = inactive_notice(html)
+    assert notice == "Amoral Sciences Club is no longer active."
+    entry = entries["15759"]
+    observation = inactive_profile_observation(entry, page(entry.profile_url, html), notice)
+    [defunct] = observation.fields
+    assert (defunct.field, defunct.value, defunct.evidence) == ("defunct", True, "primary")
+    assert defunct.value_raw == notice
+    assert observation.fetch is not None and observation.fetch.access_note == "no_longer_active"
+
+
+def test_a_readable_profile_withdraws_the_closed_reading(entries) -> None:
+    """The newest reading from the same source wins, so a revived society's
+    profile lifts its earlier ``defunct``."""
+    assert inactive_notice(fixture("profile_15759_full.html")) is None
+    defunct = fields(profile(entries, "15759", "full"))["defunct"]
+    assert (defunct.status, defunct.missing_reason) == ("missing", "not_found")
 
 
 # --- termcards and years ------------------------------------------------------------------------

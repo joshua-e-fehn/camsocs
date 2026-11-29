@@ -1179,6 +1179,11 @@
       "kind": "posts"
     },
     {
+      "from": "sel:cam:org_lookup",
+      "to": "stage:cam:su_directory",
+      "kind": "reads"
+    },
+    {
       "from": "stage:cam:su_directory",
       "to": "dir:cam:su_directory",
       "kind": "writes"
@@ -1187,6 +1192,11 @@
       "from": "stage:cam:su_directory",
       "to": "dir:cam:su_profile",
       "kind": "writes"
+    },
+    {
+      "from": "sink:cam:crosswalk",
+      "to": "stage:cam:su_directory",
+      "kind": "reads"
     },
     {
       "from": "stage:cam:proctors_register",
