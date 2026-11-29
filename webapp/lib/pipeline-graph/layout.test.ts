@@ -214,7 +214,8 @@ describe("layoutPipeline over the live graph", () => {
       }
     }
     const org = layout.buses.find((b) => b.selector.selector === "@org_lookup")!
-    expect(org.laneId).toBe("cam/events")
+    // The SU harvest reads the crosswalk's SU ids (ENG-286), so the bus sits over societies.
+    expect(org.laneId).toBe("cam/societies")
     const all = layout.buses.find((b) => b.selector.selector === "@all_observations")!
     expect(all.writers).toEqual(["stage:cam:classify"])
   })
@@ -234,7 +235,7 @@ describe("layoutPipeline over the live graph", () => {
     // A sink belongs to the first stage that touches it: inbox posts the loader's routes
     // before load does.
     expect(owner("sink:cam:eventOrganisers")).toBe("stage:cam:inbox")
-    expect(owner("sink:cam:crosswalk")).toBe("stage:cam:resolve")
+    expect(owner("sink:cam:crosswalk")).toBe("stage:cam:su_directory")
     expect(owner("sink:cam:talks/runs")).toBe("stage:cam:talks")
     expect(owner("sink:cam:coverage")).toBe("stage:cam:report")
     expect(layout.ports.some((p) => p.owner === "stage:cam:load")).toBe(false)
