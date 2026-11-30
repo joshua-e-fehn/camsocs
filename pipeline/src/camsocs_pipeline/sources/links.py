@@ -9,7 +9,9 @@ they are stored, never visited (source-research "Global rules").
 **URLs.** `absolute_url` is the one way an href becomes a URL we may store:
 http(s) only, a dotted host, no user-info (``http://name@host`` is a mistyped
 email address, not a link). `with_scheme` / `clean_url` normalise a printed
-link ("instagram.com/x" in a PDF) without guessing anything.
+link ("instagram.com/x" in a PDF) without guessing anything. A page builder's
+click-through wrapper (Google Sites' ``google.com/url?q=<target>``) is read as
+the link it wraps.
 
 **Socials** (`social_link`, the one social-link classifier): a URL becomes a
 `SOCIAL_PLATFORMS` item ``{platform, url, handle?}`` only when it names an
@@ -103,7 +105,40 @@ def absolute_url(href: str | None, base: str | None = None) -> str | None:
         return None
     if len(text) > 2048:
         return None
+    target = _redirect_target(parts)
+    if target is not None:
+        return absolute_url(target)
     return text
+
+
+#: Click-through wrappers a page builder puts around every outbound link
+#: (Google Sites: ``https://www.google.com/url?q=<target>&sa=D…``), read as
+#: the link they wrap. Hosts and the parameter that holds the target.
+_REDIRECT_WRAPPERS = {
+    "google.com": ("/url", "q"),
+    "google.co.uk": ("/url", "q"),
+}
+
+
+def _redirect_target(parts) -> str | None:
+    """The http(s) URL a known click-through wrapper (`_REDIRECT_WRAPPERS`)
+    points at, or None. Never recursive beyond one level: the caller reads the
+    target with `absolute_url`, whose own target check sees a plain URL."""
+    host = (parts.hostname or "").lower().removeprefix("www.")
+    wrapper = _REDIRECT_WRAPPERS.get(host)
+    if wrapper is None or parts.path != wrapper[0]:
+        return None
+    values = parse_qs(parts.query).get(wrapper[1])
+    target = values[0].strip() if values else ""
+    if not re.match(r"^https?://", target, re.IGNORECASE):
+        return None
+    try:
+        host_of_target = (urlsplit(target).hostname or "").lower().removeprefix("www.")
+    except ValueError:  # a malformed target ("https://[") is no link
+        return None
+    if host_of_target in _REDIRECT_WRAPPERS:
+        return None
+    return target
 
 
 def with_scheme(url: str) -> str:
@@ -353,7 +388,12 @@ def social_link(url: str) -> dict[str, str] | None:
                 return None
             return {"platform": "facebook_page", "url": clean}
         if lowered == "profile.php":
-            profile_id = parse_qs(urlsplit(absolute).query).get("id")
+            # A stray space after the "?" ("profile.php? id=…", an SU profile,
+            # 30 Nov 2026) must not lose the id.
+            query = {
+                key.strip(): value for key, value in parse_qs(urlsplit(absolute).query).items()
+            }
+            profile_id = query.get("id")
             if not profile_id:
                 return None
             clean = f"{clean}?id={profile_id[0]}"
