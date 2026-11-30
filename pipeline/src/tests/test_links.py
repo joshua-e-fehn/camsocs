@@ -522,3 +522,39 @@ def test_cambridge_is_not_strict_about_other_universities() -> None:
     assert email_type("chess@elsewhere.ac.uk") == "role_own_domain"
     assert email_type("ab123@elsewhere.ac.uk") == "role_own_domain"
     assert not is_personal_crsid("jane.doe@elsewhere.ac.uk")
+
+
+def test_a_google_sites_click_through_link_is_read_as_its_target() -> None:
+    # Google Sites wraps every outbound link (the Romanian Society's site,
+    # 30 Nov 2026), so enrichment saw no socials on any Google Site.
+    wrapped = (
+        "https://www.google.com/url?q=https%3A%2F%2Fwww.facebook.com%2FCambridgeRomanianSociety%2F"
+        "&sa=D&sntz=1&usg=AOvVaw27Hf9smINPhXqQPsXAu39l"
+    )
+    assert absolute_url(wrapped) == "https://www.facebook.com/CambridgeRomanianSociety/"
+    assert social_link(absolute_url(wrapped) or "") == {
+        "platform": "facebook_page",
+        "url": "https://www.facebook.com/CambridgeRomanianSociety/",
+    }
+    # Only the click-through path, only an http(s) target, never a wrapper of a wrapper.
+    assert absolute_url("https://www.google.com/search?q=https://x.org") == (
+        "https://www.google.com/search?q=https://x.org"
+    )
+    assert absolute_url("https://www.google.com/url?q=javascript:alert(1)") == (
+        "https://www.google.com/url?q=javascript:alert(1)"
+    )
+    nested = (
+        "https://www.google.com/url?q=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%3A%2F%2Fx.org"
+    )
+    assert absolute_url(nested) == nested
+
+
+def test_a_stray_space_in_a_facebook_profile_id_keeps_the_id() -> None:
+    # An SU profile's icon: "https://www.facebook.com/profile.php? id=61568639756739".
+    item = social_link(
+        absolute_url("https://www.facebook.com/profile.php? id=61568639756739") or ""
+    )
+    assert item == {
+        "platform": "facebook_page",
+        "url": "https://www.facebook.com/profile.php?id=61568639756739",
+    }
