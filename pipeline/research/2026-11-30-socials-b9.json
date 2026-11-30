@@ -1,0 +1,937 @@
+{
+  "file": "pipeline/research/2026-11-30-socials-b9.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-climate-repair-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only instagram.com/camclimaterepairsoc; search shows no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28212/"
+    },
+    {
+      "orgKey": "org-coalition-against-sexual-exploitation-case",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, email; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram case.cambridge, society email; website thecase.org.uk also links only Instagram (other FB/Twitter links are Squarespace boilerplate). No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25060/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram camconlangsoc; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-craftivism-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + Canva website; Canva site shows no links. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27724/"
+    },
+    {
+      "orgKey": "org-criminology-society",
+      "item": "instagram",
+      "note": "Own link page lists: facebook, website, linkedin; no Instagram. One web search found no Instagram account of the society. SU lists facebook.com/cambridgecrimsoc, website uoc-crimsoc.uk (domain does not resolve), LinkedIn; no Instagram in SU or search (an Anglia Ruskin criminology IG is a different society). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8191/"
+    },
+    {
+      "orgKey": "org-crochet-and-knitting-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram cucrochetsoc; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26556/"
+    },
+    {
+      "orgKey": "org-cu-gastroenterology-and-hepatology-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram cugastrosoc and society email; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8561/"
+    },
+    {
+      "orgKey": "org-cubing-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram cam_cuber; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/19469/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, twitter, discord; no Facebook. One web search found no Facebook account of the society. SU lists Instagram camdigitalartsoc, Twitter camdigitalart, Discord invite; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22652/"
+    },
+    {
+      "orgKey": "org-doctor-who-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram camwhosoc and website whosoc.soc.srcf.net (returned HTTP 500); no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8291/"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram cuedsoc, Rubric page, society email; Rubric page shows only template placeholder links. No Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8361/"
+    },
+    {
+      "orgKey": "org-egyptian-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram egysoccam; no Facebook found. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26071/"
+    },
+    {
+      "orgKey": "org-emerging-and-experienced-academics-society",
+      "item": "instagram",
+      "note": "Own link page lists: whatsapp, viva engage, mailing list; no Instagram. One web search found no Instagram account of the society. SU lists WhatsApp group, Viva Engage threads, lists.cam mailing list; no Instagram/Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25593/"
+    },
+    {
+      "orgKey": "org-emerging-and-experienced-academics-society",
+      "item": "facebook",
+      "note": "Own link page lists: whatsapp, viva engage, mailing list; no Facebook. One web search found no Facebook account of the society. SU lists WhatsApp group, Viva Engage threads, lists.cam mailing list; no Instagram/Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25593/"
+    },
+    {
+      "orgKey": "org-hackbridge",
+      "item": "instagram",
+      "note": "Own link page lists: website; no Instagram. One web search found no Instagram account of the society. SU lists only the website (github.com/hackbridge). The GitHub org lists an email and hackbridge.io, but hackbridge.io now looks like a spam/hijacked domain. The search found no IG/FB. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10721/"
+    },
+    {
+      "orgKey": "org-hackbridge",
+      "item": "facebook",
+      "note": "Own link page lists: website; no Facebook. One web search found no Facebook account of the society. SU lists only the website (github.com/hackbridge). The GitHub org lists an email and hackbridge.io, but hackbridge.io now looks like a spam/hijacked domain. The search found no IG/FB. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10721/"
+    },
+    {
+      "orgKey": "org-heavy-metal-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24109/"
+    },
+    {
+      "orgKey": "org-heraldic-and-genealogical-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, email; no Instagram. One web search found no Instagram account of the society. SU profile lists no channels. The society website's about page lists only a committee email. The search found no IG/FB. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://cuhags.soc.srcf.net/about"
+    },
+    {
+      "orgKey": "org-heraldic-and-genealogical-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, email; no Facebook. One web search found no Facebook account of the society. SU profile lists no channels. The society website's about page lists only a committee email. The search found no IG/FB. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://cuhags.soc.srcf.net/about"
+    },
+    {
+      "orgKey": "org-history-of-mathematics-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, mailing list, email, discord; no Instagram. One web search found no Instagram account of the society. SU lists website, mailing list and email. The website lists Discord and email. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://hom.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-history-of-mathematics-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, mailing list, email, discord; no Facebook. One web search found no Facebook account of the society. SU lists website, mailing list and email. The website lists Discord and email. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://hom.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-indian-classical-dance-society-cambridge-university",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25563/"
+    },
+    {
+      "orgKey": "org-infection-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25869/"
+    },
+    {
+      "orgKey": "org-international-students-association",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. The search showed a Facebook page for the separate International Students' Campaign (SU campaign), not this society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/isa/"
+    },
+    {
+      "orgKey": "org-international-veterinary-students-association",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27398/"
+    },
+    {
+      "orgKey": "org-investment-and-mergers-and-acquisitions-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. The website cimasoc.com returned an empty response. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26512/"
+    },
+    {
+      "orgKey": "org-investments-and-transactional-law-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27971/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-japan-forum",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23270/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, discord; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-kabaddi-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23382/"
+    },
+    {
+      "orgKey": "org-cambridge-public-speaking-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linktree, whatsapp; no Facebook. One web search found no Facebook account of the society. SU lists Instagram and Linktree; Linktree lists WhatsApp and Instagram; no Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/CambridgePublicSpeaking"
+    },
+    {
+      "orgKey": "org-cambridge-queer-medics-and-vets",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; no Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26189/"
+    },
+    {
+      "orgKey": "org-cambridge-rape-justice",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search shows only other groups' Facebook pages (Cambridge Survivors). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26131/"
+    },
+    {
+      "orgKey": "org-cambridge-social-disc-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; no Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/socialdisc/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search shows only the national Socialist Students Facebook, not a Cambridge one. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-trading-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, email, whatsapp, linkedin, linktree; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, email; website lists WhatsApp, Linktree, Instagram, LinkedIn, email; Linktree lists WhatsApp, Instagram. No Facebook anywhere or in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "http://cutsoc.org"
+    },
+    {
+      "orgKey": "org-cambridge-university-algorithmic-trading-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, x, email; no Instagram. One web search found no Instagram account of the society. SU lists website, Twitter, Facebook group, email; website lists Facebook group, X, emails. No Instagram in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://cuats.co.uk"
+    },
+    {
+      "orgKey": "org-cambridge-university-bahai-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, youtube; no Instagram. One web search found no Instagram account of the society. SU lists website and Facebook; website lists Facebook pages and YouTube. No Instagram in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://bahai.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cambridge-university-classics-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, mailing list; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, mailing list; website has no social links. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cu_classics_society/"
+    },
+    {
+      "orgKey": "org-cambridge-university-free-speech-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, x; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, Twitter; website lists Instagram and X. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cufss.org/"
+    },
+    {
+      "orgKey": "org-cambridge-university-geopolitical-risk-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, linkedin, linktree, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram and Linktree; website lists Linktree, Instagram, LinkedIn, email; Linktree lists Instagram. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cugris.com"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; no Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-global-affairs",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linkedin; no Facebook. One web search found no Facebook account of the society. SU lists Instagram and LinkedIn; no Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28037/"
+    },
+    {
+      "orgKey": "org-strathspey-and-reel-club",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, youtube, email, mailing list; no Instagram. One web search found no Instagram account of the society. SU profile and cusarc.wixsite.com both list Facebook group + YouTube, no Instagram; search showed no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10091/"
+    },
+    {
+      "orgKey": "org-student-action-for-refugees-star",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, twitter; no Facebook. One web search found no Facebook account of the society. SU profile links only national STAR channels (website, Instagram, Twitter); national site has facebook.com/theSTARnetwork but that is the national charity, not Cambridge. Search showed only an old Facebook event, no Cambridge page. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/starcambridge/"
+    },
+    {
+      "orgKey": "org-student-run-computing-facility",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, twitter, email, discord; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook, Twitter, email; srcf.net lists Discord. No Instagram anywhere; search showed none. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/srcf/"
+    },
+    {
+      "orgKey": "org-surgical-innovation-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26478/"
+    },
+    {
+      "orgKey": "org-sustainability-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, linkedin, youtube; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + website; ucss.org.uk lists Instagram, LinkedIn, YouTube. No Facebook; search showed none. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://ucss.org.uk/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Cambridge Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-telugu-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26666/"
+    },
+    {
+      "orgKey": "org-the-93-club-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, national website, society email; search showed only other branches' Facebook pages, none for Cambridge. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15859/"
+    },
+    {
+      "orgKey": "org-the-adhd-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, discord, whatsapp, su page; no Facebook. One web search found no Facebook account of the society. Linktree lists Instagram, Discord, WhatsApp, SU page; SU lists Instagram + Notion site. Only Facebook in search is an unrelated adult group (ADHD Cambridge UK). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/adhd_society"
+    },
+    {
+      "orgKey": "org-the-art-history-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27592/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-clare-literary-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28092/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram (interfaithstudentsocietycam) only; search mentions a WhatsApp community, no Facebook (CamInterfaith Facebook belongs to the research programme, not the society). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-the-kings-entrepreneurship-lab-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, linkedin, x; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + website; kingselab.org lists LinkedIn and X. No Facebook; search showed none. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.kingselab.org/"
+    },
+    {
+      "orgKey": "org-the-midlands-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search showed no Cambridge Facebook (only LSE Midlands Society). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26768/"
+    },
+    {
+      "orgKey": "org-endocrinology-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU profile lists only Instagram (cuendocrinesoc); search found no Facebook for this society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26015/"
+    },
+    {
+      "orgKey": "org-energy-network-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, linkedin, email; no Instagram. One web search found no Instagram account of the society. SU profile lists website + LinkedIn; website lists LinkedIn + email. No Instagram in search. Facebook left open: an old talks listing mentions a CUEN Facebook group but no URL was seen. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cuen.uk/"
+    },
+    {
+      "orgKey": "org-energy-technology-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, linkedin, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram cuets_cam and also https://www.instagram.com/cambridge_energysoc/, website, LinkedIn, email; website cuets.co.uk lists Instagram, LinkedIn, email. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuets/"
+    },
+    {
+      "orgKey": "org-english-literature-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram (cuenglishsoc); search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26300/"
+    },
+    {
+      "orgKey": "org-entomological-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25200/"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, twitter, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, Twitter, website (cambridgefilsoc.wixsite.com, essentially empty). No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25070/"
+    },
+    {
+      "orgKey": "org-first-responder-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, linktree, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, website, Linktree, email; Linktree lists Instagram, website, Google forms, society email; website lists Linktree + Instagram. No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/camscfr"
+    },
+    {
+      "orgKey": "org-flute-choir-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8511/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, whatsapp, mailing-list; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, WhatsApp group, lists.cam mailing list (soc-fhn). No Facebook in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-foundation-scholars-progression-network-fy-soc",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram (camfysoc); search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23409/"
+    },
+    {
+      "orgKey": "org-freemasonry-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search found no Facebook for the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23948/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram (fodnf_cambridge); search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-fruitful-work",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + website; website fruitfulwork.org/cambridge lists national Instagram, TikTok, YouTube, no Facebook. Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22901/"
+    },
+    {
+      "orgKey": "org-fur-soc",
+      "item": "instagram",
+      "note": "Own link page lists: twitter, website, discord; no Instagram. One web search found no Instagram account of the society. SU lists Twitter + website; carrd site lists only Discord. Search found no Cambridge FurSoc Instagram/Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://fursoc.carrd.co/"
+    },
+    {
+      "orgKey": "org-fur-soc",
+      "item": "facebook",
+      "note": "Own link page lists: twitter, website, discord; no Facebook. One web search found no Facebook account of the society. SU lists Twitter + website; carrd site lists only Discord. Search found no Cambridge FurSoc Instagram/Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://fursoc.carrd.co/"
+    },
+    {
+      "orgKey": "org-gender-agenda-feminist-collective",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26031/"
+    },
+    {
+      "orgKey": "org-go-society",
+      "item": "instagram",
+      "note": "Own link page lists: facebook; no Instagram. One web search found no Instagram account of the society. SU lists only Facebook (facebook.com/cugosoc); search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8621/"
+    },
+    {
+      "orgKey": "org-graduate-law-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU page says society is no longer active (no channels). Law Faculty CUGLS page lists Instagram https://www.instagram.com/cugradlaw/ (differs from known cambridge_gls) plus faculty accounts, no Facebook; search found no CUGLS Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.law.cam.ac.uk/aboutsocieties/cambridge-university-graduate-law-society-cugls"
+    },
+    {
+      "orgKey": "org-kickboxing-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram camuni_kickboxing + website cukbs.soc.srcf.net (WordPress error page). Search found no society Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12775/"
+    },
+    {
+      "orgKey": "org-larp-society-cambridge",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, discord, email; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook group cambridgett, email; website lists Facebook group + Discord. Search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.camlarp.co.uk"
+    },
+    {
+      "orgKey": "org-law-and-geopolitics-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, linkedin, email; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, email; website lists Instagram + LinkedIn. Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.culgs.org/"
+    },
+    {
+      "orgKey": "org-lebanese-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram culebsoc only. Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24614/"
+    },
+    {
+      "orgKey": "org-left-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + website; ucls.uk lists Instagram only. Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://ucls.uk/"
+    },
+    {
+      "orgKey": "org-llm",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, twitter, substack, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, Twitter, Substack, website (llmplus.ai is a JS app, no links readable). Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28122/"
+    },
+    {
+      "orgKey": "org-locomotive-engineers",
+      "item": "instagram",
+      "note": "Own link page lists: website, linkedin, x; no Instagram. One web search found no Instagram account of the society. SU lists website only; website lists LinkedIn + X. Search found no Instagram or Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://locomotive.org.uk/"
+    },
+    {
+      "orgKey": "org-locomotive-engineers",
+      "item": "facebook",
+      "note": "Own link page lists: website, linkedin, x; no Facebook. One web search found no Facebook account of the society. SU lists website only; website lists LinkedIn + X. Search found no Instagram or Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://locomotive.org.uk/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU profile lists Instagram + website; the website (WordPress) shows no social links; search found no Facebook for this society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-royale-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU profile lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28253/"
+    },
+    {
+      "orgKey": "org-the-zine-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU profile lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26758/"
+    },
+    {
+      "orgKey": "org-tolkien-society-cambridge",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, email; no Instagram. One web search found no Instagram account of the society. SU profile lists website, Facebook group, committee mailing list; website has no social links; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/tolkiensoc/"
+    },
+    {
+      "orgKey": "org-vietnamese-society-vietsoc",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU profile lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26457/"
+    },
+    {
+      "orgKey": "org-vocaloid-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, discord; no Facebook. One web search found no Facebook account of the society. SU profile lists Instagram + Discord; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27517/"
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, linktree, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, website, Linktree, email; Linktree and website list only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10381/"
+    },
+    {
+      "orgKey": "org-william-harvey-theatrical-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU profile lists only Instagram (addiescharitypanto); search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25493/"
+    },
+    {
+      "orgKey": "org-wine-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, mailing list; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, website, mailing list; cuws.org.uk lists only Instagram; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10411/"
+    },
+    {
+      "orgKey": "org-wireless-society",
+      "item": "instagram",
+      "note": "Own link page lists: facebook, website, email; no Instagram. One web search found no Instagram account of the society. SU lists Facebook, website, email; g6uw.org lists only Facebook; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuws/"
+    },
+    {
+      "orgKey": "org-yuri-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, discord, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, Discord, email; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cam_yuri_soc/"
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. Website ovc.org.uk social links resolve to Instagram and LinkedIn; its Facebook button returns 404 (unconfigured). Search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25583/"
+    },
+    {
+      "orgKey": "org-pathology-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27368/"
+    },
+    {
+      "orgKey": "org-pembroke-art-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27422/"
+    },
+    {
+      "orgKey": "org-pembroke-film-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26436/"
+    },
+    {
+      "orgKey": "org-per-capita-media",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, twitter, website, email; no Facebook. One web search found no Facebook account of the society. Website per-capita.co.uk links only Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/percapitamedia/"
+    },
+    {
+      "orgKey": "org-photonics-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26489/"
+    },
+    {
+      "orgKey": "org-physical-ai-founders-network-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27507/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-punjabi-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, email, tiktok, youtube; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, email; website lists Instagram, TikTok, YouTube; no Facebook on either and search found none. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "http://www.cambridgeunipunjabisociety.com/"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, email; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook, email; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13028/"
+    },
+    {
+      "orgKey": "org-rem-on-campus",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram; no Facebook. One web search found no Facebook account of the society. SU lists website and Instagram; website (parent Rem and Company) lists only parent Instagram/LinkedIn; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26962/"
+    },
+    {
+      "orgKey": "org-riichi-mahjong-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search found no Facebook for this club. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25473/"
+    },
+    {
+      "orgKey": "org-riviera-racing",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, email, linkedin; no Facebook. One web search found no Facebook account of the society. SU lists website, Instagram, email; website lists Instagram, LinkedIn; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://rivieraracing.co.uk/"
+    },
+    {
+      "orgKey": "org-rover-challenge-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram; no Facebook. One web search found no Facebook account of the society. SU lists website and Instagram; website shows no social links; search found no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28081/"
+    },
+    {
+      "orgKey": "org-royal-naval-unit",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, twitter, email; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook, Twitter, email (plus a bit.ly link); search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13094/"
+    },
+    {
+      "orgKey": "org-sakhya-friends-of-india",
+      "item": "instagram",
+      "note": "Own link page lists: twitter, facebook; no Instagram. One web search found no Instagram account of the society. SU profile says society is no longer active and lists no channels; website lists Twitter and Facebook group; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "http://sakhya.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-samulnori-society",
+      "item": "instagram",
+      "note": "Own link page lists: facebook; no Instagram. One web search found no Instagram account of the society. SU lists Facebook only; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20116/"
+    },
+    {
+      "orgKey": "org-saudi-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, x, linkedin, email, google form, website; no Facebook. One web search found no Facebook account of the society. SU profile says society is no longer active. Linktree lists Instagram, X, LinkedIn, email, form, SU page; no Facebook; search found none. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/saudi.soc.cam"
+    },
+    {
+      "orgKey": "org-scrub-the-stigma",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram; no Facebook. One web search found no Facebook account of the society. SU lists website and Instagram; website is the national organisation's page; search found no Facebook for the Cambridge branch. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27983/"
+    },
+    {
+      "orgKey": "org-society-of-confusing-anticipation",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, email; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook, email; Wix site shows no social links; search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/confusinganticipa/"
+    },
+    {
+      "orgKey": "org-180-degrees-consulting-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email, website; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, email, website (180dc.org/branch/cambridge). Search shows only the global 180DC Facebook page, no Cambridge branch page. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15759/"
+    },
+    {
+      "orgKey": "org-abba-support-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27810/"
+    },
+    {
+      "orgKey": "org-addenbrookes-students-sharks-mixed-netball-team",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24189/"
+    },
+    {
+      "orgKey": "org-ahlul-bayt-islamic-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25771/"
+    },
+    {
+      "orgKey": "org-ai-builder-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website, discord, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + website; website (cambridge-ai-build-club.github.io) contact page lists Discord and email only. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27446/"
+    },
+    {
+      "orgKey": "org-ai-in-law-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linktree, linkedin; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + Linktree; Linktree social icons: Instagram, LinkedIn. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/cuails"
+    },
+    {
+      "orgKey": "org-ai-research-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26176/"
+    },
+    {
+      "orgKey": "org-ai-safety-hub-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. Website cambridgeaisafety.org shows no social links in fetched HTML. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26911/"
+    },
+    {
+      "orgKey": "org-ancient-literature-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. SU and website both list Instagram only. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://ancientlit.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-arknights-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27546/"
+    },
+    {
+      "orgKey": "org-assassins-guild",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, discord, website, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, Discord, website, email; website lists Instagram, Discord, email. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://assassins.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-austrian-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email, website; no Facebook. One web search found no Facebook account of the society. SU and Google Site list Instagram + email. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://sites.google.com/view/cuaus"
+    },
+    {
+      "orgKey": "org-barbie-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27470/"
+    },
+    {
+      "orgKey": "org-black-girls-space",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24350/"
+    },
+    {
+      "orgKey": "org-black-postgraduate-society-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, google form; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/blackpostgraduatesoc/"
+    },
+    {
+      "orgKey": "org-blind-wine-tasting-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email, website; no Facebook. One web search found no Facebook account of the society. cubwts.com has empty, hidden theme social icons (no URLs); not counted. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7811/"
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-women",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, twitter; no Facebook. One web search found no Facebook account of the society. Website cusocietyofwomen.com lists Instagram + X only; search shows no society Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27714/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-camcapy",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. Also has a lists.cam.ac.uk mailing list (soc-cam-capy). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26103/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "instagram",
+      "note": "Own link page lists: facebook; no Instagram. One web search found no Instagram account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cardiothoracic-surgery-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linktree, email, google form; no Facebook. One web search found no Facebook account of the society. SU lists Instagram, Linktree, email; Linktree lists Instagram + Google Form. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/cucts"
+    },
+    {
+      "orgKey": "org-chemical-engineering-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linkedin, email; no Facebook. One web search found no Facebook account of the society. Search shows only the department's Facebook (cebcambridge), not the society's. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7991/"
+    },
+    {
+      "orgKey": "org-china-education-forum",
+      "item": "instagram",
+      "note": "Own link page lists: website, facebook, twitter, wechat, linkedin, xiaohongshu, x; no Instagram. One web search found no Instagram account of the society. SU lists website, Facebook, Twitter; website footer lists WeChat, LinkedIn, Xiaohongshu, X (x.com/ForumCambridge). No Instagram in search. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgecef.net/"
+    },
+    {
+      "orgKey": "org-chinese-debating-club",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, website; no Facebook. One web search found no Facebook account of the society. Weebly website lists no social links. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8041/"
+    },
+    {
+      "orgKey": "org-chinese-deduction-games-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, wechat, email; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25659/"
+    },
+    {
+      "orgKey": "org-chinese-entrepreneurial-organisation",
+      "item": "instagram",
+      "note": "Own link page lists: website, email, google form; no Instagram. One web search found no Instagram account of the society. Website cambridgeceo.org lists only a Google Form. Search also shows a second SU page /organisation/27946/ for Cambridge CEO (possible duplicate). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cambridgeceo/"
+    },
+    {
+      "orgKey": "org-chinese-entrepreneurial-organisation",
+      "item": "facebook",
+      "note": "Own link page lists: website, email, google form; no Facebook. One web search found no Facebook account of the society. Website cambridgeceo.org lists only a Google Form. Search also shows a second SU page /organisation/27946/ for Cambridge CEO (possible duplicate). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cambridgeceo/"
+    },
+    {
+      "orgKey": "org-chinese-rowers-network-cambridge",
+      "item": "instagram",
+      "note": "Own link page lists: wechat; no Instagram. One web search found no Instagram account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23438/"
+    },
+    {
+      "orgKey": "org-chinese-rowers-network-cambridge",
+      "item": "facebook",
+      "note": "Own link page lists: wechat; no Facebook. One web search found no Facebook account of the society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23438/"
+    },
+    {
+      "orgKey": "org-christian-fellowship",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, linktree, email, whatsapp, tiktok, google calendar, google form; no Facebook. One web search found no Facebook account of the society. Linktree lists WhatsApp, Instagram, TikTok (@cuchristianfellowship), calendar, forms; no Facebook. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/cucf"
+    },
+    {
+      "orgKey": "org-christian-medical-fellowship",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. Website is national CMF (cmf.org.uk), not the Cambridge group; search shows only national CMF Facebook groups. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24927/"
+    },
+    {
+      "orgKey": "org-board-gaming-and-diplomacy-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, discord, email; no Instagram. One web search found no Instagram account of the society. SU profile lists Discord + committee list email; website dipsoc.soc.srcf.net lists only Discord. Search found no Instagram. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7831/"
+    },
+    {
+      "orgKey": "org-brazilian-jiu-jitsu",
+      "item": "facebook",
+      "note": "Own link page lists: website, instagram, email, google form; no Facebook. One web search found no Facebook account of the society. Website cambridgeuniversitybjj.github.io lists Instagram + email only; search found no Facebook (only unrelated Jitsu club/CamUniSport). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cubjj/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-science-society",
+      "item": "instagram",
+      "note": "Own link page lists: website, email; no Instagram. One web search found no Instagram account of the society. SU lists website + society email; website cambridgeai4s.org lists only email and a calendar feed, no socials. Search found no society accounts. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29129/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-science-society",
+      "item": "facebook",
+      "note": "Own link page lists: website, email; no Facebook. One web search found no Facebook account of the society. SU lists website + society email; website cambridgeai4s.org lists only email and a calendar feed, no socials. Search found no society accounts. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29129/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram + email; search found no Facebook for a Cambridge art business society. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-asia-forum",
+      "item": "facebook",
+      "note": "Own link page lists: instagram; no Facebook. One web search found no Facebook account of the society. SU lists Instagram only; search found no Facebook (only unrelated Central Asia Forum). Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26949/"
+    },
+    {
+      "orgKey": "org-cambridge-association-for-chile-and-argentina-integration",
+      "item": "facebook",
+      "note": "Own link page lists: instagram, email; no Facebook. One web search found no Facebook account of the society. SU lists Instagram (socosoc_cambridge) + email; search found no Facebook for CACHAI. Re-checked by a second agent, 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cachai/"
+    }
+  ]
+}
