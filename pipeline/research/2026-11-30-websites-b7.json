@@ -1,0 +1,343 @@
+{
+  "file": "pipeline/research/2026-11-30-websites-b7.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-kurdish-society",
+      "item": "website",
+      "note": "SU profile lists email, Facebook, Twitter and Instagram, but no website. The profile mentions a Linktree reachable from Instagram without giving its URL. Search found no own site, and the SRCF guesses returned 404. Channels on the profile: email, facebook, twitter, instagram. Linktree mentioned on profile but URL not given Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cukurdsoc/"
+    },
+    {
+      "orgKey": "org-american-society",
+      "item": "website",
+      "note": "SU profile lists email, Instagram and a WhatsApp group, but no website. Search found only SU/GU listings and a Cantab article. Channels on the profile: email, instagram, whatsapp. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/amsoc/"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "website",
+      "note": "SU profile lists email, Facebook and Instagram, but no website. Search found only a sport.cam.ac.uk page, which is a University page, not the society's own site. Channels on the profile: email, facebook, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13193/"
+    },
+    {
+      "orgKey": "org-cambridge-university-archaeological-field-club",
+      "item": "website",
+      "note": "The SU profile and the Linktree list email, Facebook, Instagram, mailing list, Google Calendar and Redbubble, but no website. A search result suggested archaeology.uk.com, but the domain does not resolve (DNS failure), so it was not verified. Channels on the profile: email, facebook, instagram, linktree, mailing list, google calendar, redbubble shop. Search suggested archaeology.uk.com but it is unreachable (ENOTFOUND); recheck later Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://linktr.ee/afccambridge"
+    },
+    {
+      "orgKey": "org-the-fitz-sirens",
+      "item": "website",
+      "note": "SU profile lists an email (a personal address), Facebook and Instagram, but no website. Search found only Fitzwilliam College pages mentioning the group. Channels on the profile: email, facebook, instagram. Profile email is a personal address; omitted Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11851/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "website",
+      "note": "SU profile lists email, a Facebook page and group, and Instagram, but no website. Search found only news articles, and streetbite.soc.srcf.net returned 410. Channels on the profile: email, facebook, facebook group, instagram. A newer SU org id 23892 also appears in search Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-selwyn-jazz",
+      "item": "website",
+      "note": "SU profile lists email, Facebook and Instagram, but no website. Search found only SU listings and reviews. Channels on the profile: email, facebook, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11421/"
+    },
+    {
+      "orgKey": "org-freemasonry-society",
+      "item": "website",
+      "note": "SU profile lists email (society SU address) and Instagram, no website; search found no own site. Channels on the profile: email, instagram. Search found only Provincial Grand Lodge of Cambridgeshire news pieces and lodge sites, not a society-run site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23948/"
+    },
+    {
+      "orgKey": "org-society-for-history-cush",
+      "item": "website",
+      "note": "SU profile lists Facebook and Instagram, no website; search found no own site. Channels on the profile: facebook, instagram. Search found only college history societies, Graduate Union listing and talks.cam. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23721/"
+    },
+    {
+      "orgKey": "org-kabaddi-club",
+      "item": "website",
+      "note": "SU profile lists Instagram only, no website; search found no own site. Channels on the profile: instagram. Search found a University Sport page (sport.cam.ac.uk/student-sport/university-sports-clubs/kabaddi-club), which is a University directory page, not the club's own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23382/"
+    },
+    {
+      "orgKey": "org-cuban-salsa-society",
+      "item": "website",
+      "note": "SU profile lists Facebook and Instagram, no website; search found no own site. Channels on the profile: facebook, instagram. Search found Graduate Union listing, a PdOC event page and unrelated local salsa groups (meetup, salsavida). Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22095/"
+    },
+    {
+      "orgKey": "org-cu-urdu-society",
+      "item": "website",
+      "note": "SU profile lists email (society SU address), Facebook and Instagram, no website; search found no own site. Channels on the profile: email, facebook, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20748/"
+    },
+    {
+      "orgKey": "org-kerala-society",
+      "item": "website",
+      "note": "SU profile lists email (society SU address), Facebook and Instagram, no website; search found no own site. Channels on the profile: email, facebook, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20633/"
+    },
+    {
+      "orgKey": "org-samulnori-society",
+      "item": "website",
+      "note": "SU profile lists email (society SU address) and Facebook, no website; search found no own site. Channels on the profile: email, facebook. Search found Cambridge Music Platform, Faculty of Music and Churchill College pages about the society, none its own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20116/"
+    },
+    {
+      "orgKey": "org-student-christian-movement-cambridge",
+      "item": "website",
+      "note": "SU profile lists Instagram only, no website; search found no own site. Channels on the profile: instagram. Search found only the national SCM organisation and college faith pages, no Cambridge group site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/18941/"
+    },
+    {
+      "orgKey": "org-taylor-swift-appreciation-society",
+      "item": "website",
+      "note": "SU profile lists email (society Gmail), Facebook group and Instagram, no website; search found no own site. Channels on the profile: email, facebook, instagram. Facebook link is a group. Search found only news articles (The Tab, Varsity) and SU/GU listings. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/18930/"
+    },
+    {
+      "orgKey": "org-egyptian-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram (egysoccam); search found no own site. Channels on the profile: instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26071/"
+    },
+    {
+      "orgKey": "org-gender-agenda-feminist-collective",
+      "item": "website",
+      "note": "SU profile lists society email [address withheld] and Instagram (gender.agenda); search found only Varsity articles, an Issuu zine and the old Women's Campaign site, no own website. Channels on the profile: email, instagram. Profile also links a constitution PDF. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26031/"
+    },
+    {
+      "orgKey": "org-ahlul-bayt-islamic-society",
+      "item": "website",
+      "note": "SU profile lists society email [address withheld] and Instagram (cambridgeabsoc); search found no Cambridge own site. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25771/"
+    },
+    {
+      "orgKey": "org-william-harvey-theatrical-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram (addiescharitypanto); search found Camdram, reviews and listings for the Addenbrooke's Charity Pantomime, no own site. Channels on the profile: instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25493/"
+    },
+    {
+      "orgKey": "org-riichi-mahjong-club",
+      "item": "website",
+      "note": "SU profile lists society email [address withheld] and Instagram (c_riichi_); search found no own site. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25473/"
+    },
+    {
+      "orgKey": "org-addenbrookes-intercollegiate-boat-club-aibc",
+      "item": "website",
+      "note": "SU profile lists only Instagram (addiesforblades); search found only rowing directories, no own site. Channels on the profile: instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24937/"
+    },
+    {
+      "orgKey": "org-lebanese-society",
+      "item": "website",
+      "note": "SU profile lists society email [address withheld] and Instagram (culebsoc); search found no own site. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24614/"
+    },
+    {
+      "orgKey": "org-general-practice-society",
+      "item": "website",
+      "note": "SU profile lists Facebook (CambridgeUniGPSoc) and Instagram (cambridgegpsoc); search found no own site. Channels on the profile: facebook, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24594/"
+    },
+    {
+      "orgKey": "org-cu-gastroenterology-and-hepatology-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site. Channels on the profile: email, instagram. SU profile lists society email and Instagram (cugastrosoc) only. Search found only the SU listing and the national BSG body. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8561/"
+    },
+    {
+      "orgKey": "org-chemical-engineering-society",
+      "item": "website",
+      "note": "Profile lists email, Instagram, LinkedIn; no own website found. Channels on the profile: email, instagram, linkedin. SU profile website field points to LinkedIn. Search found a department (ceb.cam.ac.uk) page about CUCES and a Gradcracker listing, neither its own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7991/"
+    },
+    {
+      "orgKey": "org-albanian-society",
+      "item": "website",
+      "note": "Profile lists email, Facebook, Instagram; no own website found. Channels on the profile: email, facebook, instagram. Search found only Albanian societies at other universities. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7511/"
+    },
+    {
+      "orgKey": "org-world-cinema-society-cambridge",
+      "item": "website",
+      "note": "Profile lists email, Facebook, Instagram; no own website found. Channels on the profile: email, facebook, instagram. SU website field points to Instagram (camworldcinema); Facebook group also listed. Search found SU/GU listings and a Varsity article only; mailing list via University Sympa. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7181/"
+    },
+    {
+      "orgKey": "org-neuroscience-society",
+      "item": "website",
+      "note": "Profile lists Instagram only; no own website found. Channels on the profile: instagram. SU profile lists only Instagram (cuneurosciencesoc). Search surfaced CamBRAIN (a separate SU organisation, 28539, hosted on neuroscience.cam.ac.uk), not this society. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/6891/"
+    },
+    {
+      "orgKey": "org-cambridge-association-for-chile-and-argentina-integration",
+      "item": "website",
+      "note": "Profile lists channels, none a website; no own site found. Channels on the profile: email, instagram. SU profile lists email and Instagram (socosoc_cambridge). Search found nothing about the society. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cachai/"
+    },
+    {
+      "orgKey": "org-the-clare-literary-society",
+      "item": "website",
+      "note": "Profile lists Instagram only; no own website found. Channels on the profile: instagram. SU profile lists only Instagram (clitsoc_cam). Search found only Clare UCS/college pages, none for this society. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28092/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; no own site found. Channels on the profile: email, instagram. SU profile lists email and Instagram (interfaithstudentsocietycam). Search found the Cambridge Interfaith Programme site (interfaith.cam.ac.uk, a University programme, not the society's own site) listing its events; a WhatsApp community is mentioned there. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-yuri-society",
+      "item": "website",
+      "note": "Profile lists email, Instagram, Discord; no own website found. Channels on the profile: email, instagram, discord. SU website field points to a Discord invite. Search found only the SU listing. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cam_yuri_soc/"
+    },
+    {
+      "orgKey": "org-abba-support-society",
+      "item": "website",
+      "note": "Profile lists Instagram only; no own website found. Channels on the profile: instagram. SU profile lists only Instagram (cu_ass_abba). Search found nothing for the Cambridge society. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27810/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram; web search found no own site. Channels on the profile: instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-calisthenics-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found no Cambridge site. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28961/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found only other universities' art business societies. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found no own site. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-sign-language-society",
+      "item": "website",
+      "note": "SU profile lists only Instagram; search found only SU/GU listings and a Varsity article. Channels on the profile: instagram. cusls.soc.srcf.net returns 404. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9911/"
+    },
+    {
+      "orgKey": "org-show-choir",
+      "item": "website",
+      "note": "SU profile lists email, Facebook and Instagram; search found only a Centre for Music Performance (cmp.cam.ac.uk) listing, ADC ticket pages and Varsity reviews, none the choir's own site. Channels on the profile: email, facebook, instagram. cmp.cam.ac.uk/cusc/ is a University music-centre page about the choir, not counted as own site; cushowchoir.soc.srcf.net returns 410. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9901/"
+    },
+    {
+      "orgKey": "org-psychology-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found only SU/GU listings. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/campsychsoc/"
+    },
+    {
+      "orgKey": "org-portuguese-society-cambridge-university",
+      "item": "website",
+      "note": "SU profile lists email and Instagram plus WhatsApp group, lists.cam mailing list and a membership form in its description; no website. Channels on the profile: email, instagram, whatsapp, mailing list, google form (membership). Search surfaced cupor.soc.srcf.net/about/ but it now returns 404 and the SRCF root is an empty Apache 'Index of /' page, so no live own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9611/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found only a University news article and other universities' societies. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-krishna-consciousness-society",
+      "item": "website",
+      "note": "SU profile lists email and Instagram only; search found only a Clare college welfare page mention and other universities' KCSocs. Channels on the profile: email, instagram. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9031/"
+    },
+    {
+      "orgKey": "org-india-society-cambridge-university",
+      "item": "website",
+      "note": "SU profile lists email, Facebook and Instagram plus an SU-hosted termcard; no website link; search found no own site. Channels on the profile: email, facebook, instagram, termcard (SU file). cuindiasoc.soc.srcf.net returns 404. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuindiasoc/"
+    },
+    {
+      "orgKey": "org-go-society",
+      "item": "website",
+      "note": "SU profile lists email and Facebook; its 'website' field points to the Facebook page, not an own site. Search found only British Go Association listings. Channels on the profile: email, facebook. cugos.soc.srcf.net returns 410; cugos.org is an unrelated Seattle OSGeo group. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8621/"
+    },
+    {
+      "orgKey": "org-pathology-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: email, instagram. SU profile lists a society email and Instagram (campathsoc), no website. Two searches found only the Department of Pathology and national-body pages. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27368/"
+    },
+    {
+      "orgKey": "org-cambridge-asia-forum",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (cambridgeasiaforum). The search found only the SU page and the unrelated Cambridge Central Asia Forum at Jesus College. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26949/"
+    },
+    {
+      "orgKey": "org-medical-brigades-cambridge",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: email, instagram. SU profile lists an SU email and Instagram (cumedbrigades). The search found only the national body's empowered.org chapter or trip pages, which are not the society's own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26875/"
+    },
+    {
+      "orgKey": "org-wind-orchestra-cambridge",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: email, facebook, instagram. SU profile lists an SU email, Facebook (camuniwinds) and Instagram (cuwindorchestra). The search found only Centre for Music Performance pages (cmp.cam.ac.uk), which is a University department, not the society's own site. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26850/"
+    },
+    {
+      "orgKey": "org-the-midlands-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: email, instagram. SU profile lists an SU email and Instagram (cammidlandsoc). The search found only the SU and Proctors listings. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26768/"
+    },
+    {
+      "orgKey": "org-telugu-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (cutelugusoc). The search found only SU listings, including a possible older duplicate profile at /organisation/15779/. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26666/"
+    },
+    {
+      "orgKey": "org-surgical-innovation-society-cambridge",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (camsurgicalinnovation). The search found only the SU page and the separate Cambridge University Surgical Society. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26478/"
+    },
+    {
+      "orgKey": "org-vietnamese-society-vietsoc",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (vietsoc.cambridge). The search found only the SU page and VietSocs at other universities. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26457/"
+    },
+    {
+      "orgKey": "org-lgbt-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (Cambridgesoclgbt). The search found the Cambridge SU LGBT+ Campaign site (lgbt.cusu.cam.ac.uk), but that is the SU campaign, a separate body, and not this society's site; it was not fetched. Worth a human check if the society and the campaign are linked. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26212/"
+    },
+    {
+      "orgKey": "org-ai-research-society",
+      "item": "website",
+      "note": "Profile lists channels, none a website; search found no own site Channels on the profile: instagram. SU profile lists only Instagram (cu_airs). The search found only other AI societies (CuAI, AI Builders, AI Ethics), not this one. Researched and re-checked 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26176/"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "file": "pipeline/research/2026-11-30-websites-b6.json",
+  "websites": [
+    {
+      "orgKey": "org-cambridge-university-technology-and-enterprise-club",
+      "url": "https://www.cutec.io",
+      "why": "The site loaded (no longer unreachable). Its title names the club, and it says CUTEC enhances the entrepreneurial spirit at the University of Cambridge. Search results (ie.cam.ac.uk, [address withheld] also tie the domain to the club. Quote: \"Cambridge University Technology & Enterprise Club\". Checked https://www.cutec.io on 2026-11-30 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    }
+  ],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "website",
+      "note": "SU profile lists only instagram.com/fodnf_cambridge, no website. Search finds only the national davidnottfoundation.com (generic, not Cambridge branch). fdnf.soc.srcf.net does not exist.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-public-interest-law-association",
+      "item": "website",
+      "note": "SU profile lists only [address withheld], no website. Search finds no site (Lucy Cavendish 'Public Interest Law Group' is a different body). pila.soc.srcf.net does not exist.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29041/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "website",
+      "note": "SU profile lists [address withheld] and Instagram plantsciencessoc only. Search finds only the Department of Plant Sciences site. plantsoc.soc.srcf.net returns 410 (unmaintained, unverified as theirs).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "website",
+      "note": "SU profile (fetched twice, research and re-check) lists only a Discord invite and social links, no website; web search found no CUDAS site (Graduate Union listing only). 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22652/"
+    },
+    {
+      "orgKey": "org-brown-girl-link-up",
+      "item": "website",
+      "note": "SU profile (fetched twice) links only TikTok and Instagram; search found the GU listing, a St Catharine's college article and Varsity, none the society's own site. 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20320/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "website",
+      "note": "SU profile (fetched twice) links only Facebook and Instagram; searches for the Cambridge K-pop society and 'cukpopsoc' found no website. 30 Nov 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    }
+  ]
+}
