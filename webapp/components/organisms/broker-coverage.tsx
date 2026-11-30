@@ -206,7 +206,7 @@ export function BrokerCoverage({ colleges }: { colleges: readonly CollegeRef[] }
   const worklist = useMemo(() => {
     // Archived rows are scored nowhere; the worklist shows them on request.
     const candidates =
-      rows && withArchived ? rowsInScope(rows, scope, collegeKey, { archived: true }) : scoped
+      rows && withArchived ? rowsInScope(rows, scope, collegeKey, { leftOut: true }) : scoped
     if (!candidates) return undefined
     const matches = candidates.filter((row) => {
       if (!focus) return openItems(row).length > 0 || row.contradicted.length > 0
@@ -392,6 +392,9 @@ function CensusCard({ counts }: { counts: ReturnType<typeof census> | undefined 
             : ""}
           {counts && counts.archived > 0
             ? ` ${n(counts.archived)} archived (closed) societies are left out of every count.`
+            : ""}
+          {counts && counts.quietCamdram > 0
+            ? ` So are ${n(counts.quietCamdram)} quiet Camdram-only groups (no current register, nothing in 180 days); a show brings one back.`
             : ""}
         </CardDescription>
       </CardHeader>
@@ -727,7 +730,7 @@ function WorklistCard({
               onCheckedChange={(value) => setWithArchived(value === true)}
             />
             <Label htmlFor="coverage-archived" className="font-normal">
-              Include archived
+              Include archived and quiet Camdram groups
             </Label>
           </div>
         </div>

@@ -5,6 +5,7 @@ import {
   census,
   collegeLines,
   coverageVerdicts,
+  isQuietCamdramOnly,
   itemSummaries,
   openItems,
   overallScore,
@@ -199,6 +200,7 @@ const row = (overrides: Partial<SocietyCoverageRow>): SocietyCoverageRow => ({
   status: "active",
   isCounterpart: false,
   hidden: false,
+  quietCamdramOnly: false,
   sporty: false,
   collegeLevel: false,
   items: {},
@@ -251,6 +253,34 @@ describe("folds", () => {
     expect(c.byLevel).toEqual({ university: 1, college: 2, unknown: 1 })
     expect(c.byLevelType.college).toEqual({ jcr: 1, college_boat_club: 1 })
   })
+  test("a quiet Camdram-only group is left out like an archived society", () => {
+    const camdram = { registrations: { camdram: { registered: true } } }
+    expect(isQuietCamdramOnly({ status: "unknown", ...camdram })).toBe(true)
+    expect(isQuietCamdramOnly({ status: "dormant", ...camdram })).toBe(true)
+    // A show this term makes it active: it counts again.
+    expect(isQuietCamdramOnly({ status: "active", ...camdram })).toBe(false)
+    // Another register, even a stale one, is a page of its own to cite.
+    expect(
+      isQuietCamdramOnly({
+        status: "unknown",
+        registrations: { ...camdram.registrations, su: { registered: true } },
+      }),
+    ).toBe(false)
+    expect(isQuietCamdramOnly({ status: "unknown", registrations: {} })).toBe(false)
+    expect(
+      isQuietCamdramOnly({ status: "unknown", registrations: { camdram: { registered: false } } }),
+    ).toBe(false)
+    const quiet = row({ key: "org-quiet", status: "unknown", quietCamdramOnly: true })
+    const c = census([...rows, quiet])
+    expect(c.total).toBe(4)
+    expect(c.quietCamdram).toBe(1)
+    expect(c.archived).toBe(0)
+    expect(rowsInScope([...rows, quiet], "all").map((r) => r.key)).not.toContain("org-quiet")
+    expect(
+      rowsInScope([...rows, quiet], "all", undefined, { leftOut: true }).map((r) => r.key),
+    ).toContain("org-quiet")
+  })
+
   test("archived societies are counted apart and scored nowhere", () => {
     const closed = row({ key: "org-closed", status: "archived", items: { email: "unchecked" } })
     const c = census([...rows, closed])

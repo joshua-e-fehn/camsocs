@@ -329,6 +329,9 @@ export type SocietyCoverageRow = {
   status: string
   isCounterpart: boolean
   hidden: boolean
+  /** Listed only on Camdram, with no current registration and no recent
+   * activity (`isQuietCamdramOnly`): left out of the counts like archived ones. */
+  quietCamdramOnly: boolean
   /** The field registry's `isSporty` / `isCollegeLevel` (convex/lib/fields.ts),
    * so scopes match where the sport and college fields apply. */
   sporty: boolean
@@ -363,14 +366,37 @@ export function rowScore(row: Pick<SocietyCoverageRow, "items">): {
   return { known, open, applicable, share: applicable ? known / applicable : 0 }
 }
 
-/** Listed societies: no counterparts, and none archived (closed: there is
- * nothing left to find about them). Hidden ones stay (the broker still keeps
- * them current). */
-export function listedRows<T extends Pick<SocietyCoverageRow, "isCounterpart" | "status">>(
-  rows: readonly T[],
-  { archived = false }: { archived?: boolean } = {},
-): T[] {
-  return rows.filter((row) => !row.isCounterpart && (archived || row.status !== "archived"))
+/**
+ * Whether an organisation is a quiet Camdram-only group: Camdram is its only
+ * listing (Camdram keeps every group that ever put on a show, ENG-36), it is on
+ * no current-year register and has no activity within 180 days (`status`
+ * `unknown` or `dormant`). Such a group has no page of its own to cite, so
+ * the coverage page leaves it out (Joshua, 30 Nov 2026: 62 groups, 59 theatre
+ * companies). A show makes it `active` and it counts again.
+ */
+export function isQuietCamdramOnly(org: {
+  status: string
+  registrations?: Partial<Record<string, { registered: boolean } | undefined>>
+}): boolean {
+  if (org.status !== "unknown" && org.status !== "dormant") return false
+  const listed = Object.entries(org.registrations ?? {})
+    .filter(([, registration]) => registration?.registered === true)
+    .map(([body]) => body)
+  return listed.length > 0 && listed.every((body) => body === "camdram")
+}
+
+/** Whether a row is left out of every count: archived (closed: nothing left
+ * to find) or a quiet Camdram-only group. */
+export function isLeftOut(row: Pick<SocietyCoverageRow, "status" | "quietCamdramOnly">): boolean {
+  return row.status === "archived" || row.quietCamdramOnly
+}
+
+/** Listed societies: no counterparts, and none left out (`isLeftOut`) unless
+ * asked for. Hidden ones stay (the broker still keeps them current). */
+export function listedRows<
+  T extends Pick<SocietyCoverageRow, "isCounterpart" | "status" | "quietCamdramOnly">,
+>(rows: readonly T[], { leftOut = false }: { leftOut?: boolean } = {}): T[] {
+  return rows.filter((row) => !row.isCounterpart && (leftOut || !isLeftOut(row)))
 }
 
 export type Census = {
@@ -378,6 +404,8 @@ export type Census = {
   hidden: number
   /** Archived societies, left out of every count but this one. */
   archived: number
+  /** Quiet Camdram-only groups (not archived), left out likewise. */
+  quietCamdram: number
   byLevel: Record<string, number>
   byStatus: Record<string, number>
   /** level → orgType → count. */
@@ -396,6 +424,9 @@ export function census(rows: readonly SocietyCoverageRow[]): Census {
     total: 0,
     hidden: 0,
     archived: rows.filter((row) => !row.isCounterpart && row.status === "archived").length,
+    quietCamdram: rows.filter(
+      (row) => !row.isCounterpart && row.status !== "archived" && row.quietCamdramOnly,
+    ).length,
     byLevel: {},
     byStatus: {},
     byLevelType: {},
@@ -555,13 +586,13 @@ export const COVERAGE_SCOPE_LABELS: Record<CoverageScope, string> = {
 
 const MAIN_LEVELS = new Set(["university", "college"])
 
-/** Listed rows in a scope, optionally one college's; archived ones only on
- * request (the worklist's "Include archived"). */
+/** Listed rows in a scope, optionally one college's; the left-out ones
+ * (`isLeftOut`) only on request (the worklist's "Include left out"). */
 export function rowsInScope<T extends SocietyCoverageRow>(
   rows: readonly T[],
   scope: CoverageScope,
   collegeKey?: string,
-  options: { archived?: boolean } = {},
+  options: { leftOut?: boolean } = {},
 ): T[] {
   const inScope: Record<CoverageScope, (row: SocietyCoverageRow) => boolean> = {
     all: () => true,
