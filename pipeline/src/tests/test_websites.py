@@ -183,3 +183,19 @@ def test_linktree_links_come_from_next_data() -> None:
         "https://www.cuexamplesoc.org/",
     ]
     assert "https://www.instagram.com/cuexamplesoc/" in {link.url for link in links}
+
+
+def test_google_sites_click_through_links_are_read_as_their_target() -> None:
+    # Google Sites wraps every outbound link in google.com/url?q=…
+    html = (
+        "<html><body><main><p>Cambridge Romanian Society</p>"
+        '<a href="https://www.google.com/url?q=https%3A%2F%2Fwww.facebook.com%2F'
+        'CambridgeRomanianSociety%2F&amp;sa=D&amp;sntz=1&amp;usg=AOvVaw2">Facebook</a>'
+        '<a href="https://www.google.com/url?q=javascript%3Aalert(1)&amp;sa=D">odd</a>'
+        "</main></body></html>"
+    )
+    page = parse_page("https://sites.google.com/view/cam-rosoc/home", html)
+    urls = [link.url for link in page.links]
+    assert "https://www.facebook.com/CambridgeRomanianSociety/" in urls
+    # A wrapper around something that is not a web link stays the wrapper.
+    assert any(url.startswith("https://www.google.com/url?q=javascript") for url in urls)

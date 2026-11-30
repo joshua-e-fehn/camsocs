@@ -8,7 +8,8 @@ built once, here.
 - **Text**: scripts, styles, navigation, header, footer, forms and asides are
   dropped; the ``<main>`` (or ``[role=main]`` / ``<article>``) element is used
   when it holds enough text, the body otherwise; blank runs collapse.
-- **Links**: every ``<a href>`` resolved against the page, with its anchor
+- **Links**: every ``<a href>`` resolved against the page (a click-through
+  wrapper such as Google's ``/url?q=`` read as its target), with its anchor
   text and the region it sits in (``nav`` / ``header`` / ``footer`` / ``main``).
 - **Emails**: ``mailto:`` targets and addresses written in the visible text.
   Obfuscated addresses are **never decoded** (AGENTS.md): Cloudflare email
@@ -31,7 +32,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import extruct
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from camsocs_pipeline.sources.links import is_obfuscated_address
+from camsocs_pipeline.sources.links import absolute_url, is_obfuscated_address, unwrap_redirect
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +167,12 @@ def parse_page(url: str, html: str) -> Page:
         absolute = urljoin(url, href)
         if urlsplit(absolute).scheme not in ("http", "https"):
             continue
+        # A page builder's click-through wrapper (Google Sites puts
+        # google.com/url?q=… around every outbound link) is read as the link
+        # it wraps, so a society's Facebook icon counts as its Facebook.
+        wrapped = unwrap_redirect(absolute)
+        if wrapped != absolute:
+            absolute = absolute_url(wrapped) or absolute
         text = _SPACES.sub(" ", anchor.text(separator=" ", strip=True)).strip()
         if not text:
             text = anchor.attributes.get("aria-label") or anchor.attributes.get("title") or ""
