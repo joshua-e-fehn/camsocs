@@ -1,0 +1,22 @@
+{
+  "file": "pipeline/research/2026-11-30-websites-b8.json",
+  "websites": [
+    {
+      "orgKey": "org-alt-protein-society",
+      "url": "https://www.altproteinscambridge.com/",
+      "why": "The GFI student-group directory entry for the Cambridge Alt Protein Project lists this site alongside the society's known handles (instagram camaltproteins, facebook CUAltProteins, twitter cualtproteins) and its email [address withheld], which matches the email we hold. The page itself names the Cambridge University Alt Protein Project. Quote: \"The Cambridge University Alt Protein Project is a student-led o[rganisation]\". Checked https://gfi.org/directory/the-cambridge-alt-protein-project/ on 2026-11-30 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-st-edmunds-combination-room",
+      "url": "https://www.st-edmunds-cr.com/",
+      "why": "Cambridge SU's St Edmund's alternative-prospectus page links it as 'CR website (Student community)', and the page names itself St Edmund's College CR. Quote: \"© 2024 St Edmund's College CR\". Checked https://www.cambridgesu.co.uk/access/alternative-prospectus/colleges/st-edmunds on 2026-11-30 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-murray-edwards-jcr",
+      "url": "https://mecsu.weebly.com/",
+      "why": "Cambridge SU's Murray Edwards alternative-prospectus page links mecsu.weebly.com/your-jcr.html as 'JCR website (Undergrad community)'. The college's own page calls the MECSU website the JCR's website. Quote: \"We run MECSU, the Murray Edwards College Student Union\". Checked https://www.cambridgesu.co.uk/access/alternative-prospectus/colleges/murray-edwards/ on 2026-11-30 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [],
+  "absences": []
+}
