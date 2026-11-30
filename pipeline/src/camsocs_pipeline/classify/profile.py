@@ -34,6 +34,11 @@ CLASSIFIED_FIELDS = (
 TEXT_SOURCES = ("su_profile", "camdram", "sport_club_page")
 #: Records that only name the organisation (registers), best first.
 NAME_SOURCES = ("su_directory", "proctors_register", "sport_az", "cucbc")
+#: Registers that list only the current year's groups, other than the SU
+#: directory (whose listing the notice closes): a listing on one outranks an
+#: SU "no longer active" notice. A group re-registered under a new SU id is an
+#: operator's merge decision.
+REGISTERS_OUTRANKING_SU_NOTICE = ("proctors", "sportsService", "cucbc")
 #: Text per record a model reads at most.
 TEXT_LIMIT = 1_500
 
@@ -66,7 +71,18 @@ class OrgProfile:
 
     @property
     def defunct(self) -> bool:
-        return True in self.all_values("defunct")
+        """Whether a source marks the organisation closed. An SU profile's "no
+        longer active" notice speaks for that SU listing only: it yields when
+        another register that lists only this year's groups still lists it
+        (CUCC, 29 Nov 2026: SU organisation 12533 closed, the club on the
+        Sports Service list). The webapp's `deriveOrgStatus` applies the same
+        rule to the stored status."""
+        marks = [record for record, obs in self.values.get("defunct", []) if obs.value is True]
+        if not marks:
+            return False
+        if any(record.source_type != "su_profile" for record in marks):
+            return True
+        return not any(self.registered(register) for register in REGISTERS_OUTRANKING_SU_NOTICE)
 
     def registered(self, register: str) -> bool:
         """``su``, ``proctors``, ``sportsService``, ``camdram``, ``cucbc``."""

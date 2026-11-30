@@ -363,17 +363,21 @@ export function rowScore(row: Pick<SocietyCoverageRow, "items">): {
   return { known, open, applicable, share: applicable ? known / applicable : 0 }
 }
 
-/** Listed societies: no counterparts. Hidden ones stay (the broker still
- * keeps them current). */
-export function listedRows<T extends Pick<SocietyCoverageRow, "isCounterpart">>(
+/** Listed societies: no counterparts, and none archived (closed: there is
+ * nothing left to find about them). Hidden ones stay (the broker still keeps
+ * them current). */
+export function listedRows<T extends Pick<SocietyCoverageRow, "isCounterpart" | "status">>(
   rows: readonly T[],
+  { archived = false }: { archived?: boolean } = {},
 ): T[] {
-  return rows.filter((row) => !row.isCounterpart)
+  return rows.filter((row) => !row.isCounterpart && (archived || row.status !== "archived"))
 }
 
 export type Census = {
   total: number
   hidden: number
+  /** Archived societies, left out of every count but this one. */
+  archived: number
   byLevel: Record<string, number>
   byStatus: Record<string, number>
   /** level → orgType → count. */
@@ -388,7 +392,14 @@ function bump(record: Record<string, number>, key: string): void {
 
 /** How many societies we list, by level, status and type. */
 export function census(rows: readonly SocietyCoverageRow[]): Census {
-  const out: Census = { total: 0, hidden: 0, byLevel: {}, byStatus: {}, byLevelType: {} }
+  const out: Census = {
+    total: 0,
+    hidden: 0,
+    archived: rows.filter((row) => !row.isCounterpart && row.status === "archived").length,
+    byLevel: {},
+    byStatus: {},
+    byLevelType: {},
+  }
   for (const row of listedRows(rows)) {
     out.total++
     if (row.hidden) out.hidden++
@@ -544,11 +555,13 @@ export const COVERAGE_SCOPE_LABELS: Record<CoverageScope, string> = {
 
 const MAIN_LEVELS = new Set(["university", "college"])
 
-/** Listed rows in a scope, optionally one college's. */
+/** Listed rows in a scope, optionally one college's; archived ones only on
+ * request (the worklist's "Include archived"). */
 export function rowsInScope<T extends SocietyCoverageRow>(
   rows: readonly T[],
   scope: CoverageScope,
   collegeKey?: string,
+  options: { archived?: boolean } = {},
 ): T[] {
   const inScope: Record<CoverageScope, (row: SocietyCoverageRow) => boolean> = {
     all: () => true,
@@ -558,7 +571,7 @@ export function rowsInScope<T extends SocietyCoverageRow>(
     other: (row) => row.level !== undefined && !MAIN_LEVELS.has(row.level),
     unclassified: (row) => row.level === undefined,
   }
-  return listedRows(rows).filter(
+  return listedRows(rows, options).filter(
     (row) => (!collegeKey || row.collegeKeys.includes(collegeKey)) && inScope[scope](row),
   )
 }

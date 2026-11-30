@@ -261,6 +261,15 @@ export function currentYearRegisters(
  * A registration without a `year` counts as current when the claim that
  * reported it was retrieved in the current academic year — the registers list
  * the current year's societies.
+ *
+ * An SU profile's "no longer active" notice (ENG-286) speaks for that SU
+ * listing only: a group's old SU profile closes while it stays on the
+ * Proctors' register or the Sports Service list (CUCC, 29 Nov 2026: SU
+ * organisation 12533 closed, the club on the sport list that morning). So a
+ * defunct mark from `su_profile` yields to a current-year registration with
+ * any other register (never to the SU directory, whose listing it closes). A
+ * mark set by hand always wins, and so does one whose winning claim comes
+ * from any other source.
  */
 export function deriveOrgStatus(
   org: {
@@ -272,16 +281,25 @@ export function deriveOrgStatus(
   now: number,
   profile: CampusProfile = deploymentProfile(),
 ): OrgStatus {
-  if (org.defunct === true) return "archived"
   const currentYear = academicYearOf(now)
-  const registeredNow = currentYearRegisters(profile).some((body) => {
+  const registeredNow = (body: RegistrationBody): boolean => {
     const registration = org.registrations?.[body]
     if (!registration?.registered) return false
     if (registration.year !== undefined) return registration.year === currentYear
     const seenAt = org.meta?.[`registrations.${body}`]?.retrievedAt
     return seenAt !== undefined && academicYearOf(seenAt) === currentYear
-  })
-  if (registeredNow) return "active"
+  }
+  const registers = currentYearRegisters(profile)
+  if (org.defunct === true) {
+    const mark = org.meta?.defunct
+    if (mark?.sourceType !== "su_profile" || mark.method === "manual") return "archived"
+    // Not the SU directory itself: the listing the notice closes is the SU's
+    // own, and a reading's timing cannot tell it from a new SU id's. A group
+    // that re-registered under a new id is an operator's merge decision.
+    const elsewhere = registers.some((body) => body !== "su" && registeredNow(body))
+    return elsewhere ? "active" : "archived"
+  }
+  if (registers.some(registeredNow)) return "active"
   if (org.lastActiveAt !== undefined) {
     return now - org.lastActiveAt <= ACTIVE_WINDOW_MS ? "active" : "dormant"
   }

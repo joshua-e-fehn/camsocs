@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from camsocs_pipeline.claims import stored_status
+from camsocs_pipeline.classify.profile import profiles_from
 from camsocs_pipeline.models.observation import Observation
 from camsocs_pipeline.staging.store import StagingStore, is_events_directory
 
@@ -80,6 +81,7 @@ class Coverage:
 
 def coverage(records: Iterable[object]) -> Coverage:
     """Coverage of the keyed organisation observations in `records`."""
+    records = list(records)
     values: dict[str, dict[str, list[Any]]] = defaultdict(lambda: defaultdict(list))
     statuses: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for record in records:
@@ -96,6 +98,8 @@ def coverage(records: Iterable[object]) -> Coverage:
                 continue
             values[org][obs.field].append(obs.value)
             statuses[org][obs.field].add(stored_status(obs))
+    # The classify stage's rule: an SU closed notice yields to another register.
+    closed = {key for key, profile in profiles_from(records).items() if profile.defunct}
     out = Coverage(organisations=len(values))
     with_value: dict[str, int] = defaultdict(int)
     found: dict[str, int] = defaultdict(int)
@@ -104,7 +108,7 @@ def coverage(records: Iterable[object]) -> Coverage:
         if True in fields.get("isCounterpart", []):
             out.counterparts += 1
             continue
-        if True in fields.get("defunct", []):
+        if org in closed:
             out.defunct += 1
             continue
         out.listed += 1

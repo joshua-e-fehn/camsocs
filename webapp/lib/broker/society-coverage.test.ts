@@ -247,8 +247,17 @@ describe("folds", () => {
   test("census leaves counterparts out", () => {
     const c = census(rows)
     expect(c.total).toBe(4)
+    expect(c.archived).toBe(0)
     expect(c.byLevel).toEqual({ university: 1, college: 2, unknown: 1 })
     expect(c.byLevelType.college).toEqual({ jcr: 1, college_boat_club: 1 })
+  })
+  test("archived societies are counted apart and scored nowhere", () => {
+    const closed = row({ key: "org-closed", status: "archived", items: { email: "unchecked" } })
+    const c = census([...rows, closed])
+    expect(c.total).toBe(4)
+    expect(c.archived).toBe(1)
+    expect(c.byStatus.archived).toBeUndefined()
+    expect(rowsInScope([...rows, closed], "all").map((r) => r.key)).not.toContain("org-closed")
   })
   test("college lines count shared clubs at both and keep empty colleges", () => {
     const lines = collegeLines(rows, [

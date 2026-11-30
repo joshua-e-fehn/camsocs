@@ -141,6 +141,23 @@ test("a confirmed absence counts as known; a searched item stays open", async ()
   expect(row?.textContent).toContain("50%")
 })
 
+test("archived societies are scored nowhere but come back with Include archived", async () => {
+  ROWS.push(
+    coverageRow({ key: "org-closed", slug: "closed", name: "Closed Society", status: "archived" }),
+  )
+  try {
+    const container = await mount()
+    expect(container.textContent).toContain("1 archived (closed) societies are left out")
+    expect(container.textContent).not.toContain("Closed Society")
+    const box = container.querySelector<HTMLButtonElement>("#coverage-archived")
+    if (!box) throw new Error("no archived checkbox")
+    await act(async () => box.click())
+    expect(container.textContent).toContain("Closed Society")
+  } finally {
+    ROWS.pop()
+  }
+})
+
 test("an open chip records an absence with its note", async () => {
   const container = await mount()
   await act(async () => buttonStarting(container, "Instagram · searched").click())
