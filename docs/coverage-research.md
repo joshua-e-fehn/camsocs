@@ -6,6 +6,16 @@ has no website, or whose listed site has moved; a listing the registers never cl
 society that has no Instagram at all. This is how the operator closes such gaps without giving
 up provenance.
 
+## Who the page counts
+
+The coverage page (`/dashboard/coverage`) counts listed societies (no counterparts) and leaves two kinds out of every count and score, reporting how many:
+
+- **archived** societies (closed: `defunct`, data-model §6);
+- **quiet Camdram-only groups** (`isQuietCamdramOnly` in `webapp/lib/broker/society-coverage.ts`): listed only on Camdram, on no current-year register, nothing within 180 days (`status` `unknown` or `dormant`). Camdram keeps every group that ever put on a show, and such a group has no page of its own to cite, so research cannot close its gaps (Joshua, 2026-11-30: 62 groups, 59 of them theatre companies). A show makes the group `active` and it counts again.
+
+The worklist's "Include archived and quiet Camdram groups" shows both again.
+An SU "no longer active" absence needs the profile (or its Linktree) to list at least one channel, none of them a website, plus a fresh search; a profile that lists no channels is no evidence.
+
 ## The rule: research the society's own website first
 
 One verified website closes many items at once. A website found by research is written as a

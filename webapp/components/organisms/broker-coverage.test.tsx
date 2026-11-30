@@ -32,6 +32,7 @@ function coverageRow(overrides: Partial<CoverageRow>): CoverageRow {
     status: "active",
     isCounterpart: false,
     hidden: false,
+    quietCamdramOnly: false,
     sporty: false,
     collegeLevel: false,
     items: items({ email: "confirmed", instagram: "searched", website: "confirmed" }),

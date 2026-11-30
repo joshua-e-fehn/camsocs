@@ -4,6 +4,7 @@ import {
   COVERAGE_ITEM_IDS,
   COVERAGE_STATES,
   coverageVerdicts,
+  isQuietCamdramOnly,
   itemLabel,
   type SearchedReason,
 } from "../../lib/broker/society-coverage"
@@ -59,6 +60,7 @@ export const societyCoverageRowValidator = v.object({
   status: literalUnion(ORG_STATUSES),
   isCounterpart: v.boolean(),
   hidden: v.boolean(),
+  quietCamdramOnly: v.boolean(),
   sporty: v.boolean(),
   collegeLevel: v.boolean(),
   items: v.record(v.string(), stateValidator),
@@ -160,6 +162,7 @@ export function coverageRow(
     status: org.status,
     isCounterpart: org.isCounterpart,
     hidden: org.hidden === true,
+    quietCamdramOnly: isQuietCamdramOnly(org),
     sporty: isSporty(context),
     collegeLevel: isCollegeLevel(context),
     items: verdicts.items as Record<string, (typeof COVERAGE_STATES)[number]>,
