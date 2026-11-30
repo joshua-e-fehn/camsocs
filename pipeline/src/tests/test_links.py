@@ -547,6 +547,9 @@ def test_a_google_sites_click_through_link_is_read_as_its_target() -> None:
         "https://www.google.com/url?q=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%3A%2F%2Fx.org"
     )
     assert absolute_url(nested) == nested
+    # A malformed target is no link and never raises (PR-Agent, #116).
+    broken = "https://www.google.com/url?q=https%3A%2F%2F%5B"
+    assert absolute_url(broken) == broken
 
 
 def test_a_stray_space_in_a_facebook_profile_id_keeps_the_id() -> None:

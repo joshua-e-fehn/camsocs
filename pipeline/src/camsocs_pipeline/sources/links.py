@@ -132,7 +132,10 @@ def _redirect_target(parts) -> str | None:
     target = values[0].strip() if values else ""
     if not re.match(r"^https?://", target, re.IGNORECASE):
         return None
-    host_of_target = (urlsplit(target).hostname or "").lower().removeprefix("www.")
+    try:
+        host_of_target = (urlsplit(target).hostname or "").lower().removeprefix("www.")
+    except ValueError:  # a malformed target ("https://[") is no link
+        return None
     if host_of_target in _REDIRECT_WRAPPERS:
         return None
     return target
