@@ -895,3 +895,61 @@ def test_a_page_read_again_retracts_what_it_no_longer_gives(tmp_path: Path) -> N
     store.write("society_website", "20261002T000000Z-bbbbbb", earlier[:1], part="classify")
     history = store.read_part_history("society_website", "enrich")
     assert [r.source_url for r in history] == [committee, staff]
+
+
+def test_a_body_on_a_college_sub_site_owns_posts_with_its_label() -> None:
+    from camsocs_pipeline.sources.links import classify_email
+    from camsocs_pipeline.sources.websites.enrich import _carries_mark, body_marks, sub_site_label
+
+    assert sub_site_label("gp.pem.cam.ac.uk") == "gp"
+    assert sub_site_label("www-mcr.sel.cam.ac.uk") == "mcr"
+    assert sub_site_label("www.jcr.corpus.cam.ac.uk") == "jcr"
+    # A college's or department's own site, and hosts off cam.ac.uk, have none.
+    assert sub_site_label("www.pem.cam.ac.uk") is None
+    assert sub_site_label("neuroscience.cam.ac.uk") is None
+    assert sub_site_label("gp.example.org") is None
+
+    parlour = Target(
+        key="org-quokka-graduate-parlour", name="Quokka College Graduate Parlour", org_type="mcr"
+    )
+    site = "gp.quokka.cam.ac.uk"
+    marks = body_marks(parlour)
+    # The parlour's president on the college's domain, by its sub-site's label.
+    assert _carries_mark("gp-pres@quokka.cam.ac.uk", marks, parlour, site)
+    # The college's officers on the same page, and another body's post, are not.
+    assert not _carries_mark("senior.tutor@quokka.cam.ac.uk", marks, parlour, site)
+    assert not _carries_mark("jp-pres@quokka.cam.ac.uk", marks, parlour, site)
+    # Off the college's domain the label proves nothing.
+    assert not _carries_mark("gp-pres@other.cam.ac.uk", marks, parlour, site)
+
+    # With the label among the body's words, "jp-pubs@" is a post, not a name.
+    jpc = Target(key="org-quokka-jpc", name="Quokka JPC", org_type="jcr")
+    assert classify_email("jp-pubs@quokka.cam.ac.uk", jpc.words).kind != "role"
+    assert classify_email("jp-pubs@quokka.cam.ac.uk", jpc.words | {"jp"}).kind == "role"
+
+
+def test_a_college_sub_site_yields_its_bodys_role_addresses(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        "<html><head><title>Quokka Graduate Parlour</title></head><body><main>"
+        "<h1>Quokka College Graduate Parlour</h1>"
+        "<p>The graduate community of Quokka College, Cambridge. "
+        "Write to the President at "
+        '<a href="mailto:gp-pres@quokka.cam.ac.uk">gp-pres@quokka.cam.ac.uk</a> '
+        'or the college office at <a href="mailto:senior.tutor@quokka.cam.ac.uk">'
+        "senior.tutor@quokka.cam.ac.uk</a>.</p></main></body></html>"
+    )
+    net.get("https://gp.quokka.cam.ac.uk/robots.txt").mock(return_value=html("", 404))
+    net.get("https://gp.quokka.cam.ac.uk/").mock(return_value=html(home))
+    target = Target(
+        key="org-quokka-graduate-parlour",
+        name="Quokka College Graduate Parlour",
+        org_type="mcr",
+        level="college",
+        website="https://gp.quokka.cam.ac.uk/",
+    )
+    result = Enricher(polite(tmp_path), None).enrich(target)
+    roles = by_field(result).get("roleEmails")
+    assert roles is not None
+    assert [r["email"] for r in roles.value] == ["gp-pres@quokka.cam.ac.uk"]
