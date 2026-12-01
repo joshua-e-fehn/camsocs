@@ -674,6 +674,10 @@ class Enricher:
         site_host = host_of(fetched[0].url)
         college_site = is_cam_main_site(fetched[0].url)
         marks = body_marks(target)
+        # On a body's sub-site of a college host (gp.pem.cam.ac.uk) the
+        # sub-site's label is the body's own mark: gp-pres@pem.cam.ac.uk.
+        label = sub_site_label(site_host)
+        own_words = target.words | {label} if label else target.words
         general: list[tuple[int, str, str]] = []
         roles_by_page: dict[str, list[dict[str, str]]] = defaultdict(list)
         seen_roles: set[tuple[str, str]] = set()
@@ -682,7 +686,7 @@ class Enricher:
             emails = list(item.page.main_emails if sub_page else item.page.emails)
             emails += [e for e in _structured_emails(item.page.structured) if e not in emails]
             for email in emails:
-                reading = classify_email(email, target.words, site_host=site_host)
+                reading = classify_email(email, own_words, site_host=site_host)
                 address = reading.address.lower()
                 if reading.kind == "role" and reading.role:
                     if marks and not _carries_mark(address, marks, target, site_host):
@@ -1039,7 +1043,27 @@ def _carries_mark(address: str, marks: frozenset[str], target: Target, site_host
     ):
         return True
     compact = re.sub(r"[^a-z0-9]", "", local.lower())
+    # The college's own domain, with the label of the body's sub-site as the
+    # post's prefix: gp-pres@pem.cam.ac.uk on gp.pem.cam.ac.uk.
+    label = sub_site_label(site_host)
+    if label and site.endswith("." + domain) and compact.startswith(label):
+        return True
     return any(mark in compact for mark in marks) or _named_for(address, target)
+
+
+def sub_site_label(site_host: str) -> str | None:
+    """The label of a body's sub-site on a college or department host
+    (``gp`` for ``gp.pem.cam.ac.uk``, ``mcr`` for ``www-mcr.sel.cam.ac.uk``),
+    or None on any other host. Two letters at least: a shorter label marks
+    nothing."""
+    host = site_host.lower().removeprefix("www.")
+    if not host.endswith(".cam.ac.uk"):
+        return None
+    labels = host.split(".")[:-3]
+    if len(labels) < 2:
+        return None
+    label = re.sub(r"[^a-z0-9]", "", labels[0].removeprefix("www-"))
+    return label if len(label) >= 2 else None
 
 
 def _named_for(address: str, target: Target) -> bool:
@@ -1195,5 +1219,6 @@ __all__ = [
     "host_group",
     "own_site",
     "restate_readings",
+    "sub_site_label",
     "targets_from",
 ]
