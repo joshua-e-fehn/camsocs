@@ -1,0 +1,388 @@
+{
+  "file": "pipeline/research/2026-12-01-emails-b10.json",
+  "websites": [
+    {
+      "orgKey": "org-ai-builder-club",
+      "url": "https://cambridge-ai-build-club.github.io/",
+      "why": "The stored website (CUABC-Web) shows a notice that the page has moved to this URL. The site's header and footer name the club. Quote: \"Cambridge AI Builder Club\". Checked on 2026-12-01 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambrain",
+      "url": "https://neuroscience.cam.ac.uk/early-career-researchers/cambrain/",
+      "why": "The society's own section on the Cambridge Neuroscience site, with Contact us and committee subpages. The current website field points to a generic joining page. Quote: \"CamBRAIN, the Cambridge Neuroscience Society\". Checked on 2026-12-01 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-business-school-club",
+      "url": "https://www.jbs.cam.ac.uk/recruiters-organisations/special-interest-groups-and-societies/cambridge-business-school-club-cbsc/",
+      "why": "The club's own page on the Cambridge Judge Business School (department) site; loads with 200, contact [address withheld], and it links no separate club website. Quote: \"Cambridge Business School Club (CBSC) ... Established and run by MBA and MFin students\". Checked on 2026-12-01 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-wolfson-college-students-association",
+      "url": "https://www.wolfson.cam.ac.uk/student-association-wcsa",
+      "why": "WCSA's own page on the Wolfson College site (wolfson.cam.ac.uk/wcsa/ redirects here); loads with 200 and gives committee contacts on the wolfson.cam.ac.uk domain. It links no separate WCSA website. Quote: \"The Wolfson College Students' Association (WCSA) represents and supports all postgraduate, undergraduate, and part-time students\". Checked on 2026-12-01 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-abba-support-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram; no email. Search found nothing for this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27810/"
+    },
+    {
+      "orgKey": "org-ai-research-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (cu_airs). Search found no address for this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26176/"
+    },
+    {
+      "orgKey": "org-ai-safety-hub-cambridge",
+      "item": "email",
+      "note": "Its own link page lists website, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). Neither caish.org's home page nor its about page shows an email. They offer a mailing-list sign-up and Luma events. Search showed only an organiser's personal address on LinkedIn, which is not a society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26911/"
+    },
+    {
+      "orgKey": "org-addenbrookes-intercollegiate-boat-club-aibc",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (addiesforblades). Search found no address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24937/"
+    },
+    {
+      "orgKey": "org-addenbrookes-students-sharks-mixed-netball-team",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (clinsoc_netball). Search found no address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24189/"
+    },
+    {
+      "orgKey": "org-animal-aspirations-cambridge",
+      "item": "email",
+      "note": "Its own link page lists website, instagram, facebook, twitter and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The website animalaspirations.com now shows only a 'Coming Soon' placeholder with no Cambridge mention, so it may no longer be the society's. Search found no address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/19219/"
+    },
+    {
+      "orgKey": "org-cambridge-university-architecture-society",
+      "item": "email",
+      "note": "Its own link page lists website, instagram, facebook and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The stored website architecturesociety.co.uk now looks like an unrelated spam site with no society content and should probably be marked dead. The Department of Architecture's ArcSoc page links to cambridgearcsoc.com, which now 301-redirects to a gambling domain (not followed). The department page shows only the department re",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/6271/"
+    },
+    {
+      "orgKey": "org-barbie-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only, with no email. The search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27470/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only. The search returned only Department of Pharmacology addresses, not the society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-asia-forum",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only. The search found no address; the Cambridge Central Asia Forum it turned up is a different body.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26949/"
+    },
+    {
+      "orgKey": "org-cambridge-queer-medics-and-vets",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only. The search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26189/"
+    },
+    {
+      "orgKey": "org-cambridge-rape-justice",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (camrapejustice); no email on page; search found no society address (only the unrelated Cambridge Rape Crisis Centre).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26131/"
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-global-affairs",
+      "item": "email",
+      "note": "Its own link page lists Instagram, LinkedIn and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram (cuglobalaffairs) under Contact Us and LinkedIn; no email. Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28037/"
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-women",
+      "item": "email",
+      "note": "Its own link page lists website, X, Instagram, mailing-list sign-up and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists website, Twitter/X, Instagram; website home and contact-us list X, Instagram and a mailing-list sign-up form (no contact form, no email). Search found no address.",
+      "evidenceUrl": "https://cusocietyofwomen.com/contact-us"
+    },
+    {
+      "orgKey": "org-cambridge-university-veterinary-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Facebook and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). WordPress site lists Instagram (cuvetsoc) and Facebook (cuvetsoc), no email or contact form. Search returned only department/Camvet addresses, not the society's.",
+      "evidenceUrl": "https://cambridgevetsoc.wordpress.com/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "email",
+      "note": "Its own link page lists Facebook and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook only; no email. Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-chess-club",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Linktree and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram and Linktree; Linktree (cucc1873) lists a dinner sign-up Google Form, sponsor/careers links and Instagram, no email. Search found no society address (Lichess/Chess.com team pages exist).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8011/"
+    },
+    {
+      "orgKey": "org-christian-medical-fellowship",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. The website field cmf.org.uk belongs to the national body. The search found only the national info@ address and no Cambridge branch address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24927/"
+    },
+    {
+      "orgKey": "org-class-act-society",
+      "item": "email",
+      "note": "Its own link page lists instagram, mailing list (jotform), linktree, whatsapp community, facebook group, facebook page and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). Neither the SU profile nor the Linktree shows any email. The search surfaced only a college Class Act officer address (Robinson), not the society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26086/"
+    },
+    {
+      "orgKey": "org-clinical-school-badminton-society",
+      "item": "email",
+      "note": "Its own link page lists facebook group, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook and Instagram and no email. The search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25021/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (camconlangsoc); search found no Cambridge society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-crochet-and-knitting-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (cucrochetsoc); search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26556/"
+    },
+    {
+      "orgKey": "org-cuban-salsa-society",
+      "item": "email",
+      "note": "Its own link page lists Facebook, Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook and Instagram only; search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22095/"
+    },
+    {
+      "orgKey": "org-cubing-club",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (cam_cuber); search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/19469/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "email",
+      "note": "Its own link page lists Twitter, Instagram, Discord and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Twitter, Instagram and a Discord invite; search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22652/"
+    },
+    {
+      "orgKey": "org-doctor-who-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Website and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram and the (dead) SRCF website; search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8291/"
+    },
+    {
+      "orgKey": "org-education-development-trust",
+      "item": "email",
+      "note": "Its own link page lists Facebook, Instagram, website (cnytrust.org, dead) and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook, Instagram and the dead website; no email. Search found only unrelated charities.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8051/"
+    },
+    {
+      "orgKey": "org-egyptian-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram under Contact Us.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26071/"
+    },
+    {
+      "orgKey": "org-emerging-and-experienced-academics-society",
+      "item": "email",
+      "note": "Its own link page lists WhatsApp, mailing-list sign-up (lists.cam.ac.uk soc-emergingacademics), Viva Engage and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile (as 'The Academics Society') lists WhatsApp group and a Sympa mailing-list subscribe link; no email address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25593/"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "email",
+      "note": "Its own link page lists Twitter/X, Instagram, website (cambridgefilsoc.wixsite.com) and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU-listed website cambridgefilsoc.wixsite.com returns 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25070/"
+    },
+    {
+      "orgKey": "org-flute-choir-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. A CMP listing says rehearsals at Lucy Cavendish (SU says Newnham).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8511/"
+    },
+    {
+      "orgKey": "org-foundation-scholars-progression-network-fy-soc",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found only University Foundation Year team addresses, not the society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23409/"
+    },
+    {
+      "orgKey": "org-freedom-from-torture",
+      "item": "email",
+      "note": "Its own link page lists facebook, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook + Instagram only; mentions a mailing list with no sign-up. Search found only national charity addresses.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/freedomfromtorture/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only. Search found only the national foundation's general enquiries address, not a Cambridge group address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-fruitful-work",
+      "item": "email",
+      "note": "Its own link page lists instagram, website and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram + website. fruitfulwork.org/cambridge shows no Cambridge email (only a national /contact-us link; page content truncated). Search found nothing.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/22901/"
+    },
+    {
+      "orgKey": "org-general-practice-society",
+      "item": "email",
+      "note": "Its own link page lists facebook, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook + Instagram only. Search found only the department's GP teaching address ([address withheld]), which is not the student society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24594/"
+    },
+    {
+      "orgKey": "org-infection-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (infection.soc). Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25869/"
+    },
+    {
+      "orgKey": "org-international-veterinary-students-association",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (cambivsa). Search found no IVSA Cambridge address; only the Vet department's general enquiries address, which is not the society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27398/"
+    },
+    {
+      "orgKey": "org-investment-and-mergers-and-acquisitions-society-cambridge",
+      "item": "email",
+      "note": "Its own link page lists website, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists website cimasoc.com (still does not resolve) and Instagram cima_soc. Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26512/"
+    },
+    {
+      "orgKey": "org-irish-dance-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (cu.irishdance). Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/20463/"
+    },
+    {
+      "orgKey": "org-lgbt-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram (Cambridgesoclgbt). Search found no society address; only the Get Real magazine's submissions address and SU LGBT+ Campaign pages, which are different bodies.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26212/"
+    },
+    {
+      "orgKey": "org-left-society",
+      "item": "email",
+      "note": "Its own link page lists instagram, website, google form (register interest) and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The SU profile lists Instagram camunileft and ucls.uk. ucls.uk lists Instagram and a Google Forms 'Register here' interest form but no email, and several of its pages are 404 'Under construction'. Search found no address.",
+      "evidenceUrl": "https://ucls.uk/"
+    },
+    {
+      "orgKey": "org-middle-eastern-north-african-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The SU profile lists only Instagram (cambridgemena). Search found only [address withheld], which belongs to the Cambridge Middle East and North Africa Forum, a separate organisation.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/mena/"
+    },
+    {
+      "orgKey": "org-pembroke-art-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The SU profile lists only Instagram (pemartsoc). Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27422/"
+    },
+    {
+      "orgKey": "org-radiology-society",
+      "item": "email",
+      "note": "Its own link page lists Facebook, Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The SU profile lists Facebook and Instagram only and no email. The search found only the Radiology Department's own address ([address withheld]), which is not the society's.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24574/"
+    },
+    {
+      "orgKey": "org-sign-language-society",
+      "item": "email",
+      "note": "Its own link page lists instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only and says to contact via Instagram message; search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9911/"
+    },
+    {
+      "orgKey": "org-society-for-history-cush",
+      "item": "email",
+      "note": "Its own link page lists facebook, instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook and Instagram, no email; search found nothing for the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23721/"
+    },
+    {
+      "orgKey": "org-sri-lanka-society",
+      "item": "email",
+      "note": "Its own link page lists facebook, instagram, website and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Facebook, Instagram and the (dead) SRCF website; no email. Search found only alumni groups.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10031/"
+    },
+    {
+      "orgKey": "org-student-christian-movement-cambridge",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found only the national SCM office address, not a Cambridge group address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/18941/"
+    },
+    {
+      "orgKey": "org-student-investment-fund-cambridge",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found only third-party data sites with guessed email-format templates, nothing on a society page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/21783/"
+    },
+    {
+      "orgKey": "org-surgical-innovation-society-cambridge",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found no address for this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26478/"
+    },
+    {
+      "orgKey": "org-telugu-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found only a gmail address of an unrelated Cambridge United Telugu Association charity.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26666/"
+    },
+    {
+      "orgKey": "org-the-clare-literary-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists only Instagram. Search found no mention of the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28092/"
+    },
+    {
+      "orgKey": "org-the-royale-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Discord and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram and Discord only; no email. Search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28253/"
+    },
+    {
+      "orgKey": "org-the-sedgwick-club",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Facebook, membership/mailing-list sign-up form and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). Home and committee.php pages publish no email; joining via Google Form adds you to mailing list. Search found only individual organisers' addresses in event listings (not society addresses).",
+      "evidenceUrl": "https://sedgwickclub.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-the-zine-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only. Search found an Outsavvy organiser page but no email.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26758/"
+    },
+    {
+      "orgKey": "org-venture-capital-and-private-equity-society",
+      "item": "email",
+      "note": "Its own link page lists website, Instagram, LinkedIn, contact form and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists website, Instagram, LinkedIn; website contact page has a contact form only, no email. Search found no society address.",
+      "evidenceUrl": "https://www.cuvcpe.com/contact"
+    },
+    {
+      "orgKey": "org-vietnamese-society-vietsoc",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram only; search found no society address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/26457/"
+    },
+    {
+      "orgKey": "org-vocaloid-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram, Discord and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). SU profile lists Instagram and Discord; search found no email.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27517/"
+    },
+    {
+      "orgKey": "org-william-harvey-theatrical-society",
+      "item": "email",
+      "note": "Its own link page lists Instagram and no email address; one search found no published society address (2026-12-01, research and an adversarial re-check). The SU profile lists only Instagram (addiescharitypanto) under Contact Us. The SU grant form and SU addresses are not the society's. Search found no address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25493/"
+    }
+  ]
+}
