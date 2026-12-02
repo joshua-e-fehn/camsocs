@@ -118,7 +118,7 @@ One row per group. This covers societies, clubs, JCRs/MCRs and boat clubs, and a
 | tags | string[] | Free-form, lower-kebab |
 | suCategory | string? | Raw SU category; mapped into `categories` |
 | department | string? | |
-| logo | `{ storageId?: Id<"_storage">, sourceUrl?: string, credit?: string }`? | Always stored as our own copy. Never hotlinked. |
+| logo | `{ storageId?: Id<"_storage">, sourceUrl?: string, credit?: string }`? | Always stored as our own copy. Never hotlinked. Sources: the SU directory, Camdram, and the society's own home page (`website.logo`: its JSON-LD organisation logo, else an image it marks as a logo in its header or content; a raster of at least 48 px; never on a sub-page, never a social, sponsor or builder mark, a college's or department's logo from its own cam.ac.uk host, or the University's crest — images that show it are listed in `NOT_OWN_LOGO_URLS`) |
 | shortDescription | string? | ≤ 200 characters. Public free text: names of private individuals are replaced by roles before it is claimed (D1, §3 `valueRaw`) |
 | description | string? | Long description in markdown (the subset `webapp/lib/rich-text.ts` reads: paragraphs, line breaks, headings, lists, bold, italic, http(s) and mailto links; never rendered as HTML). Redacted like `shortDescription` (D1) |
 | howToJoin | string? | Redacted (D1), as are `timeCommitment`, `accessibilityNote`, the labels and notes of `membership`, `trials.note`, a session's `note` and an event's `description` |

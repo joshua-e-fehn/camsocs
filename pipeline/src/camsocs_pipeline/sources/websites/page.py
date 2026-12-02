@@ -240,6 +240,16 @@ _NOT_OWN_LOGO = re.compile(
     r"\bcu[-_]?(logo|crest)|\bcam[-_]?(logo|crest)|\bucam\b|cambridge-shield",
     re.I,
 )
+#: Images sites mark as their logo that show the University's arms (or a badge
+#: built on them), found by looking at every logo the reader picked
+#: (2026-12-02). The University's crest is never shown (data-model `logo`).
+NOT_OWN_LOGO_URLS = frozenset(
+    {
+        "http://www.cucbc.org/sites/default/files/logo.png",
+        "https://www.cu-sparrows.net/wp-content/uploads/2013/06/logo_2.jpg",
+        "https://www.curtc.net/wp/wp-content/uploads/2016/02/cropped-curtc-logo-144x61.gif",
+    }
+)
 #: How far up from an image a wrapper's class or id may mark it a logo.
 _LOGO_WRAPPER_DEPTH = 3
 
@@ -317,7 +327,12 @@ def _logo_candidates(
             continue
         absolute = _wix_original(absolute)
         path = urlsplit(absolute).path.lower()
-        if absolute in seen or path.endswith((".svg", ".ico")) or _NOT_OWN_LOGO.search(absolute):
+        if (
+            absolute in seen
+            or absolute in NOT_OWN_LOGO_URLS
+            or path.endswith((".svg", ".ico"))
+            or _NOT_OWN_LOGO.search(absolute)
+        ):
             continue
         host = urlsplit(absolute).hostname or ""
         if host != site and is_cam_main_site(absolute):
