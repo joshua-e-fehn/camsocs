@@ -199,3 +199,137 @@ def test_google_sites_click_through_links_are_read_as_their_target() -> None:
     assert "https://www.facebook.com/CambridgeRomanianSociety/" in urls
     # A wrapper around something that is not a web link stays the wrapper.
     assert any(url.startswith("https://www.google.com/url?q=javascript") for url in urls)
+
+
+def test_chat_invites_are_told_from_other_chat_links() -> None:
+    from camsocs_pipeline.sources.websites.links import chat_invite
+
+    assert chat_invite("https://chat.whatsapp.com/AbCdEf123") == "whatsapp"
+    assert chat_invite("https://whatsapp.com/channel/0029VaX") == "whatsapp"
+    assert chat_invite("https://discord.gg/abc123") == "discord"
+    assert chat_invite("https://discord.com/invite/abc123") == "discord"
+    assert chat_invite("https://t.me/cuchess") == "telegram"
+    assert chat_invite("https://join.slack.com/t/cusoc/shared_invite/zt-1") == "slack"
+    assert chat_invite("https://groupme.com/join_group/123/abc") == "groupme"
+    # One person's phone, a server's channel page, a platform's home: no invite.
+    assert chat_invite("https://wa.me/447700900123") is None
+    assert chat_invite("https://discord.com/channels/123/456") is None
+    assert chat_invite("https://discord.com/") is None
+    assert chat_invite("https://t.me/share/url?url=x") is None
+
+
+def test_contact_form_links_must_say_contact() -> None:
+    from camsocs_pipeline.sources.websites.links import is_contact_form_link, is_form_service
+
+    form = "https://docs.google.com/forms/d/e/1FAIpQLSf/viewform"
+    assert is_form_service(form) and is_form_service("https://forms.gle/abc")
+    assert not is_form_service("https://docs.google.com/document/d/1/edit")
+    assert is_contact_form_link(form, "Contact us")
+    assert is_contact_form_link("https://forms.gle/abc", "Get in touch")
+    assert is_contact_form_link("https://tally.so/r/abc", "Enquiries")
+    # A membership or sign-up form is no contact form.
+    assert not is_contact_form_link(form, "Join the society")
+    assert not is_contact_form_link("https://www.cuchess.org/contact", "Contact us")
+
+
+def test_message_forms_are_told_from_comment_search_and_newsletter_forms() -> None:
+    def form(markup: str) -> bool:
+        return parse_page(
+            "https://soc.example/", f"<html><body>{markup}</body></html>"
+        ).message_form
+
+    assert form(
+        '<form class="wpcf7-form" action="/contact/"><input type="text" name="your-name">'
+        '<input type="email" name="your-email"><textarea name="your-message"></textarea></form>'
+    )
+    # WordPress comments, a newsletter box, a search box, a log-in form.
+    assert not form(
+        '<form id="commentform" action="/wp-comments-post.php"><input type="text" name="author">'
+        '<textarea id="comment"></textarea></form>'
+    )
+    assert not form('<form class="newsletter"><input type="email"><textarea></textarea></form>')
+    assert not form('<form role="search"><input type="text" name="s"></form>')
+    assert not form('<form><input type="text"><input type="password"><textarea></textarea></form>')
+    # A text area alone (no field to say who writes) is no message form.
+    assert not form("<form><textarea></textarea></form>")
+    page = parse_page(
+        "https://soc.example/contact",
+        '<html><body><iframe src="https://docs.google.com/forms/d/e/1/viewform?embedded=true">'
+        "</iframe></body></html>",
+    )
+    assert page.embedded_forms == ["https://docs.google.com/forms/d/e/1/viewform?embedded=true"]
+
+
+def test_logo_candidates_rank_json_ld_then_header_and_skip_others_marks() -> None:
+    html_text = (
+        '<html><head><script type="application/ld+json">'
+        '{"@context":"https://schema.org","@type":"SportsOrganization",'
+        '"logo":{"@type":"ImageObject","url":"https://club.example/ld-logo.png"}}'
+        "</script></head><body>"
+        '<header><div class="site-logo"><img src="/head.png"></div>'
+        '<img src="/svg-logo.svg" class="logo"><img src="data:image/png;base64,AA" class="logo">'
+        '<a href="https://instagram.com/x"><img src="/instagram-logo.png"></a></header>'
+        '<main><p>Hello</p><img src="/photo.jpg"><img src="/body-logo.png" alt="Club logo"></main>'
+        '<footer><img src="/foot-logo.png" class="logo"></footer></body></html>'
+    )
+    page = parse_page("https://club.example/", html_text)
+    assert page.logo_candidates == [
+        "https://club.example/ld-logo.png",
+        "https://club.example/head.png",
+        "https://club.example/body-logo.png",
+    ]
+
+
+def test_logo_candidates_unwrap_wix_sizes_and_skip_icons_and_college_logos() -> None:
+    html_text = (
+        '<html><body><header class="site-header">'
+        '<img src="https://www.sel.cam.ac.uk/files/logo4.png" class="logo">'
+        '<img src="/favicon.ico" class="logo">'
+        '<img class="logo" src="https://static.wixstatic.com/media/ab12~mv2.png/v1/fill/'
+        'w_50,h_59,al_c/club%20logo.png">'
+        "</header><main>Hi</main></body></html>"
+    )
+    page = parse_page("https://club.example/", html_text)
+    assert page.logo_candidates == [
+        "https://static.wixstatic.com/media/ab12~mv2.png",
+        "https://static.wixstatic.com/media/ab12~mv2.png/v1/fill/w_50,h_59,al_c/club%20logo.png",
+    ]
+
+
+def test_logo_candidates_keep_builder_cdn_logos_and_lazy_sources() -> None:
+    page = parse_page(
+        "https://club.example/",
+        "<html><body><header>"
+        '<img class="custom-logo" src="https://images.squarespace-cdn.com/content/v1/a/logo.png">'
+        '<img class="custom-logo" src="data:image/svg+xml,%3Csvg%3E" '
+        'data-lazy-src="/wp-content/uploads/club-logo.png">'
+        "</header><main>Hi</main></body></html>",
+    )
+    assert page.logo_candidates == [
+        "https://images.squarespace-cdn.com/content/v1/a/logo.png",
+        "https://club.example/wp-content/uploads/club-logo.png",
+    ]
+
+
+def test_logo_candidates_skip_sponsor_grids_crest_alts_and_bad_urls() -> None:
+    page = parse_page(
+        "https://club.example/",
+        "<html><body><main><h2>Our sponsors</h2>"
+        '<div class="logo-grid"><img src="/img/janestreet.png"></div>'
+        '<div class="sponsor-logos"><img src="/img/b.png" alt="Bank logo"></div>'
+        '<img class="logo" src="/img/shield.png" alt="University of Cambridge">'
+        '<img class="logo" src="http://[bad/x.png">'
+        '<img class="logo" src="/img/club.png"><img class="logo" src="/img/second.png">'
+        "</main></body></html>",
+    )
+    assert page.logo_candidates == ["https://club.example/img/club.png"]
+
+
+def test_an_embedded_newsletter_sign_up_is_no_message_form() -> None:
+    page = parse_page(
+        "https://club.example/contact",
+        '<html><body><main><iframe title="Newsletter signup form" '
+        'src="https://docs.google.com/forms/d/e/abc/viewform"></iframe>'
+        '<iframe title="Contact us" src="https://forms.gle/xyz"></iframe></main></body></html>',
+    )
+    assert page.embedded_forms == ["https://forms.gle/xyz"]

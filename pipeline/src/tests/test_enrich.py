@@ -953,3 +953,188 @@ def test_a_college_sub_site_yields_its_bodys_role_addresses(
     roles = by_field(result).get("roleEmails")
     assert roles is not None
     assert [r["email"] for r in roles.value] == ["gp-pres@quokka.cam.ac.uk"]
+
+
+def _quokka_site(net: respx.MockRouter, home: str, contact: str | None = None) -> None:
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    if contact is not None:
+        net.get("https://quokkasoc.example/contact").mock(return_value=html(contact))
+
+
+QUOKKA = Target(
+    key="org-quokka-society",
+    name="Quokka Society",
+    level="university",
+    org_type="society",
+    website="https://quokkasoc.example/",
+)
+QUOKKA_TEXT = (
+    "<h1>Cambridge University Quokka Society</h1><p>The Quokka Society brings together "
+    "students at the University of Cambridge who love quokkas. We meet weekly in term.</p>"
+)
+
+
+def test_a_sites_chat_invites_and_contact_page_form_are_read(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://discord.gg/quokka">Join our Discord</a>'
+        '<a href="https://chat.whatsapp.com/AbC123">WhatsApp group</a>'
+        '<a href="https://wa.me/447700900123">Message our president</a>'
+        '<a href="/contact">Contact</a></main></body></html>'
+    )
+    contact = (
+        "<html><head><title>Contact - Quokka Society</title></head><body><main>"
+        "<h1>Contact the Quokka Society</h1>"
+        '<form class="wpcf7-form"><input type="text" name="your-name">'
+        '<input type="email" name="your-email"><textarea name="msg"></textarea></form>'
+        "</main></body></html>"
+    )
+    _quokka_site(net, home, contact)
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    fields = by_field(result)
+    assert fields["chatChannels"].value == [{"platform": "discord"}, {"platform": "whatsapp"}]
+    assert fields["contactFormUrl"].value == "https://quokkasoc.example/contact"
+
+
+def test_a_comment_form_or_join_form_is_no_contact_form(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        "<p>Contact us with any questions.</p>"
+        '<a href="https://docs.google.com/forms/d/e/1/viewform">Join the society</a>'
+        '<form id="commentform"><input type="text" name="author"><textarea id="comment">'
+        "</textarea></form></main></body></html>"
+    )
+    _quokka_site(net, home)
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    fields = by_field(result)
+    assert "contactFormUrl" not in fields
+    assert "chatChannels" not in fields
+
+
+def test_a_one_page_sites_contact_form_and_a_contact_form_link(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<h2>Get in touch</h2><form><input type="text" name="name">'
+        '<input type="email" name="email"><textarea name="message"></textarea></form>'
+        "</main></body></html>"
+    )
+    _quokka_site(net, home)
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://quokkasoc.example/"
+
+
+def test_a_contact_form_link_is_read(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://forms.gle/quokkacontact">Contact us</a></main></body></html>'
+    )
+    _quokka_site(net, home)
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://forms.gle/quokkacontact"
+
+
+def test_on_a_college_page_only_the_societys_own_content_counts(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    page = (
+        "<html><head><title>Quokka College Chess Club</title></head><body>"
+        '<header><a href="https://discord.gg/collegewide">College Discord</a></header>'
+        "<main><h1>Quokka College Chess Club</h1><p>The chess club of Quokka College, "
+        "Cambridge, meets every Tuesday in term for casual and rated games.</p></main>"
+        '<footer><form><input type="text" name="n"><input type="email" name="e">'
+        "<textarea name=m></textarea></form><p>Contact the college</p></footer></body></html>"
+    )
+    net.get("https://www.quokka.cam.ac.uk/robots.txt").mock(return_value=html("", 404))
+    net.get("https://www.quokka.cam.ac.uk/societies/chess").mock(return_value=html(page))
+    target = Target(
+        key="org-quokka-chess",
+        name="Quokka College Chess Club",
+        level="college",
+        org_type="college_club",
+        website="https://www.quokka.cam.ac.uk/societies/chess",
+    )
+    fields = by_field(Enricher(polite(tmp_path), None).enrich(target))
+    assert "chatChannels" not in fields
+    assert "contactFormUrl" not in fields
+
+
+def png(size: int) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    out = BytesIO()
+    Image.new("RGB", (size, size), "teal").save(out, format="PNG")
+    return out.getvalue()
+
+
+PNG = png(64)
+
+
+def test_a_sites_header_logo_is_claimed_once_it_probes_as_an_image(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><a class="navbar-brand" href="/"><img src="/img/qs.png" alt="QS"></a>'
+        '<img src="https://cdn.example/cu-crest.png" class="logo"></header>'
+        f"<main>{QUOKKA_TEXT}</main>"
+        '<footer><img src="/img/sponsor-logo.png" class="logo"></footer></body></html>'
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/img/qs.png").mock(
+        return_value=httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
+    )
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    logo = by_field(result)["logo"]
+    assert logo.value == {"sourceUrl": "https://quokkasoc.example/img/qs.png"}
+    assert logo.extractor == "website.logo"
+
+
+def test_a_logo_that_is_not_an_image_is_not_claimed(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><img src="/logo.png"></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/logo.png").mock(return_value=html("<html>gone</html>"))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert "logo" not in by_field(result)
+
+
+def test_a_favicon_sized_logo_is_not_claimed(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><img src="/logo.png"></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/logo.png").mock(
+        return_value=httpx.Response(200, content=png(16), headers={"content-type": "image/png"})
+    )
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert "logo" not in by_field(result)
+
+
+def test_a_jcr_site_s_chat_invites_are_its_societies_not_its_own(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://chat.whatsapp.com/AbC123">Badminton Society WhatsApp</a>'
+        "</main></body></html>"
+    )
+    _quokka_site(net, home)
+    jcr = Target(
+        key="org-quokka-jcr", name="Quokka Society", org_type="jcr", website=QUOKKA.website
+    )
+    result = Enricher(polite(tmp_path), None).enrich(jcr)
+    assert "chatChannels" not in by_field(result)

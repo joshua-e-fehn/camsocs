@@ -25,7 +25,9 @@ website and/or a Linktree:
    and written addresses → role emails / the general email (never personal
    addresses, never decoded obfuscation); ICS / Google Calendar / Luma /
    talks.cam / ticketing links → ``orgInternal`` feeds; mailing-list
-   sign-up links; join and termcard links; the final URL → ``website``; HTTP
+   sign-up links; join and termcard links; chat invites → ``chatChannels``
+   (platform only, never the invite); a contact page's message form or a
+   "contact us" form link → ``contactFormUrl``; the final URL → ``website``; HTTP
    status and platform → ``orgInternal.websiteHealth``.
 4. **LLM** (bulk model, prompt ``org_v1``) over the cleaned text of those
    pages (≤ 12k characters) → `extract.org.OrgExtraction`. Every value's
@@ -70,8 +72,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
 from html import unescape as html_unescape
+from io import BytesIO
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
+
+from PIL import Image
 
 from camsocs_pipeline.claims import (
     missing_field,
@@ -83,6 +88,7 @@ from camsocs_pipeline.extract.org import (
     extract_org,
     render_prompt,
 )
+from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
     Observation,
 )
@@ -101,8 +107,12 @@ from camsocs_pipeline.sources.policy import (
 )
 from camsocs_pipeline.sources.websites.discover import choose_pages, in_scope
 from camsocs_pipeline.sources.websites.links import (
+    CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
+    chat_invite,
     feed_of,
+    is_contact_form_link,
+    is_form_service,
     is_join_link,
     is_termcard_link,
     mailing_list_of,
@@ -604,6 +614,24 @@ class Enricher:
         url = page.url.lower()
         return any(word in url for word in words if len(word) >= 3)
 
+    def _logo(self, candidates: list[str]) -> str | None:
+        """The first of `candidates` (best first, at most `MAX_LOGO_PROBES`)
+        that is a raster image the files route stores."""
+        for url in candidates[:MAX_LOGO_PROBES]:
+            if probe_image(self.client, url, SOCIETY) and self._big_enough(url):
+                return url
+        return None
+
+    def _big_enough(self, url: str) -> bool:
+        """At least `MIN_LOGO_PIXELS` on its shorter side: a favicon-sized
+        image is no logo to show. Read back from the cache `probe_image` filled."""
+        try:
+            result = self.client.fetch(url, fresh_for=IMAGE_CACHE_TTL, purpose=SOCIETY)
+            with Image.open(BytesIO(result.content or b"")) as image:
+                return min(image.size) >= MIN_LOGO_PIXELS
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return False
+
     # -- deterministic ------------------------------------------------------------------------
 
     def _deterministic(
@@ -615,7 +643,8 @@ class Enricher:
         *,
         unread: set[str] | frozenset[str] = frozenset(),
     ) -> set[str]:
-        """Socials, emails, feeds, mailing list, join / termcard links. Returns
+        """Socials, chat channels, contact form, logo, emails, feeds, mailing
+        list, join / termcard links. Returns
         the fields found. `unread`: kinds of page chosen but not fetched."""
         found: set[str] = set()
         pages = [f for f in fetched if f.page is not None]
@@ -669,6 +698,61 @@ class Enricher:
         instagram = next((s for s in chosen if s["platform"] == "instagram"), None)
         if instagram and not target.instagram:
             home_record.internal["instagram_handle"] = instagram["handle"].lower()
+
+        # Chat channels: invite links on the society's own pages. Only the
+        # platform is kept, never the invite (data-model `chatChannels`). On a
+        # host that is not named after the society an invite names nobody, so
+        # it could be the host's own. A college's student union lists its
+        # societies' and residents' chats, so none is read off its site.
+        if not foreign_host and target.org_type not in STUDENT_UNION_TYPES:
+            chats: dict[str, str] = {}
+            for item in pages:
+                assert item.page is not None
+                for link in item.page.links:
+                    if sub_page and link.region != "main":
+                        continue
+                    platform = chat_invite(link.url)
+                    if platform is not None:
+                        chats.setdefault(platform, item.url)
+            chat_pages: dict[str, list[dict[str, str]]] = defaultdict(list)
+            for platform in sorted(chats):
+                chat_pages[chats[platform]].append({"platform": platform})
+            for url, values in chat_pages.items():
+                buckets.add(
+                    url,
+                    parser_field(
+                        "chatChannels", values, extractor=f"{PARSER}.chat", evidence=EVIDENCE
+                    ),
+                )
+                found.add("chatChannels")
+
+        # A contact form: the contact page's message form or embedded form, a
+        # one-page site's form beside "contact", or a form link that says so.
+        # On a host not named after the society the form is the host's.
+        contact_form = None if foreign_host else _contact_form(pages, sub_page=sub_page)
+        if contact_form is not None:
+            value, at = contact_form
+            buckets.add(
+                at,
+                parser_field(
+                    "contactFormUrl", value, extractor=f"{PARSER}.contact_form", evidence=EVIDENCE
+                ),
+            )
+            found.add("contactFormUrl")
+
+        # The logo: an image the home page marks as its own, stored as our
+        # copy at load (`media`), so only one that probes as a raster image.
+        # A sub-page's header logo is its host's.
+        if not sub_page and pages and pages[0].page is not None:
+            logo = self._logo(pages[0].page.logo_candidates)
+            if logo is not None:
+                buckets.add(
+                    pages[0].url,
+                    parser_field(
+                        "logo", {"sourceUrl": logo}, extractor=f"{PARSER}.logo", evidence=EVIDENCE
+                    ),
+                )
+                found.add("logo")
 
         # Emails: role addresses per page, one general address per site.
         site_host = host_of(fetched[0].url)
@@ -817,6 +901,7 @@ class Enricher:
             pages=prompt_pages,
             links=[(link.text, link.url) for link in links],
             su_category=target.su_category,
+            sporty=is_sporty(target),
         )
         try:
             call = extract_org(self.llm, prompt, cache_dir=self.cache_dir)
@@ -845,7 +930,9 @@ class Enricher:
                 f"{target.key}: the LLM says {fetched[0].url} is not this organisation's site"
             )
             return
-        ExtractionMapper(target, pages, buckets, call, found, links, result).map(extraction)
+        ExtractionMapper(
+            target, pages, buckets, call, found, links, result, sporty=is_sporty(target)
+        ).map(extraction)
 
     # -- Linktree ------------------------------------------------------------------------------
 
@@ -877,6 +964,25 @@ class Enricher:
                 fetched.url,
                 parser_field(
                     "socials", list(socials.values()), extractor="linktree.links", evidence=EVIDENCE
+                ),
+            )
+        chats = sorted({p for p in (chat_invite(link.url) for link in links) if p is not None})
+        if chats:
+            buckets.add(
+                fetched.url,
+                parser_field(
+                    "chatChannels",
+                    [{"platform": p} for p in chats],
+                    extractor="linktree.chat",
+                    evidence=EVIDENCE,
+                ),
+            )
+        form = next((link.url for link in links if is_contact_form_link(link.url, link.text)), None)
+        if form is not None:
+            buckets.add(
+                fetched.url,
+                parser_field(
+                    "contactFormUrl", form, extractor="linktree.contact_form", evidence=EVIDENCE
                 ),
             )
         feeds: dict[str, list[str]] = defaultdict(list)
@@ -979,6 +1085,47 @@ def _same_as(structured: dict[str, list[dict[str, Any]]]) -> list[str]:
             if isinstance(value, str) and value.startswith(("http://", "https://")):
                 urls.append(value)
     return urls
+
+
+def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | None:
+    """``(contactFormUrl, page it was read on)``, or None.
+
+    In order: the contact page holding a message form or an embedded hosted
+    form (its own URL); the home page holding a message form where it speaks
+    of contacting (a one-page site); a hosted form linked as "contact us" from
+    the home or contact page. On a site that is a sub-page of somebody else's
+    (a college's page for its society) the page's forms may be the host's, so
+    only a form link in the page's own content counts there."""
+    by_kind = {item.kind: item for item in pages if item.page is not None}
+    if not sub_page:
+        contact = by_kind.get("contact")
+        if (
+            contact is not None
+            and contact.page is not None
+            and (
+                contact.page.message_form
+                or any(is_form_service(f) for f in contact.page.embedded_forms)
+            )
+        ):
+            return contact.url, contact.url
+        home = by_kind.get("home")
+        if (
+            home is not None
+            and home.page is not None
+            and home.page.message_form
+            and CONTACT_TEXT.search(home.page.text)
+        ):
+            return home.url, home.url
+    for kind in ("home", "contact"):
+        item = by_kind.get(kind)
+        if item is None or item.page is None:
+            continue
+        for link in item.page.links:
+            if sub_page and link.region != "main":
+                continue
+            if is_contact_form_link(link.url, link.text):
+                return link.url, item.url
+    return None
 
 
 def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]:
@@ -1100,6 +1247,27 @@ def _prompt_links(pages: list[Fetched]) -> list[Link]:
     return out[:40]
 
 
+#: College student unions (JCRs, MCRs): their sites link the chats of the
+#: college's societies, staircases and halls, not chats of their own.
+STUDENT_UNION_TYPES = frozenset({"jcr", "mcr"})
+
+#: Logo candidates fetched per site before giving up.
+MAX_LOGO_PROBES = 3
+#: Shortest side, in pixels, of a logo worth storing.
+MIN_LOGO_PIXELS = 48
+
+#: Organisation types the sport fields apply to (webapp `isSporty`).
+SPORT_ORG_TYPES = frozenset({"sports_club", "college_boat_club"})
+
+
+def is_sporty(target: Target) -> bool:
+    """Whether the sport fields apply, as the webapp decides it (`isSporty`,
+    convex/lib/fields.ts) from what the target knows: a sports-club type. A
+    group with the category sport but another type is not asked, so no
+    ``not_found`` is restated for a field the site does not show."""
+    return target.org_type in SPORT_ORG_TYPES
+
+
 def _context(target: Target) -> list[str]:
     lines: list[str] = []
     if target.aliases:
@@ -1156,7 +1324,9 @@ def enrich_all(
 #: Fields a page's reading never restates: the stated website's health is
 #: the health check's (a ``missing`` reading from the URL itself marks the
 #: site dead).
-_NOT_RESTATED = frozenset({"website"})
+#: A logo is not taken back because this run could not fetch or size the image
+#: (a slow CDN): the stored copy stays until another source replaces it.
+_NOT_RESTATED = frozenset({"website", "logo"})
 
 
 def _read_again(record: Observation) -> bool:
@@ -1217,6 +1387,7 @@ __all__ = [
     "TargetResult",
     "enrich_all",
     "host_group",
+    "is_sporty",
     "own_site",
     "restate_readings",
     "sub_site_label",

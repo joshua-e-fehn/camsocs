@@ -33,10 +33,12 @@ def page(kind: str, url: str, text: str) -> Fetched:
     return Fetched(kind, result, parse_page(url, result.text))
 
 
-def run(reply: dict[str, Any], pages: list[Fetched] | None = None) -> dict[str, dict[str, Any]]:
+def run(
+    reply: dict[str, Any], pages: list[Fetched] | None = None, *, sporty: bool = False
+) -> dict[str, dict[str, Any]]:
     """field → {url: obs} for every claim the mapper made."""
     out: dict[str, dict[str, Any]] = {}
-    for record in run_records(reply, pages):
+    for record in run_records(reply, pages, sporty=sporty):
         for obs in record.fields:
             out.setdefault(obs.field, {})[record.source_url] = obs
     return out
@@ -50,7 +52,9 @@ def posted_values(records: list[Observation]) -> dict[str, ClaimInput]:
     return {claim.field: claim for claim in posted if claim.value is not None}
 
 
-def run_records(reply: dict[str, Any], pages: list[Fetched] | None = None) -> list[Observation]:
+def run_records(
+    reply: dict[str, Any], pages: list[Fetched] | None = None, *, sporty: bool = False
+) -> list[Observation]:
     """The observations the mapper made, one per page read."""
     pages = pages or [
         page(
@@ -77,7 +81,9 @@ def run_records(reply: dict[str, Any], pages: list[Fetched] | None = None) -> li
         seconds=0.0,
     )
     result = TargetResult(target)
-    ExtractionMapper(target, pages, buckets, call, set(), [], result).map(call.extraction)
+    ExtractionMapper(target, pages, buckets, call, set(), [], result, sporty=sporty).map(
+        call.extraction
+    )
     return buckets.records
 
 
@@ -216,3 +222,88 @@ def test_trial_dates_are_kept_as_written_never_cut() -> None:
         }
     )
     assert claims["trials"][ABOUT].value["dates"] == [written]
+
+
+SPORT_PAGES = [
+    page(
+        "home",
+        HOME,
+        "Men's and women's squads train at Fenner's on Wednesdays. "
+        "Kit is provided for your first term; after that a club shirt costs £25.",
+    )
+]
+SPORT_REPLY = {
+    "sport": {
+        "gender_categories": [
+            {"value": "men", "evidence_quote": "Men's and women's squads"},
+            {"value": "women", "evidence_quote": "Men's and women's squads"},
+            {"value": "nonbinary", "evidence_quote": "Men's and women's squads"},
+        ],
+        "venues": [
+            {"value": "Fenner's", "evidence_quote": "train at Fenner's on Wednesdays"},
+            {"value": "The Pavilion", "evidence_quote": "train at Fenner's on Wednesdays"},
+        ],
+        "kit_cost_note": {
+            "value": "Kit is provided for your first term; after that a club shirt costs £25.",
+            "evidence_quote": "Kit is provided for your first term",
+        },
+    }
+}
+
+
+def test_a_sports_club_reading_claims_genders_venues_on_the_page_and_kit() -> None:
+    claims = run(SPORT_REPLY, SPORT_PAGES, sporty=True)
+    genders = claims["sport.genderCategories"][HOME]
+    assert genders.value == ["men", "women"] and genders.status != "inferred"
+    # A venue the pages never name is the model's, so it is dropped.
+    assert claims["sport.venues"][HOME].value == ["Fenner's"]
+    kit = claims["sport.kitCostNote"][HOME]
+    assert kit.value.startswith("Kit is provided") and kit.status != "inferred"
+
+
+def test_sport_fields_are_neither_claimed_nor_restated_for_other_groups() -> None:
+    claims = run(SPORT_REPLY, SPORT_PAGES)
+    assert not any(name.startswith("sport.") for name in claims)
+
+
+def test_a_sports_club_reading_without_sport_facts_restates_them_absent() -> None:
+    claims = run({}, SPORT_PAGES, sporty=True)
+    for name in ("sport.genderCategories", "sport.venues", "sport.kitCostNote"):
+        assert claims[name][HOME].value is None
+        assert claims[name][HOME].missing_reason == "not_found"
+
+
+def test_the_sport_fields_are_added_to_a_sports_clubs_prompt_only() -> None:
+    from camsocs_pipeline.extract.org import SPORT_FIELDS, PromptPage, render_prompt
+
+    pages = [PromptPage("home", HOME, "We play hockey.")]
+    plain = render_prompt(name="Hockey Club", context=[], pages=pages, links=[])
+    sport = render_prompt(name="Hockey Club", context=[], pages=pages, links=[], sporty=True)
+    assert "$sport_fields" not in plain and "gender_categories" not in plain
+    assert sport == plain.replace(
+        "not the University itself.", "not the University itself." + SPORT_FIELDS, 1
+    )
+
+
+def test_a_chat_invite_is_never_a_join_link() -> None:
+    from camsocs_pipeline.sources.websites.page import Link
+
+    target = Target(key="org-chess", name="Chess Club", website=HOME)
+    pages = [page("home", HOME, "Join our WhatsApp group to play.")]
+    buckets = SiteRecords(target, "society_website")
+    for fetched in pages:
+        buckets.page(fetched)
+    reply = {"join_url": {"value": "https://chat.whatsapp.com/AbC", "evidence_quote": "Join"}}
+    call = OrgCall(
+        extraction=OrgExtraction.model_validate({"is_about_organisation": True, **reply}),
+        model="bulk-model-1",
+        prompt_version="org_v1",
+        cached=False,
+        seconds=0.0,
+    )
+    links = [Link("https://chat.whatsapp.com/AbC", "Join our WhatsApp", "main")]
+    ExtractionMapper(target, pages, buckets, call, set(), links, TargetResult(target)).map(
+        call.extraction
+    )
+    join = [o for r in buckets.records for o in r.fields if o.field == "joinUrl"]
+    assert all(o.value is None for o in join)

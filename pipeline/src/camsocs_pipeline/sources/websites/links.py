@@ -9,6 +9,11 @@ rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
 - **Mailing lists** (`mailing_list_of`): Sympa (``lists.cam.ac.uk``), Mailchimp,
   Google Groups sign-up pages.
 - **Join and termcard links** by what the anchor says.
+- **Chat channels** (`chat_invite`): invite links only (WhatsApp group or
+  channel, Discord invite, Telegram, Slack, GroupMe). Only the platform is
+  kept (data-model `chatChannels`); a ``wa.me/<number>`` is a person's phone.
+- **Contact forms** (`is_contact_form_link`): a form service link whose anchor
+  says contact / get in touch / message / enquiries.
 - `NOT_SOCIETY_HANDLES`: accounts a society site links that are not the
   society's (the University, the SU, the site builder).
 """
@@ -152,6 +157,13 @@ _JOIN_TEXT = re.compile(
     re.I,
 )
 _FORM_HOSTS = ("docs.google.com", "forms.gle", "forms.office.com", "jotform.com", "typeform.com")
+#: Form services a contact link may lead to (`_FORM_HOSTS` and a few more).
+_CONTACT_FORM_HOSTS = (*_FORM_HOSTS, "tally.so")
+CONTACT_TEXT = re.compile(
+    r"\b(contact( us| form| the (committee|society|club))?|get in touch|send (us )?a message|"
+    r"message us|enquir(y|ies)|inquir(y|ies))\b",
+    re.I,
+)
 
 
 def is_join_link(url: str, text: str) -> bool:
@@ -166,15 +178,60 @@ def is_join_link(url: str, text: str) -> bool:
     return host == "cambridgesu.co.uk" and ("/shop/" in path or "join" in path)
 
 
+def is_form_service(url: str) -> bool:
+    """A link to a hosted form (Google Forms, Microsoft Forms, Jotform, …)."""
+    host = _host(url)
+    path = urlsplit(url).path.lower()
+    if not any(host == h or host.endswith("." + h) for h in _CONTACT_FORM_HOSTS):
+        return False
+    if host == "docs.google.com":
+        return path.startswith("/forms/")
+    return len(path.strip("/")) > 0
+
+
+def is_contact_form_link(url: str, text: str) -> bool:
+    """A hosted form whose anchor says it is for contacting the society."""
+    return is_form_service(url) and bool(CONTACT_TEXT.search(text))
+
+
+def chat_invite(url: str) -> str | None:
+    """The chat platform an *invite* link joins (``whatsapp``, ``discord``,
+    ``telegram``, ``slack``, ``groupme``), or None. A server's channel page
+    (``discord.com/channels/…``), a platform's home page and a ``wa.me``
+    phone link (one person's number) are no invite."""
+    host = _host(url)
+    path = urlsplit(url).path
+    parts = [part for part in path.split("/") if part]
+    if host == "chat.whatsapp.com" and parts:
+        return "whatsapp"
+    if host == "whatsapp.com" and len(parts) >= 2 and parts[0] == "channel":
+        return "whatsapp"
+    if host == "discord.gg" and parts:
+        return "discord"
+    if host in ("discord.com", "discordapp.com") and len(parts) >= 2 and parts[0] == "invite":
+        return "discord"
+    if host in ("t.me", "telegram.me") and parts and parts[0] not in ("share", "iv"):
+        return "telegram"
+    if host == "join.slack.com" and parts:
+        return "slack"
+    if host == "groupme.com" and parts and parts[0] == "join_group":
+        return "groupme"
+    return None
+
+
 def is_termcard_link(url: str, text: str) -> bool:
     return bool(re.search(r"term ?card", f"{text} {url}", re.I))
 
 
 __all__ = [
+    "CONTACT_TEXT",
     "NOT_SOCIETY_HANDLES",
     "TICKETING_HOSTS",
     "Feed",
+    "chat_invite",
     "feed_of",
+    "is_contact_form_link",
+    "is_form_service",
     "is_join_link",
     "is_termcard_link",
     "mailing_list_of",

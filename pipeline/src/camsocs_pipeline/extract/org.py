@@ -36,6 +36,7 @@ from camsocs_pipeline.models.vocab import (
     ACTIVITY_TYPES,
     AUDIENCES,
     CATEGORIES,
+    GENDER_CATEGORIES,
     MEMBERSHIP_PERIODS,
     NEED_OFFER_ITEMS,
     TERM_SCOPES,
@@ -137,6 +138,31 @@ class Audience(_Model):
     evidence_quote: str = ""
 
 
+class Gender(_Model):
+    value: Literal[GENDER_CATEGORIES]
+    evidence_quote: str = ""
+
+
+class SportFacts(_Model):
+    """Asked of sports clubs only (`render_prompt(sporty=True)`)."""
+
+    gender_categories: list[Gender] = Field(default_factory=list)
+    venues: list[QuotedText] = Field(default_factory=list)
+    kit_cost_note: QuotedText | None = None
+
+    @field_validator("gender_categories", mode="before")
+    @classmethod
+    def _genders(cls, value: Any) -> Any:
+        return _in_vocab(value, GENDER_CATEGORIES)
+
+    @field_validator("venues", mode="before")
+    @classmethod
+    def _venues(cls, value: Any) -> Any:
+        if not isinstance(value, list):
+            return []
+        return [v for v in value if isinstance(v, dict) and isinstance(v.get("value"), str)][:6]
+
+
 class Language(_Model):
     value: str = Field(description="ISO 639-1 code, e.g. de")
     evidence_quote: str = ""
@@ -217,6 +243,8 @@ class OrgExtraction(_Model):
     offers: list[NeedOffer] = Field(default_factory=list)
     committee: list[Person] = Field(default_factory=list)
     sponsors_partners: list[Partner] = Field(default_factory=list)
+    #: Only in the sports-club prompt; None in every other reading.
+    sport: SportFacts | None = None
 
     @field_validator("activity_types", mode="before")
     @classmethod
@@ -304,7 +332,11 @@ def render_prompt(
     pages: list[PromptPage],
     links: list[tuple[str, str]],
     su_category: str | None = None,
+    sporty: bool = False,
 ) -> str:
+    """The prompt for one organisation. ``sporty`` adds the sports-club
+    fields (`SPORT_FIELDS`); without it the text is exactly what it was
+    before they existed, so readings of other groups stay cached."""
     template = Template(PROMPT_PATH.read_text(encoding="utf-8"))
     hint = ""
     if su_category:
@@ -320,9 +352,17 @@ def render_prompt(
         name=name,
         context="\n".join(context) or "(nothing else is known)",
         category_hint=hint,
+        sport_fields=SPORT_FIELDS if sporty else "",
         pages="\n\n".join(blocks),
         links="\n".join(link_lines) or "(none)",
     )
+
+
+#: Appended to the field list for a sports club (prompts/org_v1_sport.md). It
+#: starts with a newline so the line it follows is unchanged when left out.
+SPORT_FIELDS = (
+    "\n" + (PROMPT_PATH.parent / f"{PROMPT_VERSION}_sport.md").read_text(encoding="utf-8").rstrip()
+)
 
 
 # --- the call ---------------------------------------------------------------------------
@@ -368,11 +408,13 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
 __all__ = [
     "DAYS",
     "PROMPT_VERSION",
+    "SPORT_FIELDS",
     "SU_CATEGORY_HINTS",
     "TEXT_BUDGET",
     "OrgCall",
     "OrgExtraction",
     "PromptPage",
+    "SportFacts",
     "budget_pages",
     "extract_org",
     "render_prompt",

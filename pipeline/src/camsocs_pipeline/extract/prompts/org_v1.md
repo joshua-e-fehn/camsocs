@@ -34,7 +34,7 @@ $context
 - needs: what the group says it is looking for, from the allowed values. A sponsors or sponsorship page, or "we are looking for sponsors", gives sponsorship; "looking for speakers" gives speakers; recruiting volunteers gives volunteers.
 - offers: what the group offers partners and other organisations, from the allowed values. A "work with us" or "partners" page offering joint events gives co_hosting; offering companies access to members for recruitment gives careers_access; a room for hire gives venue.
 - committee: named committee members only as listed on a committee, team, about or contact page, each with the role as written. Not alumni, guest speakers, patrons, senior members, authors or photographers.
-- sponsors_partners: organisations the pages name as the group's sponsors or partners (relation "sponsor" or "partner"), each with the kind of organisation it is. Not the website builder, not the University itself.
+- sponsors_partners: organisations the pages name as the group's sponsors or partners (relation "sponsor" or "partner"), each with the kind of organisation it is. Not the website builder, not the University itself.$sport_fields
 
 # Pages
 
