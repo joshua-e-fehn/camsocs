@@ -1,0 +1,4 @@
+- sport: for this sports club only.
+  - gender_categories: from men, women, open, mixed: the teams or categories the pages name ("men's and women's squads" gives men and women; "mixed doubles" or "mixed team" gives mixed; "open to all genders" gives open).
+  - venues: where the club trains or plays, as written (a ground, pool, hall or river reach), at most six; not a pub, a social venue or a one-off match away.
+  - kit_cost_note: what the pages say kit or equipment costs, or that it is provided or can be borrowed, in one short sentence with any prices as written.

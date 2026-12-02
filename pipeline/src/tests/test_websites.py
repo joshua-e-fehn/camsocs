@@ -199,3 +199,62 @@ def test_google_sites_click_through_links_are_read_as_their_target() -> None:
     assert "https://www.facebook.com/CambridgeRomanianSociety/" in urls
     # A wrapper around something that is not a web link stays the wrapper.
     assert any(url.startswith("https://www.google.com/url?q=javascript") for url in urls)
+
+
+def test_chat_invites_are_told_from_other_chat_links() -> None:
+    from camsocs_pipeline.sources.websites.links import chat_invite
+
+    assert chat_invite("https://chat.whatsapp.com/AbCdEf123") == "whatsapp"
+    assert chat_invite("https://whatsapp.com/channel/0029VaX") == "whatsapp"
+    assert chat_invite("https://discord.gg/abc123") == "discord"
+    assert chat_invite("https://discord.com/invite/abc123") == "discord"
+    assert chat_invite("https://t.me/cuchess") == "telegram"
+    assert chat_invite("https://join.slack.com/t/cusoc/shared_invite/zt-1") == "slack"
+    assert chat_invite("https://groupme.com/join_group/123/abc") == "groupme"
+    # One person's phone, a server's channel page, a platform's home: no invite.
+    assert chat_invite("https://wa.me/447700900123") is None
+    assert chat_invite("https://discord.com/channels/123/456") is None
+    assert chat_invite("https://discord.com/") is None
+    assert chat_invite("https://t.me/share/url?url=x") is None
+
+
+def test_contact_form_links_must_say_contact() -> None:
+    from camsocs_pipeline.sources.websites.links import is_contact_form_link, is_form_service
+
+    form = "https://docs.google.com/forms/d/e/1FAIpQLSf/viewform"
+    assert is_form_service(form) and is_form_service("https://forms.gle/abc")
+    assert not is_form_service("https://docs.google.com/document/d/1/edit")
+    assert is_contact_form_link(form, "Contact us")
+    assert is_contact_form_link("https://forms.gle/abc", "Get in touch")
+    assert is_contact_form_link("https://tally.so/r/abc", "Enquiries")
+    # A membership or sign-up form is no contact form.
+    assert not is_contact_form_link(form, "Join the society")
+    assert not is_contact_form_link("https://www.cuchess.org/contact", "Contact us")
+
+
+def test_message_forms_are_told_from_comment_search_and_newsletter_forms() -> None:
+    def form(markup: str) -> bool:
+        return parse_page(
+            "https://soc.example/", f"<html><body>{markup}</body></html>"
+        ).message_form
+
+    assert form(
+        '<form class="wpcf7-form" action="/contact/"><input type="text" name="your-name">'
+        '<input type="email" name="your-email"><textarea name="your-message"></textarea></form>'
+    )
+    # WordPress comments, a newsletter box, a search box, a log-in form.
+    assert not form(
+        '<form id="commentform" action="/wp-comments-post.php"><input type="text" name="author">'
+        '<textarea id="comment"></textarea></form>'
+    )
+    assert not form('<form class="newsletter"><input type="email"><textarea></textarea></form>')
+    assert not form('<form role="search"><input type="text" name="s"></form>')
+    assert not form('<form><input type="text"><input type="password"><textarea></textarea></form>')
+    # A text area alone (no field to say who writes) is no message form.
+    assert not form("<form><textarea></textarea></form>")
+    page = parse_page(
+        "https://soc.example/contact",
+        '<html><body><iframe src="https://docs.google.com/forms/d/e/1/viewform?embedded=true">'
+        "</iframe></body></html>",
+    )
+    assert page.embedded_forms == ["https://docs.google.com/forms/d/e/1/viewform?embedded=true"]

@@ -69,10 +69,20 @@ LLM_FIELDS = (
     "tags",
 )
 
+#: Fields only the sports-club reading claims (and restates).
+SPORT_FIELDS = ("sport.genderCategories", "sport.venues", "sport.kitCostNote")
+
 #: Text the model may compose rather than copy: `found` only when the value
 #: itself is on the page, else `inferred` (module docstring).
 FREE_TEXT_FIELDS = frozenset(
-    {"shortDescription", "description", "howToJoin", "timeCommitment", "accessibilityNote"}
+    {
+        "shortDescription",
+        "description",
+        "howToJoin",
+        "timeCommitment",
+        "accessibilityNote",
+        "sport.kitCostNote",
+    }
 )
 
 #: Longest trial date kept, as written; a longer entry is dropped, never cut.
@@ -120,6 +130,8 @@ class ExtractionMapper:
         found: set[str],
         links: list[Link],
         result: TargetResult,
+        *,
+        sporty: bool = False,
     ) -> None:
         self.target = target
         self.pages = pages
@@ -128,6 +140,8 @@ class ExtractionMapper:
         self.found = found
         self.links = links
         self.result = result
+        #: The prompt asked for the sport fields (`enrich.is_sporty`).
+        self.sporty = sporty
         self.home = pages[0].url
         self.texts = {page.url: page.page.text if page.page else "" for page in pages}
         self.kinds = {page.url: page.kind for page in pages}
@@ -298,13 +312,35 @@ class ExtractionMapper:
         self.sessions(x)
         self.needs_offers(x)
         self.partners(x)
+        self.sport(x)
         self.restate()
+
+    def sport(self, x: OrgExtraction) -> None:
+        """The sports-club fields, read only when they were asked for."""
+        if not self.sporty or x.sport is None:
+            return
+        facts = x.sport
+        self.put_items(
+            "sport.genderCategories",
+            [(g.value, g.evidence_quote) for g in facts.gender_categories],
+        )
+        venues: list[tuple[Any, str]] = []
+        for venue in facts.venues:
+            value = self.public_text(venue.value, 200)
+            # A venue is copied, never composed: it must be on a page read.
+            if value and not value.endswith("…") and self.on_some_page(value):
+                venues.append((value, venue.evidence_quote))
+        self.put_items("sport.venues", venues)
+        self.put_text("sport.kitCostNote", facts.kit_cost_note, 500)
+
+    def on_some_page(self, value: str) -> bool:
+        return any(_on_page(value, text) for text in self.texts.values())
 
     def restate(self) -> None:
         """Every LLM field on every page read: the value it gave, else a
         negative claim — `not_published` where a value was withheld, else
         `not_found` — so this reading replaces each page's previous one."""
-        for name in LLM_FIELDS:
+        for name in LLM_FIELDS + (SPORT_FIELDS if self.sporty else ()):
             if name in self.deterministic:
                 continue
             for url in self.texts:

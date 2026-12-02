@@ -80,6 +80,11 @@ class Page:
     structured: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     #: How many obfuscated addresses were seen and deliberately left alone.
     obfuscated_emails: int = 0
+    #: The page holds a form to write a message (a ``<textarea>``), not a
+    #: comment, search, newsletter or login form (`_is_message_form`).
+    message_form: bool = False
+    #: Hosted forms embedded in the page (``<iframe src>``), for a contact page.
+    embedded_forms: list[str] = field(default_factory=list)
 
 
 def region_of(node: LexborNode) -> str:
@@ -182,6 +187,11 @@ def parse_page(url: str, html: str) -> Page:
         seen_links.add((absolute, region))
         page.links.append(Link(absolute, text[:200], region))
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
+    page.message_form = any(_is_message_form(form) for form in tree.css("form"))
+    for frame in tree.css("iframe[src]"):
+        src = urljoin(url, (frame.attributes.get("src") or "").strip())
+        if urlsplit(src).scheme in ("http", "https") and src not in page.embedded_forms:
+            page.embedded_forms.append(src)
 
     for node in tree.css(_DROP_ALWAYS):
         node.decompose()
@@ -211,6 +221,31 @@ def parse_page(url: str, html: str) -> Page:
     page.emails = list(dict.fromkeys(email.lower().rstrip(".") for email in emails))
     page.main_emails = list(dict.fromkeys(email.lower().rstrip(".") for email in main_emails))
     return page
+
+
+#: A form that is not for writing to the society: WordPress comments, search,
+#: newsletter sign-ups, log-ins, shop checkouts.
+_NOT_MESSAGE = re.compile(
+    r"comment|search|subscribe|newsletter|mailchimp|mc-embedded|login|log-in|signin|sign-in|"
+    r"password|register|checkout|cart|reply",
+    re.I,
+)
+
+
+def _is_message_form(form: LexborNode) -> bool:
+    """A form to write the site's owner a message: it has a text area and an
+    address or name field, no password field, and nothing about it says
+    comment, search, newsletter or log-in."""
+    if form.css_first("textarea") is None or form.css_first("input[type=password]") is not None:
+        return False
+    marks = " ".join(
+        form.attributes.get(name) or "" for name in ("id", "class", "name", "action", "role")
+    )
+    if _NOT_MESSAGE.search(marks):
+        return False
+    if any(_NOT_MESSAGE.search(node.attributes.get("id") or "") for node in form.css("textarea")):
+        return False
+    return form.css_first("input[type=email], input[type=text], input:not([type])") is not None
 
 
 # --- platform ------------------------------------------------------------------------------
