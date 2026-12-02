@@ -290,7 +290,39 @@ def test_logo_candidates_unwrap_wix_sizes_and_skip_icons_and_college_logos() -> 
         "</header><main>Hi</main></body></html>"
     )
     page = parse_page("https://club.example/", html_text)
-    assert page.logo_candidates == ["https://static.wixstatic.com/media/ab12~mv2.png"]
+    assert page.logo_candidates == [
+        "https://static.wixstatic.com/media/ab12~mv2.png",
+        "https://static.wixstatic.com/media/ab12~mv2.png/v1/fill/w_50,h_59,al_c/club%20logo.png",
+    ]
+
+
+def test_logo_candidates_keep_builder_cdn_logos_and_lazy_sources() -> None:
+    page = parse_page(
+        "https://club.example/",
+        "<html><body><header>"
+        '<img class="custom-logo" src="https://images.squarespace-cdn.com/content/v1/a/logo.png">'
+        '<img class="custom-logo" src="data:image/svg+xml,%3Csvg%3E" '
+        'data-lazy-src="/wp-content/uploads/club-logo.png">'
+        "</header><main>Hi</main></body></html>",
+    )
+    assert page.logo_candidates == [
+        "https://images.squarespace-cdn.com/content/v1/a/logo.png",
+        "https://club.example/wp-content/uploads/club-logo.png",
+    ]
+
+
+def test_logo_candidates_skip_sponsor_grids_crest_alts_and_bad_urls() -> None:
+    page = parse_page(
+        "https://club.example/",
+        "<html><body><main><h2>Our sponsors</h2>"
+        '<div class="logo-grid"><img src="/img/janestreet.png"></div>'
+        '<div class="sponsor-logos"><img src="/img/b.png" alt="Bank logo"></div>'
+        '<img class="logo" src="/img/shield.png" alt="University of Cambridge">'
+        '<img class="logo" src="http://[bad/x.png">'
+        '<img class="logo" src="/img/club.png"><img class="logo" src="/img/second.png">'
+        "</main></body></html>",
+    )
+    assert page.logo_candidates == ["https://club.example/img/club.png"]
 
 
 def test_an_embedded_newsletter_sign_up_is_no_message_form() -> None:

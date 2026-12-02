@@ -35,6 +35,7 @@ from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
+from camsocs_pipeline.sources.websites.links import chat_invite
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
@@ -356,7 +357,8 @@ class ExtractionMapper:
 
     def known_link(self, url: str | None) -> str | None:
         """`url` only if it is one of the links the model was shown."""
-        if not url:
+        if not url or chat_invite(url) is not None:
+            # A chat invite is never stored, as a join link or otherwise.
             return None
         wanted = url.strip().rstrip("/")
         for link in self.links:

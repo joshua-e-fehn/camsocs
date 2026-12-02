@@ -233,8 +233,21 @@ def parse_page(url: str, html: str) -> Page:
 #: newsletter sign-ups, log-ins, shop checkouts.
 #: Marks an image (or a wrapper around it) as the site's logo.
 _LOGO_MARK = re.compile(r"logo|brand|site[-_]?title|crest", re.I)
-#: Images that are somebody else's mark: social networks, sponsors, site
-#: builders, and the University's own logo or crest.
+#: Hosts serving social networks' images (their icons, not a society's logo).
+_OTHERS_HOSTS = re.compile(
+    r"facebook|fbcdn|instagram|twitter|twimg|linkedin|licdn|tiktok|youtube|ytimg|"
+    r"whatsapp|discord|spotify",
+    re.I,
+)
+#: Sections of a page holding other bodies' logos.
+_OTHERS_AREA = re.compile(
+    r"sponsor|partner|supporter|funder|affiliat|collaborat|"
+    r"\blogos\b|logo[-_]?(grid|wall|list|carousel|slider)|carousel|slider|marquee",
+    re.I,
+)
+#: Images that are somebody else's mark, by their file path or alt text (never
+#: the host: Squarespace and WordPress.com serve every site's own images):
+#: social networks, sponsors, site builders, and the University's logo or crest.
 _NOT_OWN_LOGO = re.compile(
     r"facebook|instagram|twitter|linkedin|tiktok|youtube|whatsapp|discord|spotify|"
     r"sponsor|partner|wix[-_.]|squarespace|wordpress|made[-_ ]with|powered|"
@@ -297,62 +310,103 @@ def _marked_logo(img: LexborNode) -> bool:
     return False
 
 
+def _others_mark(img: LexborNode) -> bool:
+    """`img` is somebody else's mark by what the page says about it: its alt
+    text names one (`_NOT_OWN_LOGO`), or it sits in a sponsors', partners' or
+    logo-grid section (`_OTHERS_AREA`, any wrapper up to the body)."""
+    if _NOT_OWN_LOGO.search(img.attributes.get("alt") or ""):
+        return True
+    current = img.parent
+    while current is not None and current.tag not in ("body", "html"):
+        marks = " ".join(current.attributes.get(n) or "" for n in ("class", "id", "aria-label"))
+        if _OTHERS_AREA.search(marks):
+            return True
+        current = current.parent
+    return False
+
+
+def _valid_url(base: str, src: str) -> bool:
+    try:
+        return absolute_url(urljoin(base, src)) is not None
+    except ValueError:
+        return False
+
+
+def _image_src(img: LexborNode) -> str:
+    """The image's URL as written, past a lazy loader's ``data:`` placeholder."""
+    src = (img.attributes.get("src") or "").strip()
+    if src and not src.startswith("data:"):
+        return src
+    for name in ("data-src", "data-lazy-src", "data-orig-src"):
+        lazy = (img.attributes.get(name) or "").strip()
+        if lazy and not lazy.startswith("data:"):
+            return lazy
+    return ""
+
+
 def _logo_candidates(
     tree: LexborHTMLParser, url: str, structured: dict[str, list[dict[str, Any]]]
 ) -> list[str]:
     """Images the page marks as its own logo, best first: its JSON-LD
     organisation's ``logo``, then images in the header or navigation marked
-    as a logo, then such images elsewhere outside the footer. Never an inline
-    ``data:`` image, an SVG (the files route stores rasters only), or another
-    body's mark (`_NOT_OWN_LOGO`)."""
+    as a logo, then the first such image elsewhere outside the footer (a
+    second one in the content is a grid of others' logos). Never an inline
+    ``data:`` image, an SVG or icon (the files route stores rasters only), or
+    another body's mark (`_others_mark`, `_NOT_OWN_LOGO`, `_OTHERS_HOSTS`)."""
     ranked: list[tuple[int, str]] = []
     for logo in _json_ld_logos(structured):
         ranked.append((0, logo))
+    in_content = False
     for img in tree.css("img"):
-        src = (
-            img.attributes.get("src")
-            or img.attributes.get("data-src")
-            or img.attributes.get("data-lazy-src")
-            or ""
-        ).strip()
-        if not src or src.startswith("data:") or not _marked_logo(img):
+        src = _image_src(img)
+        if not src or not _marked_logo(img) or _others_mark(img) or not _valid_url(url, src):
             continue
         region = region_of(img)
         if region == "footer":
             continue
-        ranked.append((1 if region in ("header", "nav") else 2, src))
+        if region in ("header", "nav"):
+            ranked.append((1, src))
+        elif not in_content:
+            in_content = True
+            ranked.append((2, src))
     seen: list[str] = []
     site = urlsplit(url).hostname or ""
     for _rank, src in sorted(ranked, key=lambda pair: pair[0]):
-        absolute = absolute_url(urljoin(url, src))
+        try:
+            absolute = absolute_url(urljoin(url, src))
+        except ValueError:  # a malformed URL (a bad port, an unclosed bracket)
+            continue
         if absolute is None:
             continue
-        absolute = _wix_original(absolute)
-        path = urlsplit(absolute).path.lower()
-        if (
-            absolute in seen
-            or absolute in NOT_OWN_LOGO_URLS
-            or path.endswith((".svg", ".ico"))
-            or _NOT_OWN_LOGO.search(absolute)
-        ):
-            continue
-        host = urlsplit(absolute).hostname or ""
-        if host != site and is_cam_main_site(absolute):
-            # A college's or department's own logo on its site, not this group's.
-            continue
-        seen.append(absolute)
-    return seen[:3]
+        for candidate in _wix_renditions(absolute):
+            parts = urlsplit(candidate)
+            host = parts.hostname or ""
+            path = unquote(parts.path).lower()
+            if (
+                candidate in seen
+                or candidate in NOT_OWN_LOGO_URLS
+                or path.endswith((".svg", ".ico"))
+                or _NOT_OWN_LOGO.search(path)
+                or _OTHERS_HOSTS.search(host)
+            ):
+                continue
+            if host != site and is_cam_main_site(candidate):
+                # A college's or department's own logo on its site, not this group's.
+                continue
+            seen.append(candidate)
+    return seen[:4]
 
 
 #: A Wix image resized for display (``…~mv2.png/v1/fill/w_50,h_59,…/name.png``).
 _WIX_RESIZED = re.compile(r"^(https://static\.wixstatic\.com/media/[^/]+)/v1/.*$")
 
 
-def _wix_original(url: str) -> str:
-    """The uploaded file behind a Wix display size: a 50-pixel thumbnail of a
-    logo is no logo to store."""
+def _wix_renditions(url: str) -> list[str]:
+    """A Wix display size is tried after the uploaded file behind it: a
+    50-pixel thumbnail is no logo to store, but an upload over the files
+    route's size limit leaves the display size the one to keep."""
     match = _WIX_RESIZED.match(url)
-    return match.group(1) if match else url
+    return [match.group(1), url] if match else [url]
 
 
 _NOT_MESSAGE = re.compile(

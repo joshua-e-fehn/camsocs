@@ -283,3 +283,27 @@ def test_the_sport_fields_are_added_to_a_sports_clubs_prompt_only() -> None:
     assert sport == plain.replace(
         "not the University itself.", "not the University itself." + SPORT_FIELDS, 1
     )
+
+
+def test_a_chat_invite_is_never_a_join_link() -> None:
+    from camsocs_pipeline.sources.websites.page import Link
+
+    target = Target(key="org-chess", name="Chess Club", website=HOME)
+    pages = [page("home", HOME, "Join our WhatsApp group to play.")]
+    buckets = SiteRecords(target, "society_website")
+    for fetched in pages:
+        buckets.page(fetched)
+    reply = {"join_url": {"value": "https://chat.whatsapp.com/AbC", "evidence_quote": "Join"}}
+    call = OrgCall(
+        extraction=OrgExtraction.model_validate({"is_about_organisation": True, **reply}),
+        model="bulk-model-1",
+        prompt_version="org_v1",
+        cached=False,
+        seconds=0.0,
+    )
+    links = [Link("https://chat.whatsapp.com/AbC", "Join our WhatsApp", "main")]
+    ExtractionMapper(target, pages, buckets, call, set(), links, TargetResult(target)).map(
+        call.extraction
+    )
+    join = [o for r in buckets.records for o in r.fields if o.field == "joinUrl"]
+    assert all(o.value is None for o in join)

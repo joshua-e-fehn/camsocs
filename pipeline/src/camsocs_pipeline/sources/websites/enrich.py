@@ -728,7 +728,8 @@ class Enricher:
 
         # A contact form: the contact page's message form or embedded form, a
         # one-page site's form beside "contact", or a form link that says so.
-        contact_form = _contact_form(pages, sub_page=sub_page)
+        # On a host not named after the society the form is the host's.
+        contact_form = None if foreign_host else _contact_form(pages, sub_page=sub_page)
         if contact_form is not None:
             value, at = contact_form
             buckets.add(
@@ -1251,7 +1252,7 @@ def _prompt_links(pages: list[Fetched]) -> list[Link]:
 STUDENT_UNION_TYPES = frozenset({"jcr", "mcr"})
 
 #: Logo candidates fetched per site before giving up.
-MAX_LOGO_PROBES = 2
+MAX_LOGO_PROBES = 3
 #: Shortest side, in pixels, of a logo worth storing.
 MIN_LOGO_PIXELS = 48
 
@@ -1260,13 +1261,11 @@ SPORT_ORG_TYPES = frozenset({"sports_club", "college_boat_club"})
 
 
 def is_sporty(target: Target) -> bool:
-    """Whether the sport fields apply: a sports-club type, a club registered
-    with the Sports Service, or one the SU files under sport."""
-    return (
-        target.org_type in SPORT_ORG_TYPES
-        or target.sport_registered
-        or "sport" in (target.su_category or "").lower()
-    )
+    """Whether the sport fields apply, as the webapp decides it (`isSporty`,
+    convex/lib/fields.ts) from what the target knows: a sports-club type. A
+    group with the category sport but another type is not asked, so no
+    ``not_found`` is restated for a field the site does not show."""
+    return target.org_type in SPORT_ORG_TYPES
 
 
 def _context(target: Target) -> list[str]:
@@ -1325,7 +1324,9 @@ def enrich_all(
 #: Fields a page's reading never restates: the stated website's health is
 #: the health check's (a ``missing`` reading from the URL itself marks the
 #: site dead).
-_NOT_RESTATED = frozenset({"website"})
+#: A logo is not taken back because this run could not fetch or size the image
+#: (a slow CDN): the stored copy stays until another source replaces it.
+_NOT_RESTATED = frozenset({"website", "logo"})
 
 
 def _read_again(record: Observation) -> bool:
