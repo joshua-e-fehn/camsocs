@@ -255,14 +255,18 @@ _NOT_OWN_LOGO = re.compile(
     r"\bcu[-_]?(logo|crest)|\bcam[-_]?(logo|crest)|\bucam\b|cambridge-shield",
     re.I,
 )
-#: Images sites mark as their logo that show the University's arms (or a badge
-#: built on them), found by looking at every logo the reader picked
+#: Images sites mark as their logo that are not their own (the University's
+#: arms or a badge built on them, a parent body's mark), found by looking at
+#: every logo the reader picked
 #: (2026-12-02). The University's crest is never shown (data-model `logo`).
 NOT_OWN_LOGO_URLS = frozenset(
     {
         "http://www.cucbc.org/sites/default/files/logo.png",
         "https://www.cu-sparrows.net/wp-content/uploads/2013/06/logo_2.jpg",
         "https://www.curtc.net/wp/wp-content/uploads/2016/02/cropped-curtc-logo-144x61.gif",
+        # The Homerton Union of Students' mark in Homerton MCR's header.
+        "https://images.squarespace-cdn.com/content/v1/6115819055282a20493f68a9/"
+        "334ee73f-a5e1-4759-ae33-7c648785fa50/hus_logo_colour-removebg-preview.png",
     }
 )
 #: How far up from an image a wrapper's class or id may mark it a logo.
@@ -384,7 +388,7 @@ def _logo_candidates(
             path = unquote(parts.path).lower()
             if (
                 candidate in seen
-                or candidate in NOT_OWN_LOGO_URLS
+                or candidate.split("?", 1)[0] in NOT_OWN_LOGO_URLS
                 or path.endswith((".svg", ".ico"))
                 or _NOT_OWN_LOGO.search(path)
                 or _OTHERS_HOSTS.search(host)
