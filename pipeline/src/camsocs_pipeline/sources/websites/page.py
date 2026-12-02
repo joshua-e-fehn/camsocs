@@ -194,6 +194,8 @@ def parse_page(url: str, html: str) -> Page:
     page.logo_candidates = _logo_candidates(tree, url, page.structured)
     for frame in tree.css("iframe[src]"):
         src = urljoin(url, (frame.attributes.get("src") or "").strip())
+        if _NOT_MESSAGE.search(frame.attributes.get("title") or ""):
+            continue  # a newsletter sign-up or a search box, not a message form
         if urlsplit(src).scheme in ("http", "https") and src not in page.embedded_forms:
             page.embedded_forms.append(src)
 

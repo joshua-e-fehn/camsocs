@@ -291,3 +291,13 @@ def test_logo_candidates_unwrap_wix_sizes_and_skip_icons_and_college_logos() -> 
     )
     page = parse_page("https://club.example/", html_text)
     assert page.logo_candidates == ["https://static.wixstatic.com/media/ab12~mv2.png"]
+
+
+def test_an_embedded_newsletter_sign_up_is_no_message_form() -> None:
+    page = parse_page(
+        "https://club.example/contact",
+        '<html><body><main><iframe title="Newsletter signup form" '
+        'src="https://docs.google.com/forms/d/e/abc/viewform"></iframe>'
+        '<iframe title="Contact us" src="https://forms.gle/xyz"></iframe></main></body></html>',
+    )
+    assert page.embedded_forms == ["https://forms.gle/xyz"]

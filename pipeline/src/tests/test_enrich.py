@@ -1122,3 +1122,19 @@ def test_a_favicon_sized_logo_is_not_claimed(tmp_path: Path, net: respx.MockRout
     )
     result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
     assert "logo" not in by_field(result)
+
+
+def test_a_jcr_site_s_chat_invites_are_its_societies_not_its_own(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://chat.whatsapp.com/AbC123">Badminton Society WhatsApp</a>'
+        "</main></body></html>"
+    )
+    _quokka_site(net, home)
+    jcr = Target(
+        key="org-quokka-jcr", name="Quokka Society", org_type="jcr", website=QUOKKA.website
+    )
+    result = Enricher(polite(tmp_path), None).enrich(jcr)
+    assert "chatChannels" not in by_field(result)

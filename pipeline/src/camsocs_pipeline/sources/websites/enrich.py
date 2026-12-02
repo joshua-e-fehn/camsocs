@@ -702,8 +702,9 @@ class Enricher:
         # Chat channels: invite links on the society's own pages. Only the
         # platform is kept, never the invite (data-model `chatChannels`). On a
         # host that is not named after the society an invite names nobody, so
-        # it could be the host's own.
-        if not foreign_host:
+        # it could be the host's own. A college's student union lists its
+        # societies' and residents' chats, so none is read off its site.
+        if not foreign_host and target.org_type not in STUDENT_UNION_TYPES:
             chats: dict[str, str] = {}
             for item in pages:
                 assert item.page is not None
@@ -1244,6 +1245,10 @@ def _prompt_links(pages: list[Fetched]) -> list[Link]:
                 out.append(link)
     return out[:40]
 
+
+#: College student unions (JCRs, MCRs): their sites link the chats of the
+#: college's societies, staircases and halls, not chats of their own.
+STUDENT_UNION_TYPES = frozenset({"jcr", "mcr"})
 
 #: Logo candidates fetched per site before giving up.
 MAX_LOGO_PROBES = 2
