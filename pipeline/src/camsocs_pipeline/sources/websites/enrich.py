@@ -72,8 +72,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
 from html import unescape as html_unescape
+from io import BytesIO
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
+
+from PIL import Image
 
 from camsocs_pipeline.claims import (
     missing_field,
@@ -85,6 +88,7 @@ from camsocs_pipeline.extract.org import (
     extract_org,
     render_prompt,
 )
+from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
     Observation,
 )
@@ -610,6 +614,24 @@ class Enricher:
         url = page.url.lower()
         return any(word in url for word in words if len(word) >= 3)
 
+    def _logo(self, candidates: list[str]) -> str | None:
+        """The first of `candidates` (best first, at most `MAX_LOGO_PROBES`)
+        that is a raster image the files route stores."""
+        for url in candidates[:MAX_LOGO_PROBES]:
+            if probe_image(self.client, url, SOCIETY) and self._big_enough(url):
+                return url
+        return None
+
+    def _big_enough(self, url: str) -> bool:
+        """At least `MIN_LOGO_PIXELS` on its shorter side: a favicon-sized
+        image is no logo to show. Read back from the cache `probe_image` filled."""
+        try:
+            result = self.client.fetch(url, fresh_for=IMAGE_CACHE_TTL, purpose=SOCIETY)
+            with Image.open(BytesIO(result.content or b"")) as image:
+                return min(image.size) >= MIN_LOGO_PIXELS
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return False
+
     # -- deterministic ------------------------------------------------------------------------
 
     def _deterministic(
@@ -621,8 +643,8 @@ class Enricher:
         *,
         unread: set[str] | frozenset[str] = frozenset(),
     ) -> set[str]:
-        """Socials, chat channels, contact form, emails, feeds, mailing list,
-        join / termcard links. Returns
+        """Socials, chat channels, contact form, logo, emails, feeds, mailing
+        list, join / termcard links. Returns
         the fields found. `unread`: kinds of page chosen but not fetched."""
         found: set[str] = set()
         pages = [f for f in fetched if f.page is not None]
@@ -715,6 +737,20 @@ class Enricher:
                 ),
             )
             found.add("contactFormUrl")
+
+        # The logo: an image the home page marks as its own, stored as our
+        # copy at load (`media`), so only one that probes as a raster image.
+        # A sub-page's header logo is its host's.
+        if not sub_page and pages and pages[0].page is not None:
+            logo = self._logo(pages[0].page.logo_candidates)
+            if logo is not None:
+                buckets.add(
+                    pages[0].url,
+                    parser_field(
+                        "logo", {"sourceUrl": logo}, extractor=f"{PARSER}.logo", evidence=EVIDENCE
+                    ),
+                )
+                found.add("logo")
 
         # Emails: role addresses per page, one general address per site.
         site_host = host_of(fetched[0].url)
@@ -1208,6 +1244,11 @@ def _prompt_links(pages: list[Fetched]) -> list[Link]:
                 out.append(link)
     return out[:40]
 
+
+#: Logo candidates fetched per site before giving up.
+MAX_LOGO_PROBES = 2
+#: Shortest side, in pixels, of a logo worth storing.
+MIN_LOGO_PIXELS = 48
 
 #: Organisation types the sport fields apply to (webapp `isSporty`).
 SPORT_ORG_TYPES = frozenset({"sports_club", "college_boat_club"})

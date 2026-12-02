@@ -33,6 +33,7 @@ import extruct
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from camsocs_pipeline.sources.links import absolute_url, is_obfuscated_address, unwrap_redirect
+from camsocs_pipeline.sources.policy import is_cam_main_site
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,8 @@ class Page:
     message_form: bool = False
     #: Hosted forms embedded in the page (``<iframe src>``), for a contact page.
     embedded_forms: list[str] = field(default_factory=list)
+    #: Images the page marks as its own logo, best first (`_logo_candidates`).
+    logo_candidates: list[str] = field(default_factory=list)
 
 
 def region_of(node: LexborNode) -> str:
@@ -188,6 +191,7 @@ def parse_page(url: str, html: str) -> Page:
         page.links.append(Link(absolute, text[:200], region))
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
     page.message_form = any(_is_message_form(form) for form in tree.css("form"))
+    page.logo_candidates = _logo_candidates(tree, url, page.structured)
     for frame in tree.css("iframe[src]"):
         src = urljoin(url, (frame.attributes.get("src") or "").strip())
         if urlsplit(src).scheme in ("http", "https") and src not in page.embedded_forms:
@@ -225,6 +229,115 @@ def parse_page(url: str, html: str) -> Page:
 
 #: A form that is not for writing to the society: WordPress comments, search,
 #: newsletter sign-ups, log-ins, shop checkouts.
+#: Marks an image (or a wrapper around it) as the site's logo.
+_LOGO_MARK = re.compile(r"logo|brand|site[-_]?title|crest", re.I)
+#: Images that are somebody else's mark: social networks, sponsors, site
+#: builders, and the University's own logo or crest.
+_NOT_OWN_LOGO = re.compile(
+    r"facebook|instagram|twitter|linkedin|tiktok|youtube|whatsapp|discord|spotify|"
+    r"sponsor|partner|wix[-_.]|squarespace|wordpress|made[-_ ]with|powered|"
+    r"university[-_ ]of[-_ ]cambridge|cambridge[-_ ]university[-_ ](logo|crest)|"
+    r"\bcu[-_]?(logo|crest)|\bcam[-_]?(logo|crest)|\bucam\b|cambridge-shield",
+    re.I,
+)
+#: How far up from an image a wrapper's class or id may mark it a logo.
+_LOGO_WRAPPER_DEPTH = 3
+
+
+def _json_ld_logos(structured: dict[str, list[dict[str, Any]]]) -> list[str]:
+    """``logo`` of the page's JSON-LD organisations (not a WebSite's publisher
+    or anything nested deeper)."""
+    found: list[str] = []
+    for item in structured.get("json-ld", []):
+        if not isinstance(item, dict):
+            continue
+        graph = item.get("@graph")
+        nodes = graph if isinstance(graph, list) else [item]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            kind = node.get("@type")
+            kinds = kind if isinstance(kind, list) else [kind]
+            if not any(isinstance(k, str) and "Organization" in k for k in kinds):
+                continue
+            logo = node.get("logo")
+            if isinstance(logo, dict):
+                logo = logo.get("url") or logo.get("contentUrl")
+            if isinstance(logo, str):
+                found.append(logo)
+    return found
+
+
+def _marked_logo(img: LexborNode) -> bool:
+    """`img` says it is a logo: its own class, id, alt or file name, or the
+    class or id of a close wrapper (a ``div.site-logo``, an ``a.navbar-brand``)."""
+    own = " ".join(img.attributes.get(n) or "" for n in ("class", "id", "alt", "src"))
+    if _LOGO_MARK.search(own):
+        return True
+    current = img.parent
+    for _ in range(_LOGO_WRAPPER_DEPTH):
+        if current is None or current.tag in ("body", "html"):
+            return False
+        marks = " ".join(current.attributes.get(n) or "" for n in ("class", "id"))
+        if _LOGO_MARK.search(marks):
+            return True
+        current = current.parent
+    return False
+
+
+def _logo_candidates(
+    tree: LexborHTMLParser, url: str, structured: dict[str, list[dict[str, Any]]]
+) -> list[str]:
+    """Images the page marks as its own logo, best first: its JSON-LD
+    organisation's ``logo``, then images in the header or navigation marked
+    as a logo, then such images elsewhere outside the footer. Never an inline
+    ``data:`` image, an SVG (the files route stores rasters only), or another
+    body's mark (`_NOT_OWN_LOGO`)."""
+    ranked: list[tuple[int, str]] = []
+    for logo in _json_ld_logos(structured):
+        ranked.append((0, logo))
+    for img in tree.css("img"):
+        src = (
+            img.attributes.get("src")
+            or img.attributes.get("data-src")
+            or img.attributes.get("data-lazy-src")
+            or ""
+        ).strip()
+        if not src or src.startswith("data:") or not _marked_logo(img):
+            continue
+        region = region_of(img)
+        if region == "footer":
+            continue
+        ranked.append((1 if region in ("header", "nav") else 2, src))
+    seen: list[str] = []
+    site = urlsplit(url).hostname or ""
+    for _rank, src in sorted(ranked, key=lambda pair: pair[0]):
+        absolute = absolute_url(urljoin(url, src))
+        if absolute is None:
+            continue
+        absolute = _wix_original(absolute)
+        path = urlsplit(absolute).path.lower()
+        if absolute in seen or path.endswith((".svg", ".ico")) or _NOT_OWN_LOGO.search(absolute):
+            continue
+        host = urlsplit(absolute).hostname or ""
+        if host != site and is_cam_main_site(absolute):
+            # A college's or department's own logo on its site, not this group's.
+            continue
+        seen.append(absolute)
+    return seen[:3]
+
+
+#: A Wix image resized for display (``…~mv2.png/v1/fill/w_50,h_59,…/name.png``).
+_WIX_RESIZED = re.compile(r"^(https://static\.wixstatic\.com/media/[^/]+)/v1/.*$")
+
+
+def _wix_original(url: str) -> str:
+    """The uploaded file behind a Wix display size: a 50-pixel thumbnail of a
+    logo is no logo to store."""
+    match = _WIX_RESIZED.match(url)
+    return match.group(1) if match else url
+
+
 _NOT_MESSAGE = re.compile(
     r"comment|search|subscribe|newsletter|mailchimp|mc-embedded|login|log-in|signin|sign-in|"
     r"password|register|checkout|cart|reply",

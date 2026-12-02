@@ -1063,3 +1063,62 @@ def test_on_a_college_page_only_the_societys_own_content_counts(
     fields = by_field(Enricher(polite(tmp_path), None).enrich(target))
     assert "chatChannels" not in fields
     assert "contactFormUrl" not in fields
+
+
+def png(size: int) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    out = BytesIO()
+    Image.new("RGB", (size, size), "teal").save(out, format="PNG")
+    return out.getvalue()
+
+
+PNG = png(64)
+
+
+def test_a_sites_header_logo_is_claimed_once_it_probes_as_an_image(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><a class="navbar-brand" href="/"><img src="/img/qs.png" alt="QS"></a>'
+        '<img src="https://cdn.example/cu-crest.png" class="logo"></header>'
+        f"<main>{QUOKKA_TEXT}</main>"
+        '<footer><img src="/img/sponsor-logo.png" class="logo"></footer></body></html>'
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/img/qs.png").mock(
+        return_value=httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
+    )
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    logo = by_field(result)["logo"]
+    assert logo.value == {"sourceUrl": "https://quokkasoc.example/img/qs.png"}
+    assert logo.extractor == "website.logo"
+
+
+def test_a_logo_that_is_not_an_image_is_not_claimed(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><img src="/logo.png"></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/logo.png").mock(return_value=html("<html>gone</html>"))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert "logo" not in by_field(result)
+
+
+def test_a_favicon_sized_logo_is_not_claimed(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body>"
+        '<header><img src="/logo.png"></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    _quokka_site(net, home)
+    net.get("https://quokkasoc.example/logo.png").mock(
+        return_value=httpx.Response(200, content=png(16), headers={"content-type": "image/png"})
+    )
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert "logo" not in by_field(result)

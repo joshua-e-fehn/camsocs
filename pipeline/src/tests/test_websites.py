@@ -258,3 +258,36 @@ def test_message_forms_are_told_from_comment_search_and_newsletter_forms() -> No
         "</iframe></body></html>",
     )
     assert page.embedded_forms == ["https://docs.google.com/forms/d/e/1/viewform?embedded=true"]
+
+
+def test_logo_candidates_rank_json_ld_then_header_and_skip_others_marks() -> None:
+    html_text = (
+        '<html><head><script type="application/ld+json">'
+        '{"@context":"https://schema.org","@type":"SportsOrganization",'
+        '"logo":{"@type":"ImageObject","url":"https://club.example/ld-logo.png"}}'
+        "</script></head><body>"
+        '<header><div class="site-logo"><img src="/head.png"></div>'
+        '<img src="/svg-logo.svg" class="logo"><img src="data:image/png;base64,AA" class="logo">'
+        '<a href="https://instagram.com/x"><img src="/instagram-logo.png"></a></header>'
+        '<main><p>Hello</p><img src="/photo.jpg"><img src="/body-logo.png" alt="Club logo"></main>'
+        '<footer><img src="/foot-logo.png" class="logo"></footer></body></html>'
+    )
+    page = parse_page("https://club.example/", html_text)
+    assert page.logo_candidates == [
+        "https://club.example/ld-logo.png",
+        "https://club.example/head.png",
+        "https://club.example/body-logo.png",
+    ]
+
+
+def test_logo_candidates_unwrap_wix_sizes_and_skip_icons_and_college_logos() -> None:
+    html_text = (
+        '<html><body><header class="site-header">'
+        '<img src="https://www.sel.cam.ac.uk/files/logo4.png" class="logo">'
+        '<img src="/favicon.ico" class="logo">'
+        '<img class="logo" src="https://static.wixstatic.com/media/ab12~mv2.png/v1/fill/'
+        'w_50,h_59,al_c/club%20logo.png">'
+        "</header><main>Hi</main></body></html>"
+    )
+    page = parse_page("https://club.example/", html_text)
+    assert page.logo_candidates == ["https://static.wixstatic.com/media/ab12~mv2.png"]
