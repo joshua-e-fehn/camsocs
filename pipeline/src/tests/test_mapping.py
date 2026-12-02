@@ -261,6 +261,33 @@ def test_a_sports_club_reading_claims_genders_venues_on_the_page_and_kit() -> No
     assert kit.value.startswith("Kit is provided") and kit.status != "inferred"
 
 
+def test_a_vague_venue_and_a_kit_note_that_states_nothing_are_dropped() -> None:
+    pages = [
+        page(
+            "home",
+            HOME,
+            "Training in Cambridge at college venues and at Fenner's. "
+            "Novices wear sports kit; no kit price is stated.",
+        )
+    ]
+    reply = {
+        "sport": {
+            "venues": [
+                {"value": "Cambridge", "evidence_quote": "Training in Cambridge"},
+                {"value": "college venues", "evidence_quote": "at college venues"},
+                {"value": "Fenner's", "evidence_quote": "at Fenner's"},
+            ],
+            "kit_cost_note": {
+                "value": "Novices wear sports kit; no kit price is stated.",
+                "evidence_quote": "no kit price is stated",
+            },
+        }
+    }
+    claims = run(reply, pages, sporty=True)
+    assert claims["sport.venues"][HOME].value == ["Fenner's"]
+    assert claims["sport.kitCostNote"][HOME].value is None
+
+
 def test_sport_fields_are_neither_claimed_nor_restated_for_other_groups() -> None:
     claims = run(SPORT_REPLY, SPORT_PAGES)
     assert not any(name.startswith("sport.") for name in claims)

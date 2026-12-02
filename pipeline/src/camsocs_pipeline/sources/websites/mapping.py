@@ -118,6 +118,18 @@ _DATE_LIKE = re.compile(
 _KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 
+# A venue that names no place: a town alone or a vague phrase.
+_VAGUE_VENUE = re.compile(
+    r"^\s*(the\s+)?(cambridge|city\s+centre|various(\s+(venues|locations|places))?"
+    r"|college\s+(venues|grounds|pitches)|colleges|tbc|tba)\s*\.?\s*$",
+    re.IGNORECASE,
+)
+_NOTHING_STATED = re.compile(
+    r"\b(no|not)\b[^.]*\b(stated|given|mentioned|listed|published|specified)\b",
+    re.IGNORECASE,
+)
+
+
 class ExtractionMapper:
     """Turns one `OrgExtraction` into field claims on the pages that hold
     their quotes."""
@@ -329,10 +341,19 @@ class ExtractionMapper:
         for venue in facts.venues:
             value = self.public_text(venue.value, 200)
             # A venue is copied, never composed: it must be on a page read.
-            if value and not value.endswith("…") and self.on_some_page(value):
+            if (
+                value
+                and not value.endswith("…")
+                and not _VAGUE_VENUE.match(value)
+                and self.on_some_page(value)
+            ):
                 venues.append((value, venue.evidence_quote))
         self.put_items("sport.venues", venues)
-        self.put_text("sport.kitCostNote", facts.kit_cost_note, 500)
+        note = facts.kit_cost_note
+        # A note that only says nothing is stated is no note.
+        if note and _NOTHING_STATED.search(note.value):
+            note = None
+        self.put_text("sport.kitCostNote", note, 500)
 
     def on_some_page(self, value: str) -> bool:
         return any(_on_page(value, text) for text in self.texts.values())

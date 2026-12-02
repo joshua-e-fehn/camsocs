@@ -1,4 +1,4 @@
-- sport: for this sports club only.
-  - gender_categories: from men, women, open, mixed: the teams or categories the pages name ("men's and women's squads" gives men and women; "mixed doubles" or "mixed team" gives mixed; "open to all genders" gives open).
-  - venues: where the club trains or plays, as written (a ground, pool, hall or river reach), at most six; not a pub, a social venue or a one-off match away.
-  - kit_cost_note: what the pages say kit or equipment costs, or that it is provided or can be borrowed, in one short sentence with any prices as written.
+- sport: for this sports club only. Leave out any field the pages do not state; never write that something is not stated.
+  - gender_categories: from men, women, open, mixed: the teams, squads or categories the club itself fields ("men's and women's squads" gives men and women; "mixed doubles" or "mixed team" gives mixed; "open to all genders" or "everyone welcome" gives open). A single women-only or men-only session, taster or social inside a club open to all does not make it a women's or men's club: give open.
+  - venues: named places where this club trains or plays now, as written (a ground, pitch, pool, hall, gym, range or boathouse), at most six. Not a town or city on its own, not a vague phrase ("college venues", "various locations"), not a team, crew, match or competition name, not a past venue from the club's history, not another club's ground it only visits, not a tournament or away fixture, not a pub or social venue.
+  - kit_cost_note: one short sentence on what kit or equipment costs, or that the club provides, lends or rents it, with any prices as written. Not sponsor merchandise or club stash, not what to wear, not membership fees.
