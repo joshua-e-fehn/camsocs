@@ -24,8 +24,9 @@ Rules that are easy to get wrong, and where they are enforced:
   (`media.py`); it is never hotlinked. Where no override applies the logo is
   ``missing`` / ``access_restricted`` (`logo_field`).
 - **The Join widget is login-gated** on every profile ("Please log in to join
-  this organisation."): ``joinUrl`` is ``missing`` / ``access_restricted``.
-  The login page is never fetched.
+  this organisation."): ``joinUrl`` is the profile URL itself, as secondary
+  evidence so a society's own join link wins (2026-12-03). The login page is
+  never fetched.
 - **Absent is evidence.** The profile has fixed slots (email, Instagram,
   Facebook, X, website, short and long description); an empty slot is
   ``missing`` / ``not_published``.
@@ -652,7 +653,18 @@ def profile_observation(entry: DirectoryEntry, profile: Profile, page: FetchResu
         else absent("website", "not_published", "website")
     )
     if profile.join_requires_login:
-        fields.append(absent("joinUrl", "access_restricted", "join"))
+        # Joining happens on the profile itself, behind the Raven login
+        # (Joshua, 2026-12-03): the profile is the join route. Secondary
+        # evidence, so a society's own join link outranks it without a
+        # conflict, and the login page is still never fetched.
+        fields.append(
+            parser_field(
+                "joinUrl",
+                entry.profile_url,
+                extractor="su_profile.join.profile",
+                evidence="secondary",
+            )
+        )
     # A readable profile is the SU no longer saying "no longer active".
     fields.append(absent("defunct", "not_found", "no_longer_active"))
 
