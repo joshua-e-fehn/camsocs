@@ -814,16 +814,15 @@
       "contentSha256": "89e284e13a30c9987d2f3e6899dd8569aa1f7d1cb751df1105bc7533ebd85714",
       "entityKey": "org-spanish-society",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-d7d63b10142acdb8e0f5fa097357418e1eafbcd5",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/10021/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/10021/"
      },
      {
       "contentSha256": "89e284e13a30c9987d2f3e6899dd8569aa1f7d1cb751df1105bc7533ebd85714",
@@ -1020,16 +1019,15 @@
       "contentSha256": "867d9dc560d16a05055cf2db7b5c986d3e26b1e1b0002320ea99156ef01228c1",
       "entityKey": "org-streetbite-cambridge",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-642da11fd417315aa7ee8910bf8c6c103f646dd4",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/11551/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/11551/"
      },
      {
       "contentSha256": "867d9dc560d16a05055cf2db7b5c986d3e26b1e1b0002320ea99156ef01228c1",
@@ -1219,16 +1217,15 @@
       "contentSha256": "1999e5d195c7d6cafc394494a73acde59acab8636543561cb612f5d8e44b396a",
       "entityKey": "org-180-degrees-consulting-cambridge",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-dc94ba53c35aa36cc464668ff6702ae533b62c16",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/15759/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/15759/"
      },
      {
       "contentSha256": "1999e5d195c7d6cafc394494a73acde59acab8636543561cb612f5d8e44b396a",
@@ -1418,16 +1415,15 @@
       "contentSha256": "1999e5d195c7d6cafc394494a73acde59acab8636543561cb612f5d8e44b396a",
       "entityKey": "org-ai-in-medicine",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-164d57dd19fa08c9b2b34671aae14266785eddcd",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/aiinmedicine/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/aiinmedicine/"
      },
      {
       "contentSha256": "1999e5d195c7d6cafc394494a73acde59acab8636543561cb612f5d8e44b396a",
@@ -1619,16 +1615,15 @@
       "contentSha256": "b10277d0e0c0c7b9ebd7aac0dff15708406069457d58a1bb1eae026dfa199d1a",
       "entityKey": "org-black-medics-society-cbms-cambridge",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-df466fe7cfe7d3ef9c83a16aec51fa35693b0408",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/20303/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/20303/"
      },
      {
       "contentSha256": "b10277d0e0c0c7b9ebd7aac0dff15708406069457d58a1bb1eae026dfa199d1a",
@@ -1863,16 +1858,15 @@
       "contentSha256": "f0e70b96947e52e8e85d3f900695d697e5bb415dee325d10afa571f57535496f",
       "entityKey": "org-scandinavian-society",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-eb7da239110435732b9f05e472dcc89a6f5944eb",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/24140/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/24140/"
      },
      {
       "contentSha256": "f0e70b96947e52e8e85d3f900695d697e5bb415dee325d10afa571f57535496f",
@@ -2076,16 +2070,15 @@
       "contentSha256": "6acc6646c54ebbd38458533c9311373bfb9f526f353a9947aefdce4966b32746",
       "entityKey": "org-psychedelic-society-cambridge",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-ab0dcfd8418a2e89128f4e847e4592f0dbba5e79",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/27880/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/27880/"
      },
      {
       "contentSha256": "6acc6646c54ebbd38458533c9311373bfb9f526f353a9947aefdce4966b32746",
@@ -2313,16 +2306,15 @@
       "contentSha256": "b10277d0e0c0c7b9ebd7aac0dff15708406069457d58a1bb1eae026dfa199d1a",
       "entityKey": "org-asian-women-development-plan-international-cambridge",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-d8f14d79957e2eead3b0ac3cbfb2e207ec76ff18",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/28172/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/28172/"
      },
      {
       "contentSha256": "b10277d0e0c0c7b9ebd7aac0dff15708406069457d58a1bb1eae026dfa199d1a",
@@ -2550,16 +2542,15 @@
       "contentSha256": "6acc6646c54ebbd38458533c9311373bfb9f526f353a9947aefdce4966b32746",
       "entityKey": "org-psychedelic-society-cambridge-6961",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-0a4a39caf118d7e39a678c51f72ec6723f44db3e",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/6961/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/6961/"
      },
      {
       "contentSha256": "6acc6646c54ebbd38458533c9311373bfb9f526f353a9947aefdce4966b32746",
@@ -2790,16 +2781,15 @@
       "contentSha256": "f0e70b96947e52e8e85d3f900695d697e5bb415dee325d10afa571f57535496f",
       "entityKey": "org-scandinavian-society-9791",
       "entityType": "organisation",
-      "evidence": "primary",
-      "extractor": "su_profile.join",
+      "evidence": "secondary",
+      "extractor": "su_profile.join.profile",
       "field": "joinUrl",
       "method": "parser",
-      "missingReason": "access_restricted",
       "retrievedAt": 1791374400000,
       "sourceKey": "src-a4cc67935fd201387bbe4fb859397eddbb936345",
       "sourceType": "su_profile",
       "sourceUrl": "https://www.cambridgesu.co.uk/organisation/9791/",
-      "status": "missing"
+      "value": "https://www.cambridgesu.co.uk/organisation/9791/"
      },
      {
       "contentSha256": "f0e70b96947e52e8e85d3f900695d697e5bb415dee325d10afa571f57535496f",

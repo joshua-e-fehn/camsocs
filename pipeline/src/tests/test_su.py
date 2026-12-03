@@ -190,9 +190,16 @@ def test_a_complete_profile(entries) -> None:
     assert observed["shortDescription"].value.startswith("180 Degrees is the world")
     assert "\n- Real life consulting experience" in observed["description"].value
     assert observed["website"].value == "https://180dc.org/branch/cambridge/"
-    assert observed["joinUrl"].status == "missing"
-    assert observed["joinUrl"].missing_reason == "access_restricted"
-    assert all(f.method == "parser" and f.evidence == "primary" for f in observation.fields)
+    # Joining is on the profile itself, behind the login: the profile is the
+    # join route, as secondary evidence so the society's own link wins.
+    join = observed["joinUrl"]
+    assert join.value == "https://www.cambridgesu.co.uk/organisation/15759/"
+    assert join.evidence == "secondary"
+    assert all(
+        f.method == "parser" and f.evidence == "primary"
+        for f in observation.fields
+        if f.field != "joinUrl"
+    )
 
     identity = observation.identity
     assert (identity.instagram_handle, identity.website_domain, identity.email_domain) == (

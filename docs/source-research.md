@@ -88,7 +88,7 @@ Code cites the sections here as `§N`. All facts below were checked on **2026-10
 - 50 entries still use legacy `@cusu` emails.
 - Some content is stale and dates from 2020, termcards especially ("Michaelmas 2020 Term Card"). A termcard titled for an earlier academic year is ignored; an undated one is claimed as `inferred`.
 - 37% of entries have no short description and 17% have no long description.
-- **The Join widget is login-gated on every profile** ("Please log in to join this organisation."). No join information is public, and the login page is never fetched: `joinUrl` is `missing` / `access_restricted`.
+- **The Join widget is login-gated on every profile** ("Please log in to join this organisation."). The login page is never fetched. Since 2026-12-03 `joinUrl` is the profile URL itself, as secondary evidence, so a society's own join link outranks it.
 - **An MSL mailing-list widget** (`mailinglist_chkLists`, 4 profiles) lists internal SU voter groups, with the name of the person who created each one. It is never read.
 - Descriptions contain:
   - personal CRSid addresses (withheld, replaced by a marker);
