@@ -1,0 +1,1201 @@
+{
+  "file": "pipeline/research/2026-12-04-gaps-r2-b1.json",
+  "websites": [
+    {
+      "orgKey": "org-magdalene-college-jcr",
+      "url": "https://jcr.magd.cam.ac.uk/",
+      "why": "This is the JCR's own site. The college's JCR page and search results point to it, and the site links the JCR's Instagram and Facebook group. Quote: \"Welcome to the Magdalene College JCR website!\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-union-of-clare-students",
+      "url": "https://ucs.clare.cam.ac.uk/",
+      "why": "This is the union's own site on the Clare domain. It hosts the Constitution of the Union of Clare Students and links the union's Instagram (ucs_clare). Quote: \"The UCS is the students' union for undergraduate members of Clare College\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-corpus-christi-college-the-fletcher-players-society",
+      "url": "https://www.corpus.cam.ac.uk/about/corpus-playroom",
+      "why": "Its Camdram profile sends readers to this Corpus Christi College page. The page has a dedicated Fletcher Players section with the 2026-27 committee and the society's Facebook and Instagram links. It is a section of the college's Playroom page, not a standalone site. Quote: \"The Fletcher Players are Corpus' amateur dramatic society and the resident company of The Corpus Playroom.\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-the-penguin-club",
+      "url": "https://foh.penguinclub.org.uk/",
+      "why": "penguinclub.org.uk, the society's domain already on record, redirects here. Quote: \"Contact Webmaster\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-dancesport-team",
+      "url": "https://cudt.soc.srcf.net/",
+      "why": "The team's SRCF society site (the cudt society account), titled 'Cambridge University Dancesport Team'. It replaces cudt.org, which no longer belongs to the society. Quote: \"The Cambridge University Dancesport Team (CUDT) represents the University of Cambridge at national Dancesport competitions across the country.\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-pole-sports-society",
+      "url": "https://pole.soc.srcf.net/",
+      "why": "The society's Gymcatch provider page and its Linktree both link to this SRCF site. Quote: \"Cambridge University Pole Sports (CUPS) are the official pole sports and pole dancing society of the University of Cambridge.\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-steel-pan-society",
+      "url": "https://woo2224.wixsite.com/custeelpansociety",
+      "why": "The society's SRCF domain cusps.org.uk redirects here and calls it 'Our proper website'. Quote: \"We're the Cambridge University Steel Pan Society, a society open to all at the university regardless of musical skill level.\". Checked on 2026-12-04 (round 2) (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    }
+  ],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-clay-society",
+      "item": "mailingList",
+      "note": "The SU profile, its only own page, has a two-sentence description and no mailing list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form and no contact details.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "membership",
+      "note": "The SU profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "sessions",
+      "note": "The SU profile says it gives guidance and resources for working in clay, but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-clay-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28883/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "mailingList",
+      "note": "The SU profile gives an SU society email and an Instagram link, with no mailing list signup. Two searches found no website or link page that might carry one.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile offers an email address but no contact form. No website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement. It does say membership is free and open to all disciplines.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "sessions",
+      "note": "The SU profile describes speaker talks, auction house tours, gallery openings and art fair visits but no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-cambridge-art-business-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list, and no own website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cabs/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "mailingList",
+      "note": "The SU profile has no mailing list signup. It points to a WhatsApp community and Instagram for announcements instead, and two searches found no website or link page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has an SU society email but no contact form. No website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "membership",
+      "note": "The SU profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-sustainable-fashion-society",
+      "item": "sessions",
+      "note": "The SU profile lists event types such as charity shop trips, clothes swaps, craft socials and repair sessions, but no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28860/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "mailingList",
+      "note": "The SU profile, its only readable own page, offers no mailing-list signup. Two searches found no website, and no Linktree exists under its Instagram handle; the Instagram itself was not read.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the SU profile, and no website or Linktree was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives a society email address and Instagram, but no contact form. No website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "membership",
+      "note": "The SU profile only offers a log-in to join, with no fee or terms stated.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement appears on the SU profile, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "sessions",
+      "note": "The SU profile describes planned talks, quizzes, walks and socials with no recurring day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-plant-sciences-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or dated events list, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29014/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "mailingList",
+      "note": "The SU profile, its only readable own page, offers no mailing-list signup. Two searches found no website, and no Linktree exists under its Instagram handle; the Instagram itself was not read.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the SU profile, and no website or Linktree was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile's contact box lists only an Instagram handle, with no contact form. No website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "membership",
+      "note": "The SU profile only offers a log-in to join, with no fee or terms stated.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement appears on the SU profile, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "sessions",
+      "note": "The SU profile has a one-line description and lists no regular sessions.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-cambridge-university-pharmacology-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29063/"
+    },
+    {
+      "orgKey": "org-sock-society",
+      "item": "website",
+      "note": "The SU profile gives only a society email address and an About text, with no website link. Two web searches found no site for a Cambridge Sock Society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29031/"
+    },
+    {
+      "orgKey": "org-sock-society",
+      "item": "instagram",
+      "note": "The SU profile has no Instagram link; the only social icons belong to the SU footer. Two searches, one aimed at Instagram or Facebook, found no account.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29031/"
+    },
+    {
+      "orgKey": "org-sock-society",
+      "item": "facebook",
+      "note": "The SU profile has no Facebook link; the Facebook icon in the footer is the SU's own page. Two searches found no Facebook page for the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29031/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "mailingList",
+      "note": "The society's only working own page is a newly registered SU profile, which has no mailing-list signup. The old domain cambridgeuniyoga.com no longer resolves.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat. It shows only a society email address and a social handle.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, only a society email address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "membership",
+      "note": "The SU profile has an SU join button behind a login but gives no fee or membership terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "trials",
+      "note": "No trials or auditions are mentioned. The profile says no prior yoga or meditation experience is needed.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "sessions",
+      "note": "The profile says the society will offer regular yoga classes, meditation and breathwork, but gives no day or time. The old timetable domain cambridgeuniyoga.com does not resolve.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list. The old website's timetable page is unreachable.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-cambridge-university-yoga-society",
+      "item": "sport.kitCostNote",
+      "note": "The profile says nothing about mats or equipment costs.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29087/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "mailingList",
+      "note": "The SU profile has no mailing-list signup. A search for a website or link page found nothing.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "contactFormUrl",
+      "note": "There is no contact form, only a society email address [address withheld].",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "membership",
+      "note": "No fee or membership terms are given. The profile only says events are open to all students.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "sessions",
+      "note": "The profile says the society will hold weekly meetings but gives no day, time or place.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-the-black-mml-and-ames-society",
+      "item": "termcardUrl",
+      "note": "Film screenings, book club meetings and Year Abroad talks are described without dates. There is no term card.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29052/"
+    },
+    {
+      "orgKey": "org-cambridge-university-neurotechnology-society",
+      "item": "facebook",
+      "note": "The SU profile lists only a society email address; the Facebook icon in the footer is the SU's own page. A search for the society's Facebook found none.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29074/"
+    },
+    {
+      "orgKey": "org-cambridge-calisthenics-society",
+      "item": "sessions",
+      "note": "The SU profile says workouts are once a week at Coleridge Calisthenics Park, or the University Sports Centre if access is granted, but it gives no day or time. No website was found that could carry a timetable.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28961/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "mailingList",
+      "note": "The SU profile gives an SU role address and an Instagram handle, but no mailing list signup. Two searches found no Cambridge branch website, only a national magazine article credited to the Cambridge group.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and no other own page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "contactFormUrl",
+      "note": "The SU profile has a contact email but no web form, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "membership",
+      "note": "The SU profile only offers a log-in to join and states no fee or terms. The national body says membership is free, but the Cambridge group does not say so on its own page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "sessions",
+      "note": "The About text mentions meetings, debates and campaigns but no recurring day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-cambridge-socialist-students",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or events list, and no website was found. The Instagram account could not be read.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28934/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "mailingList",
+      "note": "The SU profile gives a society contact address and an Instagram handle, but no mailing list signup. A search found no website for the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and no other own page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has a contact email but no web form, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "membership",
+      "note": "The SU profile offers a log-in to join and states no fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement, though it describes a welcoming community.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "sessions",
+      "note": "The SU profile lists event types (food nights, games nights, talks, film screenings) but no recurring day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-iraq-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or events list, and no website was found. The Instagram account could not be read.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/10851/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "mailingList",
+      "note": "The SU profile mentions no mailing list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "membership",
+      "note": "The SU profile has only a log-in to join, with no fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "sessions",
+      "note": "The SU profile says it plans games nights and study sessions but gives no day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-big-scholars-society",
+      "item": "termcardUrl",
+      "note": "The SU profile lists no events or term card.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29100/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "mailingList",
+      "note": "The SU profile mentions no mailing list. Two searches found no own website, and no Linktree exists at the society's handle (404).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and no website or link page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, and no website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "membership",
+      "note": "The SU profile has only a log-in to join, with no fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "sessions",
+      "note": "The SU profile names its activity areas (awareness, fundraising, conferences) but gives no recurring day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-friends-of-david-nott-foundation",
+      "item": "termcardUrl",
+      "note": "The SU profile lists no dated events or term card.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/fdnfuoc/"
+    },
+    {
+      "orgKey": "org-nigerian-society",
+      "item": "mailingList",
+      "note": "The SU profile links only a Facebook group, Instagram and an email address, with no mailing list signup. The University's black students' societies page links only the SU profile, and two searches found no Linktree, website or list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9411/"
+    },
+    {
+      "orgKey": "org-nigerian-society",
+      "item": "chatChannels",
+      "note": "Neither the SU profile nor the University's black students' societies listing advertises a WhatsApp, Discord or other group chat. Two searches found no link page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9411/"
+    },
+    {
+      "orgKey": "org-medical-humanities-society",
+      "item": "mailingList",
+      "note": "The SU profile lists Instagram, Facebook and an email address, with no mailing list signup. Two searches found no own website or Linktree, only a partner's blog post about a joint event.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9281/"
+    },
+    {
+      "orgKey": "org-medical-humanities-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and two searches found no link page that does.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9281/"
+    },
+    {
+      "orgKey": "org-irish-society",
+      "item": "mailingList",
+      "note": "The SU profile lists a Facebook group, Instagram, an email address and a link to a separate admissions-advice site, with no mailing list signup. Two searches found no own website or Linktree.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8931/"
+    },
+    {
+      "orgKey": "org-irish-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no WhatsApp, Discord or other group chat, and two searches found no link page that does.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8931/"
+    },
+    {
+      "orgKey": "org-intercollegiate-debating-society",
+      "item": "mailingList",
+      "note": "The SU profile asks people to email the society or check its Facebook page for college captains, but it offers no mailing list to join. Two searches found no own website or link page, only SU listings and a Varsity article.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8881/"
+    },
+    {
+      "orgKey": "org-intercollegiate-debating-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and two searches found no link page that does.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8881/"
+    },
+    {
+      "orgKey": "org-intercollegiate-debating-society",
+      "item": "sessions",
+      "note": "The SU profile describes a planned weekly British Parliamentary debate between four colleges but gives no day or time. Searches found no published schedule.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8881/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "mailingList",
+      "note": "The SU profile, the society's only readable page, offers no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives only an email address as contact, with no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "membership",
+      "note": "The public SU profile shows a login-gated Join button but states no membership fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "sessions",
+      "note": "The about text describes gallery visits, exhibitions and publishing, but names no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-feminist-art-society",
+      "item": "termcardUrl",
+      "note": "The SU profile links no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29201/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "mailingList",
+      "note": "The SU profile is empty apart from the society's name and a login-gated Join button.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form or contact details.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "membership",
+      "note": "The public SU profile states no membership fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "sessions",
+      "note": "The SU profile has no about text and lists no regular sessions.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-wellbeing-society",
+      "item": "termcardUrl",
+      "note": "The SU profile links no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29191/"
+    },
+    {
+      "orgKey": "org-cambridge-classical-debating-society",
+      "item": "sessions",
+      "note": "The about text says the society plans bi-weekly debates but gives no day, time or venue. No other own page exists.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/29176/"
+    },
+    {
+      "orgKey": "org-real-estate-finance-and-investment-society",
+      "item": "contactFormUrl",
+      "note": "The old site had a contact-us page, but the whole site now returns 404. The SU profile offers only a secretary email address and no form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/curefis/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "mailingList",
+      "note": "The public SU profile shows only an SU society address, an Instagram handle and an aims statement, with no mailing list signup. Two searches found no website or Linktree.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and searches found no own site that would.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives an email address only, with no contact form. No own website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "membership",
+      "note": "The public profile says only that you must log in to join, and states no terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "sessions",
+      "note": "The SU profile has only a short aims statement, with no regular sessions.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cambridge-university-urban-planning-society",
+      "item": "termcardUrl",
+      "note": "The SU profile publishes no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28920/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "mailingList",
+      "note": "The public SU profile lists only a Facebook page, with no mailing-list signup. Two searches found no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "chatChannels",
+      "note": "Neither the SU profile nor the Proctors' register entry advertises a group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, and the society has no website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "membership",
+      "note": "The SU profile describes the society's aims and who it is for, Bulgarian students and alumni, but gives no membership fee or terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "accessibilityNote",
+      "note": "The SU profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "sessions",
+      "note": "The SU profile lists no recurring sessions or events.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-cantabulgarian",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list, and searches found no website or event listings.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/7251/"
+    },
+    {
+      "orgKey": "org-christian-fellowship",
+      "item": "contactFormUrl",
+      "note": "The Linktree's only form is a Google Form for prayer requests, and the society offers no general form for sending it a message. The SU profile lists an email address and Instagram but no contact form.",
+      "evidenceUrl": "https://linktr.ee/cucf"
+    },
+    {
+      "orgKey": "org-india-society-cambridge-university",
+      "item": "mailingList",
+      "note": "The SU profile is the society's only own page and it offers no mailing-list signup. indiasoc.co.uk, which a third-party directory names as the society's site, now hosts an unrelated casino affiliate page, and a search found no Linktree or list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuindiasoc/"
+    },
+    {
+      "orgKey": "org-india-society-cambridge-university",
+      "item": "chatChannels",
+      "note": "The SU profile lists only an email address, a Facebook page and a social handle, with no group chat. A search found no advertised WhatsApp or Discord group.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuindiasoc/"
+    },
+    {
+      "orgKey": "org-india-society-cambridge-university",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives email contact only. The society has no working website of its own, since its old domain now hosts an unrelated casino affiliate page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuindiasoc/"
+    },
+    {
+      "orgKey": "org-india-society-cambridge-university",
+      "item": "accessibilityNote",
+      "note": "The SU profile, the society's only own page, has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cuindiasoc/"
+    },
+    {
+      "orgKey": "org-hong-kong-postgraduate-scholars-association",
+      "item": "mailingList",
+      "note": "The SU profile says the group began as an informal mailing list, but it gives no way to join one. A search found no own website, Linktree or signup form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8771/"
+    },
+    {
+      "orgKey": "org-hong-kong-postgraduate-scholars-association",
+      "item": "chatChannels",
+      "note": "The SU profile lists only an email address, a Facebook page and a handle, with no group chat. A search found no advertised chat for this association.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8771/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "mailingList",
+      "note": "The SU profile, the choir's only reachable own page, has no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "chatChannels",
+      "note": "The SU profile has no current group chat. Its only extra link is an archived 2020 Freshers' Fair Teams chat file.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "contactFormUrl",
+      "note": "The SU profile offers email contact only, and the linked website no longer resolves.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "membership",
+      "note": "The SU profile gives no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "sessions",
+      "note": "The SU profile lists no rehearsal day or time, and a search found no published rehearsal schedule.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-gospel-choir",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or events list. The only events in search results were on a third-party church listing, not the choir's own pages.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8631/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "website",
+      "note": "The SU profile (CUDSA) has no description and no website link, and the Proctors' register gives only the SU profile as its website. Two searches found no own site; round 1 found cudsa.com parked and the SRCF path 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-consulting-society",
+      "item": "website",
+      "note": "The only site the SU profile links, www.camconsulting.org, now redirects to an unrelated third-party site, so it has lapsed. Two web searches found no other site run by the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8181/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "mailingList",
+      "note": "The SU profile, the society's only own page found, lists a role address [address withheld], an Instagram-style handle and a Discord invite, but no mailing-list signup. A search found no own website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "contactFormUrl",
+      "note": "There is no web contact form on the SU profile, and no own website exists that could host one.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "membership",
+      "note": "The SU profile gives no membership terms or fee; joining sits behind the SU login.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "sessions",
+      "note": "The SU profile promises watch parties and a real-life travel game at least once per term, but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-jet-lag-the-cambridge",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list, and the SU events listing showed no events from this society. The Jet Lag game on the SU events page from October 2025 was run by the Quadball Club, not this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28314/"
+    },
+    {
+      "orgKey": "org-climate-repair-society",
+      "item": "email",
+      "note": "The SU profile gives only an officer's personal-looking address, which is also used for mailing list requests, plus general SU addresses. A search found no society or role address on any other page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28212/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "mailingList",
+      "note": "Neither the SU profile nor the inaugural meeting page offers a mailing list signup. The only list found belongs to the Cambridge Interfaith Programme, not the society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "contactFormUrl",
+      "note": "Contact is through a society email and Instagram only. No web form was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "accessibilityNote",
+      "note": "Neither the SU profile nor the society's meeting page has an accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "sessions",
+      "note": "No regular meeting days or times are published. The only dated event found was the one-off inaugural meeting in May 2026.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-the-interfaith-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no events list or term card. The Interfaith Programme's current events page lists no events for this society.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/theinterfaithsociety/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "mailingList",
+      "note": "The SU profile (27789) lists only an Instagram account and a society email, with no mailing list signup. Two web searches found no website or other own page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "chatChannels",
+      "note": "The SU profile has no WhatsApp, Discord or other group chat link, and no other own pages turned up in searches.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives a society email ([address withheld]) and Instagram but no contact form. No own website was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement, and no other own page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "sessions",
+      "note": "The profile mentions socials, workshops and showcases but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-constructed-languages-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27789/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "mailingList",
+      "note": "The SU profile lists an email, Facebook and Instagram but no mailing list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "contactFormUrl",
+      "note": "The SU profile offers only an email address ([address withheld]) and social links, with no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "sessions",
+      "note": "The profile describes cultural, social and networking events but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-kenyan-society-of-cambridge-university",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27736/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives an email, Instagram, a lists.cam.ac.uk mailing list (soc-fhn) and a WhatsApp invite for enquiries, but no contact form. A search found no own website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "sessions",
+      "note": "The profile mentions regular formal swaps and networking dinners but gives no day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-formal-hall-networking-society",
+      "item": "termcardUrl",
+      "note": "The profile has no events list and says updates go out through the mailing list and social channels.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/formal_networking/"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-mcr",
+      "item": "email",
+      "note": "The Linktree and the MCR constitution give no MCR email address; the Linktree offers a Microsoft Forms questions/feedback form instead. A search found only college office addresses. The old MCR website (lucycavmcr.com) no longer resolves.",
+      "evidenceUrl": "https://linktr.ee/lucycavmcr"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-mcr",
+      "item": "facebook",
+      "note": "The Linktree links Instagram and college accounts but no MCR Facebook. The college Students' Union page links only the MCR Instagram and Linktree, and a search found only the college's own Facebook page.",
+      "evidenceUrl": "https://linktr.ee/lucycavmcr"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-mcr",
+      "item": "mailingList",
+      "note": "No public way to join an MCR mailing list appears on the Linktree or in the constitution. Postgraduates are emailed automatically as members, and the college runs a student circulation list, but the MCR does not advertise a signup.",
+      "evidenceUrl": "https://linktr.ee/lucycavmcr"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-jcr",
+      "item": "website",
+      "note": "The SU profile lists lccsu.org, but that domain returns NXDOMAIN (re-checked 4 Dec 2026). The college Students' Union page links only the JCR Instagram, and a fresh search found no other JCR website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/lucyjcr/"
+    },
+    {
+      "orgKey": "org-lucy-cavendish-jcr",
+      "item": "facebook",
+      "note": "The SU profile links only the JCR Instagram, and the college Students' Union page links only JCR and MCR Instagram plus the MCR Linktree. A fresh search found no JCR Facebook page, only the college's own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/lucyjcr/"
+    },
+    {
+      "orgKey": "org-portuguese-society-cambridge-university",
+      "item": "contactFormUrl",
+      "note": "The SU profile offers a role email and a Google Forms membership form, but no form for sending a message. The society's SRCF site serves only an empty directory index, and its /about/ page now returns 'Object not found'.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9611/"
+    },
+    {
+      "orgKey": "org-portuguese-society-cambridge-university",
+      "item": "accessibilityNote",
+      "note": "The SU profile says nothing about accessibility. The SRCF site has no content to check.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9611/"
+    },
+    {
+      "orgKey": "org-portuguese-society-cambridge-university",
+      "item": "sessions",
+      "note": "The SU profile lists only the society's aims and join links, with no recurring sessions or times.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9611/"
+    },
+    {
+      "orgKey": "org-portuguese-society-cambridge-university",
+      "item": "termcardUrl",
+      "note": "The only term card found is a Michaelmas 2020 one in the SU resources, which is out of date. Neither the SU profile nor the empty SRCF site has a current term card.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9611/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "mailingList",
+      "note": "The SU profile has only a role email, an Instagram handle and a short description, with no mailing-list signup. Two searches found no website or link page that might have one.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, and searches found no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "membership",
+      "note": "The SU profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "sessions",
+      "note": "The SU profile mentions socials, quizzes and tournaments only in general terms, with no recurring day or time. It may post a schedule on Instagram, which was not checked.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-pokemon-society",
+      "item": "termcardUrl",
+      "note": "The SU profile has no term card or event list, and searches found no website of its own. A term card may be on Instagram, which was not checked.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/9571/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "sessions",
+      "note": "The SU profile, the society's only own page, says members gather weekly to work through textbooks but gives no day, time or place.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-arknights-society",
+      "item": "mailingList",
+      "note": "The SU profile gives only a contact address and an Instagram handle, with no list signup. A web search found no own website, and the guessed Linktree and SRCF addresses return 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27546/"
+    },
+    {
+      "orgKey": "org-arknights-society",
+      "item": "sessions",
+      "note": "The SU profile mentions termly roguelike competitions and social gatherings but no regular day or time. No other own page exists that can be read.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27546/"
+    },
+    {
+      "orgKey": "org-physical-ai-founders-network-cambridge",
+      "item": "mailingList",
+      "note": "The SU profile gives only a contact address and an Instagram handle, with no list signup. A web search for the exact name found only the SU page, and the guessed Linktree and SRCF addresses return 404.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27507/"
+    },
+    {
+      "orgKey": "org-physical-ai-founders-network-cambridge",
+      "item": "sessions",
+      "note": "The SU profile lists speaker events, founder meetups, workshops and networking sessions but no recurring day or time. No other own page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27507/"
+    },
+    {
+      "orgKey": "org-barbie-society",
+      "item": "mailingList",
+      "note": "The SU profile lists only an Instagram handle. The society's Linktree under the same handle has no links at all, and the SRCF probes return 404.",
+      "evidenceUrl": "https://linktr.ee/cambarbiesoc"
+    },
+    {
+      "orgKey": "org-barbie-society",
+      "item": "chatChannels",
+      "note": "Neither the SU profile nor the society's empty Linktree advertises a group chat.",
+      "evidenceUrl": "https://linktr.ee/cambarbiesoc"
+    },
+    {
+      "orgKey": "org-pembroke-art-society",
+      "item": "mailingList",
+      "note": "The SU profile lists only Instagram and a grant link, with no mailing list. No Linktree or SRCF site exists (both 404), and the college societies page was blocked (403).",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27422/"
+    },
+    {
+      "orgKey": "org-pembroke-art-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat, and no link page was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27422/"
+    },
+    {
+      "orgKey": "org-international-veterinary-students-association",
+      "item": "mailingList",
+      "note": "The SU profile lists only Instagram. The vet school societies page and the 2026 exchange news item give no way to join. No Linktree or SRCF site exists.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27398/"
+    },
+    {
+      "orgKey": "org-international-veterinary-students-association",
+      "item": "chatChannels",
+      "note": "No group chat appears on the SU profile or on the department pages about the chapter.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27398/"
+    },
+    {
+      "orgKey": "org-pathology-society",
+      "item": "contactFormUrl",
+      "note": "The only form on the Linktree is the mailing list signup. The SU profile gives an email address but has no contact form.",
+      "evidenceUrl": "https://linktr.ee/campathsoc"
+    },
+    {
+      "orgKey": "org-pathology-society",
+      "item": "membership",
+      "note": "Neither the SU profile nor the Linktree states membership terms or a fee. The WhatsApp group is described as free to join.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27368/"
+    },
+    {
+      "orgKey": "org-pathology-society",
+      "item": "accessibilityNote",
+      "note": "Neither the SU profile nor the Linktree says anything about accessibility.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27368/"
+    },
+    {
+      "orgKey": "org-the-zine-society",
+      "item": "website",
+      "note": "The SU profile links no website. The society's Linktree lists only Instagram and an email address. A search found only the SU profile, an OutSavvy ticketing organiser page and press coverage, and none of these is an own site.",
+      "evidenceUrl": "https://linktr.ee/thecambridgezinesociety"
+    }
+  ]
+}
