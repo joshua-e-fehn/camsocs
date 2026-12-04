@@ -84,10 +84,18 @@ export const membershipValidator = v.object({
   ),
   bursaryNote: v.optional(v.string()),
   collegeReimbursable: v.optional(v.boolean()),
+  /** Who may be (or is) a member, as the source states it. */
+  eligibility: v.optional(v.string()),
+  /** True only when the source says everyone in a group is a member (a JCR, an MCR). */
+  automatic: v.optional(v.boolean()),
+  /** A fee stated without an amount, or that membership is not needed to take part. */
+  feeNote: v.optional(v.string()),
 })
 
 export const trialsValidator = v.object({
   required: v.boolean(),
+  /** The team or squad the trials select for, when not the whole group. */
+  appliesTo: v.optional(v.string()),
   dates: v.optional(v.array(v.string())),
   note: v.optional(v.string()),
 })
@@ -110,6 +118,8 @@ export const mailingListValidator = v.object({
   platform: v.optional(literalUnion(MAILING_LIST_PLATFORMS)),
   address: v.optional(v.string()),
   signupUrl: v.optional(v.string()),
+  /** How to get onto the list when there is no sign-up link ("email the Secretary"). */
+  howToJoin: v.optional(v.string()),
 })
 
 export const socialValidator = v.object({
@@ -394,7 +404,12 @@ export const ORGANISATION_SPECS: Record<(typeof ORGANISATION_FIELDS)[number], Fi
   contactFormUrl: url(),
   mailingList: scalar(mailingListValidator, {
     tracked: true,
-    check: urlsIn((m) => [m.signupUrl]),
+    check: (value) => {
+      const howToJoin = (value as { howToJoin?: unknown }).howToJoin
+      if (typeof howToJoin === "string" && INVITE_LINK.test(howToJoin))
+        return "chat invite links are never stored"
+      return urlsIn((m) => [m.signupUrl])(value)
+    },
   }),
   socials: union(socialValidator, (item) => socialKey(item as { platform: string; url: string }), {
     tracked: true,
