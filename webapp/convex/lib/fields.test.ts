@@ -135,6 +135,18 @@ describe("field checks", () => {
     expect(
       check(ORGANISATION_SPECS.chatChannels, [{ platform: "discord", howToJoin: "discord.gg/x" }]),
     ).toMatch(/never stored/)
+    // A shortener can lead to an invite, in a chat's or a mailing list's text.
+    expect(
+      check(ORGANISATION_SPECS.chatChannels, [
+        { platform: "whatsapp", howToJoin: "Join via tiny.cc/cambridgechristians" },
+      ]),
+    ).toMatch(/shortener/)
+    expect(
+      check(ORGANISATION_SPECS.mailingList, { howToJoin: "Sign up at bit.ly/cuxyz-list" }),
+    ).toMatch(/shortener/)
+    expect(
+      check(ORGANISATION_SPECS.mailingList, { howToJoin: "Email the Secretary to be added." }),
+    ).toBeNull()
   })
 
   test("an external event's page is never an invite, a form or a link shortener", () => {

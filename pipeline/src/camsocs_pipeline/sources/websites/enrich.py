@@ -785,7 +785,7 @@ class Enricher:
         # society host) is one owner's whole site, not a page of another's.
         # On github.io or notion.site only when the host or repository is
         # named after the society (a person's or a college's otherwise).
-        sub_page = not is_site_root(fetched[0].url, named=lambda name: _named_after(name, target))
+        sub_page = _sub_page(fetched[0].url, target)
 
         # Socials: links and JSON-LD sameAs, one choice per platform.
         # Candidates are counted per account however a page wrote the link
@@ -796,9 +796,7 @@ class Enricher:
         # On a host that is not named after the society (a gym's or a
         # parent club's site), an account counts only when it is named after
         # the society: the host's own accounts sit in its pages' content too.
-        foreign_host = sub_page and not any(
-            word in host_of(fetched[0].url) for word in _name_words(target)
-        )
+        foreign_host = _foreign_host(fetched[0].url, target)
         for item in pages:
             assert item.page is not None
             urls = [link.url for link in item.page.links if not sub_page or link.region == "main"]
@@ -838,7 +836,7 @@ class Enricher:
         # host that is not named after the society an invite names nobody, so
         # it could be the host's own. A college's student union lists its
         # societies' and residents' chats, so none is read off its site.
-        if not foreign_host and target.org_type not in STUDENT_UNION_TYPES:
+        if chats_readable(fetched[0].url, target):
             chats: dict[str, str] = {}
             for item in pages:
                 assert item.page is not None
@@ -1246,7 +1244,15 @@ class Enricher:
             )
             return
         ExtractionMapper(
-            target, pages, buckets, call, found, links, result, sporty=is_sporty(target)
+            target,
+            pages,
+            buckets,
+            call,
+            found,
+            links,
+            result,
+            sporty=is_sporty(target),
+            chats=chats_readable(pages[0].url, target),
         ).map(extraction)
 
     # -- Linktree ------------------------------------------------------------------------------
@@ -1811,6 +1817,29 @@ def _named_after(account: str, target: Target) -> bool:
     compact = re.sub(r"[^a-z0-9]", "", account.lower())
     tokens = _name_words(target) | {t for t in target.words if len(t) >= 3}
     return any(token in compact for token in tokens - _COMMON_WORDS)
+
+
+def _sub_page(home: str, target: Target) -> bool:
+    """Whether the site read is a page of a bigger site, not a whole site of
+    its own (`links.is_site_root`: a free site builder's root is one owner's
+    site; on github.io or notion.site only when named after the society)."""
+    return not is_site_root(home, named=lambda name: _named_after(name, target))
+
+
+def _foreign_host(home: str, target: Target) -> bool:
+    """Whether the site read is a page (`_sub_page`) of a host not named
+    after the society (a gym's or a parent club's site): that host's own
+    accounts, chats and forms sit in the page's content too."""
+    return _sub_page(home, target) and not any(
+        word in host_of(home) for word in _name_words(target)
+    )
+
+
+def chats_readable(home: str, target: Target) -> bool:
+    """Whether group chats may be read off the site at `home`, by links or by
+    the LLM: not on a foreign host (`_foreign_host`), and not on a college
+    student union's site, which lists its societies' and residents' chats."""
+    return not _foreign_host(home, target) and target.org_type not in STUDENT_UNION_TYPES
 
 
 def _prompt_links(pages: list[Fetched]) -> list[Link]:

@@ -306,6 +306,13 @@ function Membership({ membership }: { membership: NonNullable<OrgPublic["members
           ))}
         </ul>
       )}
+      {membership.eligibility && (
+        <p>
+          {membership.automatic && <span className="font-medium">Automatic: </span>}
+          {plainLine(membership.eligibility)}
+        </p>
+      )}
+      {membership.feeNote && <p>{plainLine(membership.feeNote)}</p>}
       {membership.bursaryNote && <p>{plainLine(membership.bursaryNote)}</p>}
       {membership.collegeReimbursable && (
         <p className="text-muted-foreground">Some colleges reimburse membership.</p>
@@ -517,7 +524,10 @@ export function OrgProfile({
       meta: meta.trials,
       value: org.trials && (
         <div className="flex flex-col gap-1">
-          <span>{org.trials.required ? "Required" : "Not required"}</span>
+          <span>
+            {org.trials.required ? "Required" : "Not required"}
+            {org.trials.appliesTo && ` for ${plainLine(org.trials.appliesTo)}`}
+          </span>
           {org.trials.dates && org.trials.dates.length > 0 && (
             <span className="font-mono text-xs">
               {org.trials.dates.map(formatDateOrText).join(", ")}
@@ -608,20 +618,23 @@ export function OrgProfile({
     {
       label: "Mailing list",
       meta: meta.mailingList,
-      value: org.mailingList && (org.mailingList.signupUrl || org.mailingList.platform) && (
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          {org.mailingList.signupUrl && (
-            <ExternalLink href={org.mailingList.signupUrl} outbound={{ kind: "other" }}>
-              Sign up
-            </ExternalLink>
-          )}
-          {org.mailingList.platform && (
-            <span className="text-muted-foreground">
-              {MAILING_LIST_PLATFORM_LABELS[org.mailingList.platform]}
-            </span>
-          )}
-        </span>
-      ),
+      value: org.mailingList &&
+        (org.mailingList.signupUrl || org.mailingList.platform || org.mailingList.howToJoin) && (
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            {org.mailingList.signupUrl && (
+              <ExternalLink href={org.mailingList.signupUrl} outbound={{ kind: "other" }}>
+                Sign up
+              </ExternalLink>
+            )}
+            {org.mailingList.howToJoin && <span>{plainLine(org.mailingList.howToJoin)}</span>}
+            {org.mailingList.platform &&
+              !(org.mailingList.platform === "other" && org.mailingList.howToJoin) && (
+                <span className="text-muted-foreground">
+                  {MAILING_LIST_PLATFORM_LABELS[org.mailingList.platform]}
+                </span>
+              )}
+          </span>
+        ),
     },
     // Shown only when there is one: most societies have none, and an
     // address or a form is enough.

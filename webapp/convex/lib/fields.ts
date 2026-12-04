@@ -84,10 +84,18 @@ export const membershipValidator = v.object({
   ),
   bursaryNote: v.optional(v.string()),
   collegeReimbursable: v.optional(v.boolean()),
+  /** Who may be (or is) a member, as the source states it. */
+  eligibility: v.optional(v.string()),
+  /** True only when the source says everyone in a group is a member (a JCR, an MCR). */
+  automatic: v.optional(v.boolean()),
+  /** A fee stated without an amount, or that membership is not needed to take part. */
+  feeNote: v.optional(v.string()),
 })
 
 export const trialsValidator = v.object({
   required: v.boolean(),
+  /** The team or squad the trials select for, when not the whole group. */
+  appliesTo: v.optional(v.string()),
   dates: v.optional(v.array(v.string())),
   note: v.optional(v.string()),
 })
@@ -110,6 +118,8 @@ export const mailingListValidator = v.object({
   platform: v.optional(literalUnion(MAILING_LIST_PLATFORMS)),
   address: v.optional(v.string()),
   signupUrl: v.optional(v.string()),
+  /** How to get onto the list when there is no sign-up link ("email the Secretary"). */
+  howToJoin: v.optional(v.string()),
 })
 
 export const socialValidator = v.object({
@@ -209,6 +219,21 @@ function urlsIn(pick: (item: Record<string, unknown>) => unknown[]): Check {
 
 const INVITE_LINK =
   /(chat\.whatsapp\.com|discord\.gg|discord\.com\/invite|t\.me\/|join\.slack\.com|groupme\.com\/join)/i
+
+/** A link shortener named in text, with or without a scheme ("tiny.cc/x"): it
+ * can lead to a chat invite, so a how-to-join text never holds one. */
+const SHORT_LINK =
+  /\b(?:bit\.ly|tinyurl\.com|tiny\.cc|t\.co|ow\.ly|lnkd\.in|buff\.ly|rebrand\.ly|cutt\.ly|shorturl\.at|is\.gd|forms\.gle|linktr\.ee)\//i
+
+/** Why a chat's or a mailing list's how-to-join text cannot be stored, or null. */
+const joinTextProblem = (howToJoin: unknown): string | null =>
+  typeof howToJoin !== "string"
+    ? null
+    : INVITE_LINK.test(howToJoin)
+      ? "chat invite links are never stored"
+      : SHORT_LINK.test(howToJoin)
+        ? "a link shortener can hide a chat invite"
+        : null
 
 /** An external event's own page: an http(s) URL, never a chat invite. */
 /** Forms and link shorteners: never an event's own page (a shortener can lead to an
@@ -394,19 +419,16 @@ export const ORGANISATION_SPECS: Record<(typeof ORGANISATION_FIELDS)[number], Fi
   contactFormUrl: url(),
   mailingList: scalar(mailingListValidator, {
     tracked: true,
-    check: urlsIn((m) => [m.signupUrl]),
+    check: (value) =>
+      joinTextProblem((value as { howToJoin?: unknown }).howToJoin) ??
+      urlsIn((m) => [m.signupUrl])(value),
   }),
   socials: union(socialValidator, (item) => socialKey(item as { platform: string; url: string }), {
     tracked: true,
     check: urlsIn((s) => [s.url]),
   }),
   chatChannels: union(chatChannelValidator, (item) => (item as { platform: string }).platform, {
-    check: each((item) => {
-      const howToJoin = (item as { howToJoin?: unknown }).howToJoin
-      return typeof howToJoin === "string" && INVITE_LINK.test(howToJoin)
-        ? "chat invite links are never stored"
-        : null
-    }),
+    check: each((item) => joinTextProblem((item as { howToJoin?: unknown }).howToJoin)),
   }),
 }
 
