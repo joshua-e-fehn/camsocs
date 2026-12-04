@@ -37,6 +37,15 @@ Rules that are easy to get wrong, and where they are enforced:
   voter groups with their creators' names. It is never read.
 - A social URL typed into the website slot (Linktree, Instagram, …) is a
   social, not a website. A chat invite is only ever a platform.
+- **Links written as text count** (2026-12-04): an ``http(s)://`` URL pasted
+  into a description is read like an anchor (an invite still gives only its
+  platform). A mailing list said in words is read only when no list link
+  is: a hosted form in a paragraph that says "mailing list" / "newsletter"
+  (the anchor naming the list, else the paragraph's only form), the Sympa
+  list search beside such wording (``{"platform": "sympa"}``, no URL
+  constructed), or the SU membership named as the way onto the list (the
+  profile URL, ``secondary``). "Join our WhatsApp group" without an invite
+  is an ``inferred`` chat channel, used only when no invite is found.
 - **"<Name> is no longer active."** The SU answers a closed society's profile
   with a 200 error page saying so (ENG-286). That page claims ``defunct``
   (so `status` derives to ``archived``) and nothing else. Every readable
@@ -67,6 +76,7 @@ from camsocs_pipeline.models.observation import (
 from camsocs_pipeline.sources.base import FetchResult
 from camsocs_pipeline.sources.links import (
     absolute_url,
+    bare_urls,
     chat_platform,
     classify_email,
     email_domain,
@@ -82,6 +92,7 @@ from camsocs_pipeline.sources.links import (
     withhold_private,
 )
 from camsocs_pipeline.sources.markdown import html_to_markdown, html_to_text
+from camsocs_pipeline.sources.websites.links import is_form_service
 
 SU_ORIGIN = "https://www.cambridgesu.co.uk"
 DIRECTORY_URL = f"{SU_ORIGIN}/opportunities/societies/"
@@ -245,7 +256,14 @@ class Profile:
     resources: list[Resource] = field(default_factory=list)
     #: Links found in the descriptions and resources, by what they are.
     mailing_list: dict[str, str] | None = None
+    #: How the mailing list was read (`MAILING_LIST_RULES`).
+    mailing_list_rule: str = "link"
+    #: The description's sentence a text-only mailing-list reading rests on.
+    mailing_list_text: str | None = None
     chat_platforms: list[str] = field(default_factory=list)
+    #: Chat platforms the text says the society has, with no invite link
+    #: ("Join our WhatsApp community"): used only when no invite is found.
+    chat_mentions: list[str] = field(default_factory=list)
     role_emails: list[dict[str, str]] = field(default_factory=list)
     talks_list_ids: list[str] = field(default_factory=list)
     google_calendar_ids: list[str] = field(default_factory=list)
@@ -266,6 +284,18 @@ _TICKETING = (
     ("eventbrite.co.uk", re.compile(r"^/o/[^/]+")),
     ("eventbrite.com", re.compile(r"^/o/[^/]+")),
 )
+
+
+#: How a profile's mailing list was read → (extractor rule, evidence). A
+#: list link or address is the society's own (primary); the SU membership
+#: named as the way onto the list points at the login-gated profile, so it is
+#: secondary and any real list link outranks it.
+MAILING_LIST_RULES: dict[str, tuple[str, str]] = {
+    "link": ("mailing_list", EVIDENCE),
+    "form": ("mailing_list.form", EVIDENCE),
+    "sympa_search": ("mailing_list.sympa_search", EVIDENCE),
+    "membership": ("mailing_list.membership", "secondary"),
+}
 
 
 _INACTIVE = re.compile(r"^(?P<name>.+?)\s+is no longer active\.?$")
@@ -320,9 +350,22 @@ def parse_profile(html: str, url: str) -> Profile:
         if resource_url and title:
             profile.resources.append(Resource(title=title, url=resource_url))
 
-    for node in (short, long):
-        if node is not None:
-            _read_links(node, url, profile)
+    nodes = [node for node in (short, long) if node is not None]
+    for node in nodes:
+        _read_links(node, url, profile)
+    # Readings from wording come after every link: a real list link wins.
+    for node in nodes:
+        _read_list_blocks(node, url, profile)
+    texts = [html_to_text(node) for node in nodes]
+    if profile.mailing_list is None:
+        sentence = _membership_list_sentence(texts)
+        if sentence is not None:
+            profile.mailing_list = {"platform": "other", "signupUrl": url}
+            profile.mailing_list_rule = "membership"
+            profile.mailing_list_text = sentence
+    for platform in _chat_mentions(texts):
+        if platform not in profile.chat_mentions:
+            profile.chat_mentions.append(platform)
     return profile
 
 
@@ -395,8 +438,136 @@ def _read_links(node: LexborNode, base_url: str, profile: Profile) -> None:
         if url is None:
             continue
         _read_url(url, profile)
-    for address in _ADDRESS.findall(node.text(separator=" ")):
+    text = node.text(separator=" ")
+    # A link the society pasted as text, not as an anchor ("join the Discord
+    # server (https://discord.gg/…)"): read the same way. An invite still
+    # gives only its platform.
+    for url in _text_urls(text):
+        _read_url(url, profile)
+    for address in _ADDRESS.findall(text):
         _read_address(address.rstrip("."), profile)
+
+
+def _text_urls(text: str) -> list[str]:
+    """The http(s) URLs written out in plain text, in order (a bare domain
+    without a scheme is too often a sentence's typo to read as a link)."""
+    out: list[str] = []
+    for token in bare_urls(text):
+        if not re.match(r"^https?://", token, re.IGNORECASE):
+            continue
+        url = absolute_url(unwrap_redirect(token))
+        if url is not None and url not in out:
+            out.append(url)
+    return out
+
+
+#: Wording that says a block is about the mailing list.
+_LIST_WORDS = re.compile(r"mailing[- ]?list|newsletter|e-?mail(ing)? list", re.IGNORECASE)
+#: Query parameters a form link carries only for tracking.
+_FORM_TRACKING = re.compile(r"^(usp|fbclid|utm_\w+|igsh|igshid)$", re.IGNORECASE)
+
+
+def _read_list_blocks(node: LexborNode, base_url: str, profile: Profile) -> None:
+    """Mailing lists a description names in words, block by block (a
+    paragraph or list item), when no list link was read:
+
+    - a hosted form (Google Forms, Jotform, …) in a block that says
+      "mailing list" or "newsletter": the anchor whose own text names the
+      list, else the block's only form link (two forms and no such anchor —
+      "our mailing list or our membership form" — are left alone);
+    - a link to the Sympa list search in a block that says "mailing list":
+      the list is on Sympa, but no sign-up URL is ever constructed.
+    """
+    if profile.mailing_list is not None:
+        return
+    blocks = node.css("p, li") or [node]
+    for block in blocks:
+        text = html_to_text(block)
+        if not _LIST_WORDS.search(text):
+            continue
+        forms: list[tuple[str, str]] = []  # (url, anchor text)
+        sympa = False
+        anchored: set[str] = set()
+        for anchor in block.css("a[href]"):
+            href = (anchor.attributes.get("href") or "").strip()
+            url = absolute_url(unwrap_redirect(href), base_url)
+            if url is None:
+                continue
+            anchored.add(url)
+            if is_form_service(url):
+                forms.append((url, html_to_text(anchor)))
+            sympa = sympa or _is_sympa_page(url)
+        for url in _text_urls(block.text(separator=" ")):
+            if url in anchored:
+                continue
+            if is_form_service(url):
+                forms.append((url, ""))
+            sympa = sympa or _is_sympa_page(url)
+        named = [url for url, label in forms if _LIST_WORDS.search(label)]
+        distinct = list(dict.fromkeys(url for url, _label in forms))
+        chosen = named[0] if named else (distinct[0] if len(distinct) == 1 else None)
+        if chosen is not None:
+            profile.mailing_list = {"platform": "other", "signupUrl": _without_tracking(chosen)}
+            profile.mailing_list_rule = "form"
+            return
+        if sympa:
+            profile.mailing_list = {"platform": "sympa"}
+            profile.mailing_list_rule = "sympa_search"
+            return
+
+
+def _is_sympa_page(url: str) -> bool:
+    return host_of(url) == "lists.cam.ac.uk" and urlsplit(url).path.lower().startswith("/sympa")
+
+
+def _without_tracking(url: str) -> str:
+    parts = urlsplit(url)
+    query = "&".join(
+        pair
+        for pair in parts.query.split("&")
+        if pair and not _FORM_TRACKING.match(pair.split("=", 1)[0])
+    )
+    return parts._replace(query=query, fragment="").geturl()
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+#: "please get a free membership", "add a membership to your basket".
+_MEMBERSHIP_ROUTE = re.compile(
+    r"\b(buy|add|get|take|purchas\w*)\b[^.!?]{0,40}\bmembership\b", re.IGNORECASE
+)
+
+
+def _membership_list_sentence(texts: list[str]) -> str | None:
+    """The sentence that makes the SU membership the way onto the mailing
+    list ("If you'd like to be on our mailing list, please do get a free
+    membership on the SU website!"), if a description has one."""
+    for text in texts:
+        for sentence in _SENTENCE_END.split(text):
+            if re.search(r"mailing ?list", sentence, re.IGNORECASE) and _MEMBERSHIP_ROUTE.search(
+                sentence
+            ):
+                return withhold_private(sentence.strip())
+    return None
+
+
+#: "Join our WhatsApp community", "join our mailing list and WhatsApp group":
+#: the society's own channel, said in words, without an invite link.
+_CHAT_MENTION = re.compile(
+    r"\b(?:join|add yourself to)\b[^.!?\n]{0,40}?\bour\b[^.!?\n]{0,30}?"
+    r"\b(whats\s?app|discord|telegram|slack|groupme)\b\s*"
+    r"(?:group\s?chat|group|server|community|chat|channel)s?\b",
+    re.IGNORECASE,
+)
+
+
+def _chat_mentions(texts: list[str]) -> list[str]:
+    out: list[str] = []
+    for text in texts:
+        for match in _CHAT_MENTION.finditer(text):
+            platform = re.sub(r"\s", "", match.group(1).lower())
+            if platform not in out:
+                out.append(platform)
+    return out
 
 
 def _read_address(address: str, profile: Profile) -> None:
@@ -673,10 +844,30 @@ def profile_observation(entry: DirectoryEntry, profile: Profile, page: FetchResu
         resource, dated = termcard
         fields.append(found("termcardUrl", resource.url, "termcard", inferred=not dated))
     if profile.mailing_list is not None:
-        fields.append(found("mailingList", profile.mailing_list, "mailing_list"))
+        rule, evidence = MAILING_LIST_RULES[profile.mailing_list_rule]
+        fields.append(
+            parser_field(
+                "mailingList",
+                profile.mailing_list,
+                extractor=f"su_profile.{rule}",
+                evidence=evidence,
+                value_raw=profile.mailing_list_text,
+            )
+        )
     if profile.chat_platforms:
         fields.append(
             found("chatChannels", [{"platform": p} for p in profile.chat_platforms], "chat")
+        )
+    elif profile.chat_mentions:
+        # Said in words only: a heuristic reading, so an invite a website or
+        # Linktree gives outranks it.
+        fields.append(
+            found(
+                "chatChannels",
+                [{"platform": p} for p in profile.chat_mentions],
+                "chat.mention",
+                inferred=True,
+            )
         )
     if profile.role_emails:
         fields.append(found("roleEmails", profile.role_emails, "role_emails"))
