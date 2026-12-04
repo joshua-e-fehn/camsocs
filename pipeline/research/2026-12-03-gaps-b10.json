@@ -1,0 +1,817 @@
+{
+  "file": "pipeline/research/2026-12-03-gaps-b10.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-cambridge-impronauts",
+      "item": "chatChannels",
+      "note": "Contact page lists email, social accounts and a Facebook open-workshops group; no WhatsApp, Discord or other chat group advertised.",
+      "evidenceUrl": "https://impronauts.com/?page_id=58"
+    },
+    {
+      "orgKey": "org-cambridge-impronauts",
+      "item": "contactFormUrl",
+      "note": "Contact Us page gives an email address and social links only, no web form.",
+      "evidenceUrl": "https://impronauts.com/?page_id=58"
+    },
+    {
+      "orgKey": "org-cambridge-impronauts",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on home, contact or auditions pages.",
+      "evidenceUrl": "https://impronauts.com/"
+    },
+    {
+      "orgKey": "org-jazz-society",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other chat group on home, contact, membership, events, about or perform pages; only Instagram, Facebook and Spotify links.",
+      "evidenceUrl": "http://camjazzsoc.com/contact"
+    },
+    {
+      "orgKey": "org-jazz-society",
+      "item": "sessions",
+      "note": "Site says it hosts 4 Gig Nights per Michaelmas and Lent term at Hidden Rooms, but gives no regular weekly or fortnightly session with a day and time.",
+      "evidenceUrl": "http://camjazzsoc.com/membership"
+    },
+    {
+      "orgKey": "org-jazz-society",
+      "item": "termcardUrl",
+      "note": "Events page's Upcoming Events section is empty; the homepage list is stale (Lent 2025 dates). The JazzCalendar page is a city-wide listings sheet, not the society's term card.",
+      "evidenceUrl": "http://camjazzsoc.com/events"
+    },
+    {
+      "orgKey": "org-karate-club",
+      "item": "chatChannels",
+      "note": "No WhatsApp or other chat group listed on home, training, events, fees or contact pages; only a Facebook group, Instagram and YouTube.",
+      "evidenceUrl": "http://www.cukc.org/comm.php"
+    },
+    {
+      "orgKey": "org-karate-club",
+      "item": "contactFormUrl",
+      "note": "Contact link goes to the committee page, which has obscured role email links but no web form.",
+      "evidenceUrl": "http://www.cukc.org/comm.php"
+    },
+    {
+      "orgKey": "org-concert-band",
+      "item": "chatChannels",
+      "note": "Band's CMP page mentions no chat group; its linked own site uccb.soc.srcf.net returns HTTP 410 Gone.",
+      "evidenceUrl": "https://www.cmp.cam.ac.uk/opportunities/entry/university-of-cambridge-concert-band/"
+    },
+    {
+      "orgKey": "org-concert-band",
+      "item": "contactFormUrl",
+      "note": "Page gives a personal contact email and the CMP general contact page; no band contact form.",
+      "evidenceUrl": "https://www.cmp.cam.ac.uk/opportunities/entry/university-of-cambridge-concert-band/"
+    },
+    {
+      "orgKey": "org-concert-band",
+      "item": "accessibilityNote",
+      "note": "Only the University's general site accessibility statement is linked; nothing specific to the band or its rehearsal venue.",
+      "evidenceUrl": "https://www.cmp.cam.ac.uk/opportunities/entry/university-of-cambridge-concert-band/"
+    },
+    {
+      "orgKey": "org-concert-band",
+      "item": "termcardUrl",
+      "note": "No band concert dates listed; it links only a CMP-wide term brochure and CMP events page. Rehearsals are Mondays 7:30pm at St Giles' Church.",
+      "evidenceUrl": "https://www.cmp.cam.ac.uk/opportunities/entry/university-of-cambridge-concert-band/"
+    },
+    {
+      "orgKey": "org-cambridge-university-australian-and-new-zealand-society",
+      "item": "chatChannels",
+      "note": "The home page offers only a mailing-list signup and links to Instagram, Facebook and LinkedIn. It advertises no WhatsApp, Discord or other group chat. The /contact and /about URLs return 404.",
+      "evidenceUrl": "https://www.cuanzs.co.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-university-australian-and-new-zealand-society",
+      "item": "accessibilityNote",
+      "note": "The only related text on the home and events pages is the Wix keyboard hint about using tab to move through the menu. There is no access statement.",
+      "evidenceUrl": "https://www.cuanzs.co.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-university-australian-and-new-zealand-society",
+      "item": "termcardUrl",
+      "note": "The events section has only 2023-24 and 2024-25 recap pages, which are photo galleries. There is no term card or event list for 2026-27.",
+      "evidenceUrl": "https://www.cuanzs.co.uk/copy-of-2023-24"
+    },
+    {
+      "orgKey": "org-clare-college-cutty-sark-investment-society",
+      "item": "mailingList",
+      "note": "The home, join and events pages have no mailing-list signup. Updates go through a WhatsApp group (WhatsApp invite on the join and events pages) and a free Google Form to join the society.",
+      "evidenceUrl": "https://www.cuttysarkinvestmentsociety.co.uk/joinus"
+    },
+    {
+      "orgKey": "org-clare-college-cutty-sark-investment-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by a society email address ([address withheld]) and social links only. No web contact form was found.",
+      "evidenceUrl": "https://www.cuttysarkinvestmentsociety.co.uk/joinus"
+    },
+    {
+      "orgKey": "org-clare-college-cutty-sark-investment-society",
+      "item": "accessibilityNote",
+      "note": "The home, join and events pages make no statement about accessibility.",
+      "evidenceUrl": "https://www.cuttysarkinvestmentsociety.co.uk/"
+    },
+    {
+      "orgKey": "org-clay-pigeon-shooting-club",
+      "item": "mailingList",
+      "note": "The join page sends people to email the club, follow its Instagram or join its Facebook group. It offers no mailing-list signup.",
+      "evidenceUrl": "https://www.cucpsc.com/join-us"
+    },
+    {
+      "orgKey": "org-clay-pigeon-shooting-club",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other chat group is advertised. The only community channel is a Facebook group.",
+      "evidenceUrl": "https://www.cucpsc.com/join-us"
+    },
+    {
+      "orgKey": "org-clay-pigeon-shooting-club",
+      "item": "contactFormUrl",
+      "note": "Questions go to a club email address ([address withheld]). No web contact form appears on the home, about or join pages.",
+      "evidenceUrl": "https://www.cucpsc.com/join-us"
+    },
+    {
+      "orgKey": "org-effective-altruism-cambridge",
+      "item": "membership",
+      "note": "The home and about/FAQ pages give no membership terms or fee. They offer only a mailing-list signup and committee applications. The only cost mentioned is that the Fellowship is free.",
+      "evidenceUrl": "https://www.eacambridge.org/about-and-faq"
+    },
+    {
+      "orgKey": "org-united-nations-association",
+      "item": "chatChannels",
+      "note": "The membership, contact and events pages point to a weekly newsletter mailing list, a contact form, Facebook and Instagram. No WhatsApp, Discord or other group chat is advertised.",
+      "evidenceUrl": "https://www.cuuna.org/copy-of-get-involved"
+    },
+    {
+      "orgKey": "org-united-nations-association",
+      "item": "accessibilityNote",
+      "note": "The only related text on the home, membership, contact and events pages is the Wix keyboard menu hint. There is no venue access or access-needs statement.",
+      "evidenceUrl": "https://www.cuuna.org/events"
+    },
+    {
+      "orgKey": "org-cambridge-university-musical-theatre-society",
+      "item": "chatChannels",
+      "note": "The home, contact, membership, welfare, bar nights and What's On pages mention no WhatsApp, Discord or other group chat. Updates are sent to Facebook.",
+      "evidenceUrl": "https://www.cumts.co.uk/contact"
+    },
+    {
+      "orgKey": "org-cambridge-university-musical-theatre-society",
+      "item": "accessibilityNote",
+      "note": "The welfare, contact and membership pages have no access statement or access contact. The welfare page has only feedback forms.",
+      "evidenceUrl": "https://www.cumts.co.uk/welfare"
+    },
+    {
+      "orgKey": "org-cambridge-university-musical-theatre-society",
+      "item": "sessions",
+      "note": "Bar nights run 'two to three times every term', but no fixed day or time is given. Workshops are mentioned with no schedule.",
+      "evidenceUrl": "https://www.cumts.co.uk/bar-nights"
+    },
+    {
+      "orgKey": "org-archimedeans",
+      "item": "chatChannels",
+      "note": "The home and contact pages give only a mailing list, a membership form and role email addresses. No group chat is advertised.",
+      "evidenceUrl": "https://archim.org.uk/"
+    },
+    {
+      "orgKey": "org-archimedeans",
+      "item": "contactFormUrl",
+      "note": "The Contact Us page lists role email addresses ([address withheld]) and a postal address only. There is no contact form.",
+      "evidenceUrl": "https://archim.org.uk/contact-us/"
+    },
+    {
+      "orgKey": "org-archimedeans",
+      "item": "accessibilityNote",
+      "note": "The home, contact and past talks pages have no statement about venue access or access needs.",
+      "evidenceUrl": "https://archim.org.uk/"
+    },
+    {
+      "orgKey": "org-malaysia-society",
+      "item": "accessibilityNote",
+      "note": "The home, overview, contact, events and offer-holders pages have no statement about accessibility or access needs.",
+      "evidenceUrl": "https://www.cumas.org/overview/"
+    },
+    {
+      "orgKey": "org-malaysia-society",
+      "item": "sessions",
+      "note": "The events page mentions 'weekly sports' among informal activities but gives no day or time. The badminton WhatsApp group on the Linktree has no schedule.",
+      "evidenceUrl": "https://www.cumas.org/members-area/events/"
+    },
+    {
+      "orgKey": "org-liberal-association",
+      "item": "chatChannels",
+      "note": "The home, contact, events and get-involved pages advertise a mailing list, Instagram, Facebook and a LinkedIn alumni group, but no group chat.",
+      "evidenceUrl": "https://cula.org.uk/get-involved/"
+    },
+    {
+      "orgKey": "org-liberal-association",
+      "item": "contactFormUrl",
+      "note": "The contact page gives an email address ([address withheld]) and social accounts, with no form. The events page has Google Forms for suggesting speakers, motions and readings only, not for general messages.",
+      "evidenceUrl": "https://cula.org.uk/contact/"
+    },
+    {
+      "orgKey": "org-liberal-association",
+      "item": "accessibilityNote",
+      "note": "No statement about venue access or access needs. The reading group aims to be accessible to all knowledge levels, but that is not an access statement.",
+      "evidenceUrl": "https://cula.org.uk/events/"
+    },
+    {
+      "orgKey": "org-liberal-association",
+      "item": "sessions",
+      "note": "The site mentions 'regular socials', a 'semi-regular reading group' and campaigning sessions but gives no recurring day or time.",
+      "evidenceUrl": "https://cula.org.uk/events/"
+    },
+    {
+      "orgKey": "org-liberal-association",
+      "item": "termcardUrl",
+      "note": "The events page says the Michaelmas 2026 termcard 'will be uploaded when confirmed'. No term card is posted, and readers are pointed to Instagram.",
+      "evidenceUrl": "https://cula.org.uk/events/"
+    },
+    {
+      "orgKey": "org-korean-society",
+      "item": "mailingList",
+      "note": "The home, about, freshers, membership and upcoming events pages offer only an email address and Instagram. No mailing list signup is given.",
+      "evidenceUrl": "https://www.cuks.org.uk/"
+    },
+    {
+      "orgKey": "org-korean-society",
+      "item": "contactFormUrl",
+      "note": "The Contact Us block on every page lists a society email ([address withheld]) and Instagram only. There is no contact form.",
+      "evidenceUrl": "https://www.cuks.org.uk/"
+    },
+    {
+      "orgKey": "org-korean-society",
+      "item": "accessibilityNote",
+      "note": "None of the checked pages has a statement about accessibility or access needs.",
+      "evidenceUrl": "https://www.cuks.org.uk/about-us"
+    },
+    {
+      "orgKey": "org-christian-graduate-society",
+      "item": "chatChannels",
+      "note": "The single-page site points people to email, the mailing list, the Facebook page and Instagram. It advertises no WhatsApp, Discord or other group chat.",
+      "evidenceUrl": "http://cucgs.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-christian-graduate-society",
+      "item": "contactFormUrl",
+      "note": "The Get In Touch section gives a society address ([address withheld]), the mailing list and the Facebook page. It has no web contact form.",
+      "evidenceUrl": "http://cucgs.soc.srcf.net/#contact"
+    },
+    {
+      "orgKey": "org-christian-graduate-society",
+      "item": "membership",
+      "note": "The site welcomes Christian postgraduates, postdocs and academics and says you need not be a member to attend prayer meetings. It states no membership terms or fee.",
+      "evidenceUrl": "http://cucgs.soc.srcf.net/#about"
+    },
+    {
+      "orgKey": "org-christian-graduate-society",
+      "item": "accessibilityNote",
+      "note": "The site has no statement about access needs or step-free venues.",
+      "evidenceUrl": "http://cucgs.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-chinese-debating-club",
+      "item": "chatChannels",
+      "note": "The home page says only 'Follow us on WeChat', which reads as an account to follow, not an advertised group chat. No other chat link appears on any page.",
+      "evidenceUrl": "http://cambridgechinesedebatingclub.weebly.com/"
+    },
+    {
+      "orgKey": "org-chinese-debating-club",
+      "item": "accessibilityNote",
+      "note": "No page has an accessibility statement.",
+      "evidenceUrl": "http://cambridgechinesedebatingclub.weebly.com/events.html"
+    },
+    {
+      "orgKey": "org-brazilian-society",
+      "item": "sessions",
+      "note": "The events page lists only one-off events, with no recurring day or time.",
+      "evidenceUrl": "https://cubsbrazil.org/events/"
+    },
+    {
+      "orgKey": "org-brazilian-society",
+      "item": "termcardUrl",
+      "note": "The events page has no term card. Its latest upcoming event is from November 2024, and it otherwise tells readers to follow social media.",
+      "evidenceUrl": "https://cubsbrazil.org/events/"
+    },
+    {
+      "orgKey": "org-biological-society",
+      "item": "chatChannels",
+      "note": "The site offers the mailing list, a contact form, Instagram, Facebook and LinkedIn. It advertises no group chat.",
+      "evidenceUrl": "https://cubio.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-biological-society",
+      "item": "accessibilityNote",
+      "note": "The site has no statement about access needs or venue access.",
+      "evidenceUrl": "https://cubio.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-biological-society",
+      "item": "sessions",
+      "note": "The events are dated one-off talks, panels, visits and socials. No regular weekly or fortnightly session is published.",
+      "evidenceUrl": "https://cubio.soc.srcf.net/#events"
+    },
+    {
+      "orgKey": "org-astronomical-society",
+      "item": "contactFormUrl",
+      "note": "'Contact the Committee' leads to the committee page, which has no web form. The only embedded form is the membership signup.",
+      "evidenceUrl": "https://cuastronomy.co.uk/about/committee/"
+    },
+    {
+      "orgKey": "org-astronomical-society",
+      "item": "accessibilityNote",
+      "note": "The pages mention fee waivers for anyone in financial difficulty, but they say nothing about physical access or access needs.",
+      "evidenceUrl": "https://cuastronomy.co.uk/obs/"
+    },
+    {
+      "orgKey": "org-cambridge-trading-society",
+      "item": "contactFormUrl",
+      "note": "The site gives only a role email address. The Linktree links to the website, a WhatsApp community, a mailing-list signup and a drinks-social form, but no form for sending a message.",
+      "evidenceUrl": "https://linktr.ee/cutradingsociety"
+    },
+    {
+      "orgKey": "org-cambridge-trading-society",
+      "item": "accessibilityNote",
+      "note": "The home, events and FAQ pages make no statement about accessibility.",
+      "evidenceUrl": "https://cutsoc.org/faq"
+    },
+    {
+      "orgKey": "org-cambridge-trading-society",
+      "item": "sessions",
+      "note": "An analyst programme with week-to-week tasks is described, but no regular session with a day or time is published.",
+      "evidenceUrl": "https://cutsoc.org/"
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "item": "mailingList",
+      "note": "None of the home, about, membership, events or contact pages offers a newsletter or mailing-list signup. Contact Us has an enquiry form only.",
+      "evidenceUrl": "https://www.ovc.org.uk/"
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord, WeChat or other group chat is advertised on the club's pages.",
+      "evidenceUrl": "https://www.ovc.org.uk/contactus"
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "item": "accessibilityNote",
+      "note": "The club's pages make no accessibility statement.",
+      "evidenceUrl": "https://www.ovc.org.uk/event"
+    },
+    {
+      "orgKey": "org-oxbridge-venture-club",
+      "item": "sessions",
+      "note": "No regular recurring sessions are published. The events page says no events are scheduled.",
+      "evidenceUrl": "https://www.ovc.org.uk/event"
+    },
+    {
+      "orgKey": "org-orthodox-christian-society",
+      "item": "contactFormUrl",
+      "note": "The Google Sites home page links Instagram, a mailing list, a WhatsApp group and Facebook. It has no contact form.",
+      "evidenceUrl": "http://www.cuocs.com"
+    },
+    {
+      "orgKey": "org-orthodox-christian-society",
+      "item": "membership",
+      "note": "The home and past-events pages give no membership terms or fee.",
+      "evidenceUrl": "http://www.cuocs.com"
+    },
+    {
+      "orgKey": "org-orthodox-christian-society",
+      "item": "accessibilityNote",
+      "note": "Neither page makes an accessibility statement.",
+      "evidenceUrl": "http://www.cuocs.com"
+    },
+    {
+      "orgKey": "org-orthodox-christian-society",
+      "item": "sessions",
+      "note": "Only one-off events (talks, film nights, Akathist services, an annual dinner) are listed. There is no regular weekly or fortnightly session.",
+      "evidenceUrl": "http://www.cuocs.com"
+    },
+    {
+      "orgKey": "org-chez-society",
+      "item": "contactFormUrl",
+      "note": "The About page gives Discord, Instagram, Facebook and a committee list address [address withheld]. There is no contact form.",
+      "evidenceUrl": "https://chez.soc.srcf.net/about.html"
+    },
+    {
+      "orgKey": "org-chez-society",
+      "item": "membership",
+      "note": "The FAQ says nothing needs to be brought or known beforehand and that snacks are provided. No membership terms or fee are stated.",
+      "evidenceUrl": "https://chez.soc.srcf.net/faqs.html"
+    },
+    {
+      "orgKey": "org-for-reproductive-rights",
+      "item": "chatChannels",
+      "note": "The home, about, events and join pages advertise no WhatsApp, Discord or other group chat. They point to Instagram, Facebook, X and email.",
+      "evidenceUrl": "https://www.camreprorights.com/join"
+    },
+    {
+      "orgKey": "org-for-reproductive-rights",
+      "item": "contactFormUrl",
+      "note": "The Join or Contact Us page lists email addresses only. The only form on the site is the search box.",
+      "evidenceUrl": "https://www.camreprorights.com/join"
+    },
+    {
+      "orgKey": "org-for-reproductive-rights",
+      "item": "sessions",
+      "note": "Socials, reading groups and talks are described, but no regular session with a day or time is published.",
+      "evidenceUrl": "https://www.camreprorights.com/"
+    },
+    {
+      "orgKey": "org-cambridge-union-society",
+      "item": "chatChannels",
+      "note": "The home, contact, membership and access pages advertise no group chat. The only WhatsApp mentions are share-button settings in the page code.",
+      "evidenceUrl": "https://cus.org/contact"
+    },
+    {
+      "orgKey": "org-cambridge-union-society",
+      "item": "contactFormUrl",
+      "note": "The contact page gives only an address, a phone number, a general email and directions. It has no web form.",
+      "evidenceUrl": "https://cus.org/contact"
+    },
+    {
+      "orgKey": "org-small-bore-club",
+      "item": "contactFormUrl",
+      "note": "The website and Linktree have only an interest form and a membership form, with no form for sending a message. The site directs questions to committee members.",
+      "evidenceUrl": "https://linktr.ee/curacusbc"
+    },
+    {
+      "orgKey": "org-small-bore-club",
+      "item": "accessibilityNote",
+      "note": "The home, FAQ and membership pages say nothing about disability access. The only related line tells people to contact the committee if unsure how to get to the range.",
+      "evidenceUrl": "https://cusmallbore.weebly.com/faqs.html"
+    },
+    {
+      "orgKey": "org-small-bore-club",
+      "item": "termcardUrl",
+      "note": "The site lists weekly training times but no term card or calendar of events. The news page was last updated in 2022.",
+      "evidenceUrl": "https://cusmallbore.weebly.com/"
+    },
+    {
+      "orgKey": "org-rambling-club",
+      "item": "chatChannels",
+      "note": "The home, FAQ, policies and term card pages mention only email, a mailing list, Facebook and Instagram. No group chat is advertised.",
+      "evidenceUrl": "https://curac.soc.srcf.net/7_faqs.html"
+    },
+    {
+      "orgKey": "org-rambling-club",
+      "item": "contactFormUrl",
+      "note": "Contact is by society email only. The only Google Forms on the site are the membership form and its fee details.",
+      "evidenceUrl": "https://curac.soc.srcf.net/7_faqs.html"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "mailingList",
+      "note": "The Inner Space society page and the SU profile give only email, phone and Facebook contacts. Neither has a mailing list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13028/"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "chatChannels",
+      "note": "Neither the society page nor the SU profile advertises a group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13028/"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "contactFormUrl",
+      "note": "The society page lists only an email and a phone number for enquiries, with no web form for the society.",
+      "evidenceUrl": "https://www.cambridgeinnerspace.org/what-we-do/raja-yoga-student-society/"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "accessibilityNote",
+      "note": "Neither the society page nor the SU profile says anything about accessibility. The venue is on a first floor, but no access information is given.",
+      "evidenceUrl": "https://www.cambridgeinnerspace.org/what-we-do/raja-yoga-student-society/"
+    },
+    {
+      "orgKey": "org-raja-yoga-society-cambridge-university",
+      "item": "termcardUrl",
+      "note": "The only term card is a link on the SU profile labelled Michaelmas 2022, which is out of date. The current pages give only the weekly Tuesday 7pm drop-in.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/13028/"
+    },
+    {
+      "orgKey": "org-modern-pentathlon-club",
+      "item": "chatChannels",
+      "note": "The site lists Instagram, the weekly email and a contact form. It advertises no group chat.",
+      "evidenceUrl": "https://cumpc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-emmanuel-college-music-society",
+      "item": "chatChannels",
+      "note": "The home, about, ensembles and contact pages advertise no group chat. The contact page points only to email, Instagram and Facebook.",
+      "evidenceUrl": "http://emmamusic.co.uk/contact"
+    },
+    {
+      "orgKey": "org-emmanuel-college-music-society",
+      "item": "accessibilityNote",
+      "note": "None of the pages checked say anything about accessibility.",
+      "evidenceUrl": "http://emmamusic.co.uk/about"
+    },
+    {
+      "orgKey": "org-emmanuel-college-music-society",
+      "item": "termcardUrl",
+      "note": "The site has no term card or events calendar. Its menu covers About, Committee, Resources, Constitution, Ensembles, Hires and Contact.",
+      "evidenceUrl": "http://emmamusic.co.uk/"
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "item": "chatChannels",
+      "note": "Neither the site nor the Linktree advertises a group chat. The only contact routes are email, Instagram and the mailing list.",
+      "evidenceUrl": "https://linktr.ee/cuwas"
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "item": "contactFormUrl",
+      "note": "The Contact Us page offers only email and Instagram and has no form.",
+      "evidenceUrl": "https://cuwas.soc.srcf.net/contact-us/"
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "item": "accessibilityNote",
+      "note": "Neither the event posts nor the main pages say anything about venue access or access needs.",
+      "evidenceUrl": "https://cuwas.soc.srcf.net/2026/10/18/scotch-regions-pt-2-2/"
+    },
+    {
+      "orgKey": "org-whisky-appreciation-society",
+      "item": "sessions",
+      "note": "Tastings are one-off ticketed events with their own dates, such as Fri 13 Nov 2026 at 7.30pm. No regular weekly or fortnightly session is published.",
+      "evidenceUrl": "https://cuwas.soc.srcf.net/category/events/"
+    },
+    {
+      "orgKey": "org-synthetic-biology-society",
+      "item": "contactFormUrl",
+      "note": "The 'Contact us' section lists social links and an email address only. No web form appears on the site or the Linktree.",
+      "evidenceUrl": "http://cusbs.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-synthetic-biology-society",
+      "item": "membership",
+      "note": "The About page mentions members but gives no membership fee or terms. Nothing on the home page, projects page or Linktree does either.",
+      "evidenceUrl": "http://cusbs.soc.srcf.net/about/"
+    },
+    {
+      "orgKey": "org-synthetic-biology-society",
+      "item": "accessibilityNote",
+      "note": "No page checked says anything about accessibility.",
+      "evidenceUrl": "http://cusbs.soc.srcf.net/about/"
+    },
+    {
+      "orgKey": "org-synthetic-biology-society",
+      "item": "sessions",
+      "note": "The only weekly sessions on record are the 2018 Sunday workshops on the blog. No current recurring session is published. The site footer says 2023, and the newest term card on the Linktree is Lent 2024.",
+      "evidenceUrl": "http://cusbs.soc.srcf.net/blog/"
+    },
+    {
+      "orgKey": "org-southeast-asian-society",
+      "item": "chatChannels",
+      "note": "The home, about, events and sign-up pages advertise no group chat. They show only email, Facebook and Instagram icons.",
+      "evidenceUrl": "https://cuseascambridge.wixsite.com/blog/about-us"
+    },
+    {
+      "orgKey": "org-southeast-asian-society",
+      "item": "membership",
+      "note": "No membership terms or fee appear on any page of the site.",
+      "evidenceUrl": "https://cuseascambridge.wixsite.com/blog/about-us"
+    },
+    {
+      "orgKey": "org-southeast-asian-society",
+      "item": "accessibilityNote",
+      "note": "No page says anything about accessibility.",
+      "evidenceUrl": "https://cuseascambridge.wixsite.com/blog/events"
+    },
+    {
+      "orgKey": "org-southeast-asian-society",
+      "item": "sessions",
+      "note": "Only one-off events are listed, all 2024 or earlier. The page says there are no upcoming events and points to Instagram. The site looks stale (footer 2023, 2023/24 committee).",
+      "evidenceUrl": "https://cuseascambridge.wixsite.com/blog/events"
+    },
+    {
+      "orgKey": "org-jugglers-association",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other group chat is advertised on the home, meetings, membership, links or committee pages. The site links only to Facebook groups.",
+      "evidenceUrl": "http://cuja.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-jugglers-association",
+      "item": "contactFormUrl",
+      "note": "The Contact Us menu item goes to the committee page, which lists email addresses only. There is no web form.",
+      "evidenceUrl": "http://cuja.soc.srcf.net/currentcommittee"
+    },
+    {
+      "orgKey": "org-jugglers-association",
+      "item": "accessibilityNote",
+      "note": "None of the pages checked say anything about access. The meetings page gives the venue as the University Centre Main Hall on the second floor, but says nothing about step-free access.",
+      "evidenceUrl": "http://cuja.soc.srcf.net/meetings"
+    },
+    {
+      "orgKey": "org-jugglers-association",
+      "item": "termcardUrl",
+      "note": "The 'View the full termcard' link to a 2017 Lent termcard is commented out in the homepage source, and the newest upcoming event shown is Camvention 2023. The /events path returns a server error.",
+      "evidenceUrl": "http://cuja.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-hillwalking-club",
+      "item": "chatChannels",
+      "note": "The Join Us page lists a mailing list, Instagram and a little-used Facebook group, but no group chat. No other page checked mentions WhatsApp or Discord.",
+      "evidenceUrl": "https://cuhwc.org.uk/join-us/"
+    },
+    {
+      "orgKey": "org-hillwalking-club",
+      "item": "trials",
+      "note": "The club is open to everyone and has no trials. Places on trips are allocated when sign-ups open.",
+      "evidenceUrl": "https://cuhwc.org.uk/join-us/"
+    },
+    {
+      "orgKey": "org-hillwalking-club",
+      "item": "accessibilityNote",
+      "note": "No page checked (about, join, FAQs, events, trips) has a statement about disability or access needs. The rental policy only talks about helping members get into hillwalking.",
+      "evidenceUrl": "https://cuhwc.org.uk/about/"
+    },
+    {
+      "orgKey": "org-fencing-club",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other group chat is advertised on any page checked. Contact is by email, Instagram and Facebook.",
+      "evidenceUrl": "https://cufc.org.uk/beginners"
+    },
+    {
+      "orgKey": "org-fencing-club",
+      "item": "contactFormUrl",
+      "note": "The site gives only mailto links to role addresses. The /join page is a membership form with payment, not a contact form.",
+      "evidenceUrl": "https://cufc.org.uk/"
+    },
+    {
+      "orgKey": "org-fencing-club",
+      "item": "termcardUrl",
+      "note": "The site publishes a weekly training schedule and the Varsity date (6 March 2027), but no term card or calendar of events.",
+      "evidenceUrl": "https://cufc.org.uk/training/information"
+    },
+    {
+      "orgKey": "org-amateur-boxing-club",
+      "item": "mailingList",
+      "note": "No mailing list signup is published. Newcomers are sent to a WhatsApp group (WhatsApp invite on the homepage and the Training page) and alumni to an alumni WhatsApp group.",
+      "evidenceUrl": "https://www.cambridgeuniversityboxing.com/"
+    },
+    {
+      "orgKey": "org-amateur-boxing-club",
+      "item": "membership",
+      "note": "No page checked gives membership terms or a fee. The Training page only says to email officers to join the development squad.",
+      "evidenceUrl": "https://www.cambridgeuniversityboxing.com/blank-2"
+    },
+    {
+      "orgKey": "org-amateur-boxing-club",
+      "item": "accessibilityNote",
+      "note": "No page checked has a statement about access. The policies page links to code of conduct, safety, welfare and privacy documents only.",
+      "evidenceUrl": "https://www.cambridgeuniversityboxing.com/blank-4"
+    },
+    {
+      "orgKey": "org-amateur-boxing-club",
+      "item": "termcardUrl",
+      "note": "The Shows page gives only last season's dates (Town vs Gown on 1 Feb 2026, Varsity on 10 Mar 2026), and the homepage says this season's dates are TBD. No term card or calendar is published.",
+      "evidenceUrl": "https://www.cambridgeuniversityboxing.com/blank-1"
+    },
+    {
+      "orgKey": "org-amateur-boxing-club",
+      "item": "sport.kitCostNote",
+      "note": "No page checked mentions kit costs or kit provided. The committee lists a kit officer but no details are given.",
+      "evidenceUrl": "https://www.cambridgeuniversityboxing.com/blank-2"
+    },
+    {
+      "orgKey": "org-student-run-computing-facility",
+      "item": "accessibilityNote",
+      "note": "There is no statement about access. The Get Involved page only commits to a safe, inclusive and harassment-free community under a code of conduct.",
+      "evidenceUrl": "https://www.srcf.net/get-involved"
+    },
+    {
+      "orgKey": "org-student-run-computing-facility",
+      "item": "sessions",
+      "note": "No regular session with a day and time is published. Volunteers chat online on Mattermost, Discord and IRC.",
+      "evidenceUrl": "https://www.srcf.net/get-involved"
+    },
+    {
+      "orgKey": "org-student-run-computing-facility",
+      "item": "termcardUrl",
+      "note": "No term card or event calendar is published. The newest blog post is from 2022 and is about server hardware.",
+      "evidenceUrl": "https://blog.srcf.net"
+    },
+    {
+      "orgKey": "org-the-round-english-country-dancing-club",
+      "item": "chatChannels",
+      "note": "The about page lists only Sympa mailing lists (including a members' chat mailing list) and the homepage links Facebook, Twitter and Instagram; no WhatsApp, Discord or other group chat is advertised.",
+      "evidenceUrl": "http://round.soc.srcf.net/about"
+    },
+    {
+      "orgKey": "org-the-round-english-country-dancing-club",
+      "item": "contactFormUrl",
+      "note": "Enquiries are directed to an email address (obfuscated) or to committee members; no web contact form on the site.",
+      "evidenceUrl": "http://round.soc.srcf.net/about"
+    },
+    {
+      "orgKey": "org-cambridge-university-science-fiction-society",
+      "item": "mailingList",
+      "note": "The privacy page refers to 'our mailing list', but no page gives a way to join it; the contact section points to Instagram, Facebook, Discord via the Cambridge Discord Hub and a committee email.",
+      "evidenceUrl": "http://cusfs.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-cambridge-university-science-fiction-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by committee email address and social media only; no web form.",
+      "evidenceUrl": "http://cusfs.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-first-aid-society",
+      "item": "chatChannels",
+      "note": "Contact page lists the committee email, a Sympa mailing list, Facebook and Instagram; no group chat.",
+      "evidenceUrl": "https://www.cufas.co.uk/contact/"
+    },
+    {
+      "orgKey": "org-first-aid-society",
+      "item": "contactFormUrl",
+      "note": "No web form for messaging the society. The only form is St John Ambulance's national event-cover request form, which is not the society's own contact form.",
+      "evidenceUrl": "https://www.cufas.co.uk/contact/"
+    },
+    {
+      "orgKey": "org-first-aid-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the home, about, membership, socials, events or contact pages.",
+      "evidenceUrl": "https://www.cufas.co.uk/about/"
+    },
+    {
+      "orgKey": "org-amateur-dramatic-club",
+      "item": "chatChannels",
+      "note": "Get Involved points to mailing lists, Camdram, Instagram and the Cambridge Theatre Facebook group; no WhatsApp, Discord or other group chat.",
+      "evidenceUrl": "https://www.cuadc.org/getinvolved"
+    },
+    {
+      "orgKey": "org-cyber-security-society",
+      "item": "contactFormUrl",
+      "note": "The site gives committee role email addresses for contact. Its only Google Form is an alternative way to join the mailing list, not a message form.",
+      "evidenceUrl": "https://cybersoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cyber-security-society",
+      "item": "accessibilityNote",
+      "note": "The single-page site and the constitution make no statement about accessibility.",
+      "evidenceUrl": "https://cybersoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cyber-security-society",
+      "item": "sessions",
+      "note": "The site lists only one-off talks and workshops and says events are announced on Discord. It names no regular recurring session with a day and time.",
+      "evidenceUrl": "https://cybersoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-medical-law-society",
+      "item": "chatChannels",
+      "note": "The home, about and contact pages advertise no group chat. The web search budget was used up, so no search was run.",
+      "evidenceUrl": "https://cumedicallawsociety.wordpress.com/"
+    },
+    {
+      "orgKey": "org-medical-law-society",
+      "item": "accessibilityNote",
+      "note": "None of the society's pages make any statement about accessibility.",
+      "evidenceUrl": "https://cumedicallawsociety.wordpress.com/"
+    },
+    {
+      "orgKey": "org-medical-law-society",
+      "item": "termcardUrl",
+      "note": "The site describes kinds of event (talks, moots, a fortnightly journal club) but publishes no term card or calendar. The about page still says the 24/25 committee is 'stay tuned'.",
+      "evidenceUrl": "https://cumedicallawsociety.wordpress.com/"
+    },
+    {
+      "orgKey": "org-ai-ethics-society",
+      "item": "membership",
+      "note": "The site and the Linktree say anyone is welcome to join but give no membership terms or fee.",
+      "evidenceUrl": "https://cuaiethics.org/"
+    },
+    {
+      "orgKey": "org-ai-ethics-society",
+      "item": "accessibilityNote",
+      "note": "The about text speaks of making AI ethics discussion accessible and inclusive in general terms. There is no statement about venue access or access needs.",
+      "evidenceUrl": "https://cuaiethics.org/"
+    },
+    {
+      "orgKey": "org-investment-banking-society-cambridge",
+      "item": "chatChannels",
+      "note": "The home, join, events and members pages advertise no group chat. The web search budget was used up, so no search was run.",
+      "evidenceUrl": "https://cibsoc.co.uk"
+    },
+    {
+      "orgKey": "org-investment-banking-society-cambridge",
+      "item": "contactFormUrl",
+      "note": "The site gives an email address under Contact us. Its only form is the membership sign-up, not a message form.",
+      "evidenceUrl": "https://cibsoc.co.uk"
+    },
+    {
+      "orgKey": "org-investment-banking-society-cambridge",
+      "item": "accessibilityNote",
+      "note": "None of the pages checked make any statement about accessibility.",
+      "evidenceUrl": "https://cibsoc.co.uk/events"
+    },
+    {
+      "orgKey": "org-investment-banking-society-cambridge",
+      "item": "sessions",
+      "note": "The 2026-27 events calendar lists dated one-off events and Research Group sessions but states no regular recurring day or time.",
+      "evidenceUrl": "https://cibsoc.co.uk/events"
+    }
+  ]
+}
