@@ -93,3 +93,8 @@ def run(ctx: StageContext) -> None:
         )
     if counts.get("restated"):
         ctx.report.notes.append(f"{counts['restated']} earlier readings restated as not found")
+    if counts.get("model_kept"):
+        ctx.report.notes.append(
+            f"{counts['model_kept']} earlier model readings claimed again (the model was not asked "
+            "or did not answer)"
+        )

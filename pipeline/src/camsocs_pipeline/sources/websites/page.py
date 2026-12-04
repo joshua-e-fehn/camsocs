@@ -85,6 +85,9 @@ class Page:
     text: str = ""
     links: list[Link] = field(default_factory=list)
     emails: list[str] = field(default_factory=list)
+    #: Addresses the page attributes to the organisation in words ("email
+    #: the society at …", a mailto link reading "Email the club").
+    attributed_emails: list[str] = field(default_factory=list)
     #: The addresses in the page's own content (not its navigation, header or
     #: footer) — for a site that is a sub-page of somebody else's.
     main_emails: list[str] = field(default_factory=list)
@@ -164,6 +167,83 @@ def _mailto(href: str) -> list[str]:
     return [match.group(1) for match in found if match]
 
 
+#: The organisation named as such ("us" on a college's page is the college).
+_WHO = r"(?:the\s+(?:society|club|committee|association)|our\s+committee)"
+#: A mailto link whose words say it is the organisation's: "Email the club".
+_ATTRIBUTING_ANCHOR = re.compile(rf"\s*(?:e-?mail|contact|message)\s+{_WHO}\s*[.!]?\s*", re.I)
+#: Text that gives the organisation's address: "by emailing the society at
+#: x@y.org", "our email address is x@y.org".
+_ATTRIBUTING_TEXT = re.compile(
+    rf"\b(?:(?:e-?mail(?:ing)?|contact(?:ing)?|writ(?:e|ing)\s+to)\s+{_WHO}\s*(?:at|on|via|:)"
+    r"|our\s+e-?mail(?:\s+address)?\s*(?:is|:))\s*:?\s*"
+    r"(?P<address>[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)+)",
+    re.I,
+)
+#: A quote escaped inside an attribute: the href is a fragment of JSON.
+_ESCAPED_QUOTE = re.compile(r'\\"|\\u0022|%5C%22', re.I)
+#: Elements a builder makes clickable without an <a>: a card or button
+#: carrying its target in ``data-url`` / ``data-href``, or role=link.
+_CLICKABLE = "[data-url], [data-href], [role=link][href], button[href], area[href]"
+#: Classes of a builder's clickable card or panel (a share button's
+#: ``data-url`` is the page itself, and is no link).
+_CLICKABLE_CLASS = re.compile(r"clickable|panel|button|card|tile|\bfb-page\b", re.I)
+#: A Wix page's routes in its bootstrap JSON (the menu is drawn by script).
+_WIX_ROUTE = re.compile(r'"pageUriSEO"\s*:\s*"([a-z0-9][a-z0-9-]{0,80})"')
+
+
+def _href(node: LexborNode) -> str:
+    for name in ("href", "data-href", "data-url"):
+        value = (node.attributes.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _link_nodes(tree: LexborHTMLParser) -> list[LexborNode]:
+    """Every <a href>, then the clickable non-anchor elements that name a
+    target (`_CLICKABLE`), in document order within each group."""
+    nodes = list(tree.css("a[href]"))
+    nodes += [
+        node
+        for node in tree.css(_CLICKABLE)
+        if node.tag != "a"
+        and (
+            node.attributes.get("href") is not None
+            or node.attributes.get("role") == "link"
+            or _CLICKABLE_CLASS.search(node.attributes.get("class") or "")
+        )
+    ]
+    return nodes
+
+
+def _wix_routes(url: str, html: str, page: Page) -> None:
+    """A Wix site's pages from its routes (`_WIX_ROUTE`), as links of the
+    main region without text: chosen only when the path names a kind."""
+    if page.platform != "wix":
+        return
+    parts = urlsplit(url)
+    segments = [s for s in parts.path.split("/") if s]
+    # <user>.wixsite.com/<site>/… : the site is its first path segment.
+    base = f"/{segments[0]}/" if parts.netloc.endswith(".wixsite.com") and segments else "/"
+    known = {link.url.rstrip("/") for link in page.links}
+    for slug in dict.fromkeys(_WIX_ROUTE.findall(html)):
+        target = f"{parts.scheme}://{parts.netloc}{base}{slug}"
+        if target.rstrip("/") not in known:
+            page.links.append(Link(target, "", "main"))
+
+
+def _anchor_text(anchor: LexborNode) -> str:
+    text = _SPACES.sub(" ", anchor.text(separator=" ", strip=True)).strip()
+    if not text:
+        text = anchor.attributes.get("aria-label") or anchor.attributes.get("title") or ""
+    return text
+
+
+#: The least share of the body's text a lone <article> must hold to be
+#: read as the page's content.
+MIN_MAIN_SHARE = 0.3
+
+
 def parse_page(url: str, html: str) -> Page:
     """Parse `html` fetched from `url` (the final URL after redirects)."""
     page = Page(url=url)
@@ -187,9 +267,10 @@ def parse_page(url: str, html: str) -> Page:
     emails: list[str] = []
     main_emails: list[str] = []
     seen_links: set[tuple[str, str]] = set()
-    for anchor in tree.css("a[href]"):
-        href = (anchor.attributes.get("href") or "").strip()
-        if not href:
+    for anchor in _link_nodes(tree):
+        href = _href(anchor)
+        if not href or _ESCAPED_QUOTE.search(href):
+            # A builder's escaped JSON ('\"https://…\"') is no address.
             continue
         if "email-protection" in href or anchor.attributes.get("data-cfemail") is not None:
             page.obfuscated_emails += 1
@@ -197,11 +278,18 @@ def parse_page(url: str, html: str) -> Page:
         if href.lower().startswith("mailto:"):
             found = _mailto(href)
             emails += found
+            if _ATTRIBUTING_ANCHOR.fullmatch(_anchor_text(anchor)):
+                page.attributed_emails += found
             if region_of(anchor) == "main":
                 main_emails += found
             continue
         absolute = urljoin(url, href)
-        if urlsplit(absolute).scheme not in ("http", "https"):
+        scheme = urlsplit(absolute).scheme
+        if scheme == "webcal":
+            # A calendar subscription: kept as written for `links.feed_of`.
+            page.links.append(Link(absolute, _anchor_text(anchor)[:200], region_of(anchor)))
+            continue
+        if scheme not in ("http", "https"):
             continue
         # A page builder's click-through wrapper (Google Sites puts
         # google.com/url?q=… around every outbound link) is read as the link
@@ -209,15 +297,14 @@ def parse_page(url: str, html: str) -> Page:
         wrapped = unwrap_redirect(absolute)
         if wrapped != absolute:
             absolute = absolute_url(wrapped) or absolute
-        text = _SPACES.sub(" ", anchor.text(separator=" ", strip=True)).strip()
-        if not text:
-            text = anchor.attributes.get("aria-label") or anchor.attributes.get("title") or ""
+        text = _anchor_text(anchor)
         region = region_of(anchor)
         if (absolute, region) in seen_links:
             continue
         seen_links.add((absolute, region))
         context = link_context(anchor, text) if is_generic_anchor(absolute, text) else ""
         page.links.append(Link(absolute, text[:200], region, context))
+    _wix_routes(url, html, page)
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
     page.obfuscated_emails += _hidden_email_toggles(tree)
     _read_message_forms(tree, page)
@@ -238,16 +325,28 @@ def parse_page(url: str, html: str) -> Page:
     for node in tree.css(_DROP_FOR_TEXT):
         node.decompose()
     text = ""
+    body = _clean_text(tree.body.text(separator="", strip=False)) if tree.body else ""
     for selector in ("main", "[role=main]", "article"):
-        main = tree.css_first(selector)
+        nodes = tree.css(selector)
+        # Several <article>s are a card grid or listing: the first card is
+        # not the page. The body (chrome already dropped) is read instead.
+        main = nodes[0] if len(nodes) == 1 else None
         if main is not None:
             candidate = _clean_text(main.text(separator="", strip=False))
-            if len(candidate) >= MIN_MAIN_TEXT:
+            # A lone <article> holding a small part of the page (one post
+            # on a home page of welcome, sessions and contact) is not it.
+            small = selector == "article" and len(candidate) < MIN_MAIN_SHARE * len(body)
+            if len(candidate) >= MIN_MAIN_TEXT and not small:
                 text = candidate
                 break
-    if not text and tree.body is not None:
-        text = _clean_text(tree.body.text(separator="", strip=False))
+    if not text:
+        text = body
     page.text = text[:MAX_PAGE_TEXT]
+    flat = " ".join(page.text.split())
+    page.attributed_emails += [m.group("address") for m in _ATTRIBUTING_TEXT.finditer(flat)]
+    page.attributed_emails = list(
+        dict.fromkeys(e.lower().rstrip(".") for e in page.attributed_emails)
+    )
     main_emails += [match.group(1) for match in _EMAIL.finditer(page.text)]
     # An address broken against harvesters ("round.xyz@…") is obfuscated:
     # counted, never stored or repaired.
@@ -495,7 +594,12 @@ def _is_message_form(form: LexborNode) -> bool:
         _NOT_MESSAGE.search(node.attributes.get("id") or "") for node in form.css("textarea")
     ):
         return False
-    return form.css_first("input[type=email], input[type=text], input:not([type])") is not None
+    # A contact-form plugin's form with a text area is a message form even
+    # when its other fields are rendered by script.
+    return (
+        plugin
+        or form.css_first("input[type=email], input[type=text], input:not([type])") is not None
+    )
 
 
 # --- contact forms the builders render by script (forms package) ---------------------------

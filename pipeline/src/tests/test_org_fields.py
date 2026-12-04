@@ -489,7 +489,7 @@ def test_a_priced_tier_is_never_automatic() -> None:
     assert "automatic" not in claims["membership"][HOME].value
 
 
-def test_eligibility_the_model_wrote_beside_a_tier_is_inferred() -> None:
+def test_eligibility_the_model_wrote_beside_a_price_is_left_out() -> None:
     text = "Membership costs £5 a year."
     claims = run(
         {
@@ -501,7 +501,26 @@ def test_eligibility_the_model_wrote_beside_a_tier_is_inferred() -> None:
         },
         _home(text),
     )
-    assert claims["membership"][HOME].status == "inferred"
+    # The price is the page's; who may join is the model's: the price is
+    # kept as read, the paraphrase never stored.
+    obs = claims["membership"][HOME]
+    assert obs.value == {"tiers": [{"label": "Annual", "period": "year", "pricePence": 500}]}
+    assert obs.status != "inferred"
+    # Eligibility the page states word for word stays beside the price.
+    text = "Membership costs £5 a year. Open to all University members and staff."
+    claims = run(
+        {
+            "membership": {
+                "tiers": [{"label": "Annual", "price_pence": 500, "period": "year"}],
+                "eligibility": "Open to all University members and staff.",
+                "evidence_quote": text,
+            }
+        },
+        _home(text),
+    )
+    assert claims["membership"][HOME].value["eligibility"] == (
+        "Open to all University members and staff."
+    )
 
 
 def test_halls_alumni_year_and_officer_chats_are_not_the_societys() -> None:

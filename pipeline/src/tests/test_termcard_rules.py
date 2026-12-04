@@ -467,3 +467,11 @@ def test_nothing_on_pages_of_other_kinds_or_past_paths() -> None:
 )
 def test_listing_paths(url: str, expected: bool) -> None:
     assert _listing_path(url) is expected
+
+
+def test_a_programme_line_counts_on_a_page_about_something_else() -> None:
+    page = _page("<h2>Events for 2026-27</h2><p>Socials, talks and a formal.</p>")
+    hit = _termcard_on_pages([_fetched("membership", f"{SITE}/membership/", page)], TODAY)
+    assert hit is not None and hit.url == f"{SITE}/membership/" and hit.inferred
+    # Never on an archive page.
+    assert _termcard_on_pages([_fetched("events", f"{SITE}/archive/", page)], TODAY) is None

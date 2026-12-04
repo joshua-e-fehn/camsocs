@@ -270,7 +270,25 @@ export function fromOwnFeed(sourceUrl: string, feeds: OwnFeeds): boolean {
   if (feeds.lumaCalendarIds.some((id) => url.endsWith(luma(id)) || url.includes(`${luma(id)}&`))) {
     return true
   }
-  return feeds.googleCalendarIds.some((id) => url.includes(`/calendar/ical/${decoded(id)}/`))
+  return feeds.googleCalendarIds.some((id) =>
+    googleIdForms(id).some((form) => url.includes(`/calendar/ical/${decoded(form)}/`)),
+  )
+}
+
+/**
+ * A Google Calendar id as stored, and decoded when it was stored as a
+ * subscribe link's base64 `cid=` ("Y2x1YkBn…" for `club@group.calendar.google.com`).
+ */
+export function googleIdForms(id: string): string[] {
+  const value = id.trim()
+  if (value.includes("@") || !/^[A-Za-z0-9+/_-]{16,}={0,2}$/.test(value)) return [value]
+  try {
+    const base = value.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "")
+    const plain = atob(base + "=".repeat((4 - (base.length % 4)) % 4))
+    return /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(plain) ? [value, plain] : [value]
+  } catch {
+    return [value]
+  }
 }
 
 const DAY_MS = 86_400_000

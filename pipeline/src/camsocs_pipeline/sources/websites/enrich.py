@@ -82,6 +82,7 @@ alone.
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import re
 import threading
@@ -98,20 +99,25 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 from PIL import Image
 
 from camsocs_pipeline.claims import (
+    QUOTE_JOINER,
     missing_field,
     parser_field,
 )
 from camsocs_pipeline.extract.ai_gate import AiGate
+from camsocs_pipeline.extract.dating import page_dating
+from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
     PROMPT_VERSION,
     PromptPage,
     extract_org,
     render_prompt,
+    same_semantics,
 )
 from camsocs_pipeline.extract.when import london_date
 from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
+    FieldObs,
     Observation,
 )
 from camsocs_pipeline.resolve.families import COUNTERPART_TYPES
@@ -121,6 +127,7 @@ from camsocs_pipeline.sources.base import FetchResult, PoliteClient
 from camsocs_pipeline.sources.links import (
     account_of,
     classify_email,
+    name_shaped,
     social_key,
     social_link,
     without_tracking,
@@ -141,10 +148,20 @@ from camsocs_pipeline.sources.termcards import (
     term_card_files,
     term_card_heading,
 )
-from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
+from camsocs_pipeline.sources.websites.discover import (
+    NAV_KIND,
+    choose_pages,
+    choose_second_hop,
+    fill_from_nav,
+    in_scope,
+    registrable_domain,
+    site_base,
+)
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
+    MAILING_TEXT,
     NOT_SOCIETY_HANDLES,
+    chat_anchor,
     chat_invite,
     contact_form_rank,
     feed_of,
@@ -160,9 +177,15 @@ from camsocs_pipeline.sources.websites.links import (
     members_only,
     says_mailing_list,
     shared_list_host,
+    strict_join_anchor,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
-from camsocs_pipeline.sources.websites.mapping import SU_FIELDS, ExtractionMapper
+from camsocs_pipeline.sources.websites.mapping import (
+    SU_DATED_FIELDS,
+    SU_FIELDS,
+    ExtractionMapper,
+    names_past_year,
+)
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
@@ -180,7 +203,7 @@ from camsocs_pipeline.sources.websites.site import (
     host_of,
     when,
 )
-from camsocs_pipeline.sources.websites.term_listing import is_term_listing
+from camsocs_pipeline.sources.websites.term_listing import is_term_listing, programme_line
 
 logger = logging.getLogger(__name__)
 
@@ -504,6 +527,34 @@ def _name_words(target: Target) -> set[str]:
     return words - _COMMON_WORDS
 
 
+_UNIVERSITY_WORDS = re.compile(
+    r"^(the\s+)?((cambridge\s+university|university\s+of\s+cambridge|cambridge)\s+)?", re.I
+)
+
+
+def _names_in_full(target: Target, text: str, url: str) -> bool:
+    """Whether `text` names the organisation in full, or `url` carries an
+    identifier it is known by, where its short words fail (`_mentions`):
+    its name of two or more words as a phrase ("Law Society" in "the
+    Cambridge University Law Society"), an acronym its name gives in
+    brackets ("The Cambridge Student (TCS)"), or its SU profile's slug
+    ("cu3d" for /organisation/cu3d/)."""
+    flat = " ".join(text.split())
+    for name in (target.name, *target.aliases):
+        bare = re.sub(r"\s*\([^)]*\)", "", name).strip()
+        bare = _UNIVERSITY_WORDS.sub("", bare).strip()
+        if len(bare.split()) >= 2 and re.search(rf"(?<![\w]){re.escape(bare)}(?![\w])", flat, re.I):
+            return True
+        for acronym in re.findall(r"\(([A-Z][A-Za-z0-9&]{1,9})\)", name):
+            if re.search(rf"(?<![\w]){re.escape(acronym)}(?![\w])", flat):
+                return True
+    if target.su is not None:
+        slug = urlsplit(target.su.url).path.rstrip("/").rsplit("/", 1)[-1].lower()
+        if len(slug) >= 3 and not slug.isdigit() and slug in url:
+            return True
+    return False
+
+
 def own_site(target: Target, page: Page) -> bool:
     """Whether a stated website is shown to be the Cambridge society's own
     (module docstring, step 2): never a national organisation's
@@ -537,12 +588,21 @@ def own_site(target: Target, page: Page) -> bool:
         ]
         if len(words) >= 2:
             initials.add("cu" + "".join(w[0] for w in words))
+            if len(words) >= 3 and words[-1] in ("society", "club", "association"):
+                # A host often drops the trailing "Society": "cupw" as well
+                # as "cupws" for the Polish Wine Society.
+                initials.add("cu" + "".join(w[0] for w in words[:-1]))
         if len(words) == 1 and len(words[0]) >= 3:
             initials.add(words[0])  # a one-word name ("LLM+" on llmplus.ai)
     return any(label.startswith(token) for token in initials if len(token) >= 3)
 
 
 # --- fetching ----------------------------------------------------------------------------------
+
+
+#: What a society's page is asked for as: a page, never the JSON a site's
+#: framework also serves at the same address.
+PAGE_ACCEPT = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5"
 
 
 def _is_html(result: FetchResult) -> bool:
@@ -552,12 +612,31 @@ def _is_html(result: FetchResult) -> bool:
     )
 
 
+def _json_body(result: FetchResult) -> bool:
+    """Whether a page's body is JSON (a site builder answering an earlier
+    Accept that allowed JSON with its page data, HTML inside strings)."""
+    body = (result.content or b"").lstrip()
+    if not result.ok or not body.startswith((b"{", b"[")):
+        return False
+    try:
+        json.loads(body)
+    except ValueError:
+        return False
+    return True
+
+
 def _fetch(
     client: PoliteClient, kind: str, url: str, purpose: FetchPurpose = SOCIETY_WEBSITE
 ) -> Fetched:
     """One page of a society's own site (or its Linktree), fetched with the
     society purpose: D3 lets robots.txt be overridden for it."""
-    result = client.fetch(url, fresh_for=FRESH_FOR, purpose=purpose)
+    result = client.fetch(url, fresh_for=FRESH_FOR, accept=PAGE_ACCEPT, purpose=purpose)
+    if _json_body(result):
+        # Asked for again as a page; kept as it was if the site still
+        # answers with JSON (its HTML strings are then what is read).
+        again = client.fetch(url, accept=PAGE_ACCEPT, purpose=purpose)
+        if _is_html(again) and not _json_body(again):
+            result = again
     fetched = Fetched(kind, result)
     if _is_html(result):
         fetched.page = parse_page(fetched.url, result.text)
@@ -756,8 +835,14 @@ class Enricher:
         fetched = [home]
         unread: set[str] = set()  # kinds of page chosen but not read
         nofollow = "nofollow" in page.robots
-        chosen = choose_pages(home.url, page.links, nofollow=nofollow)
-        self._read_pages(chosen, fetched, buckets, unread)
+        also = scope_bases(target, home.url)
+        chosen = choose_pages(home.url, page.links, nofollow=nofollow, also=also)
+        self._read_pages(chosen.items(), fetched, buckets, unread)
+        # A small site's other navigation pages, while its kinds leave room.
+        filled = fill_from_nav(
+            home.url, page.links, read={home.url, *chosen.values()}, also=also, nofollow=nofollow
+        )
+        self._read_pages([(NAV_KIND, url) for url in filled], fetched, buckets, unread)
         if not nofollow:
             # One link further for the kinds the home page did not lead to:
             # a "Mailing lists" page under "Join", an FAQ under "About".
@@ -771,9 +856,10 @@ class Enricher:
                 home.url,
                 further,
                 found={item.kind for item in fetched} | unread,
-                read={home.url, *chosen.values()},
+                read={home.url, *chosen.values(), *filled},
+                also=also,
             )
-            self._read_pages(more, fetched, buckets, unread)
+            self._read_pages(more.items(), fetched, buckets, unread)
         result.stats.pages += len(fetched)
 
         website = parser_field(
@@ -821,15 +907,22 @@ class Enricher:
 
     def _read_pages(
         self,
-        chosen: Mapping[str, str],
+        chosen: Iterable[tuple[str, str]],
         fetched: list[Fetched],
         buckets: SiteRecords,
         unread: set[str],
     ) -> None:
-        """Fetch the `chosen` pages (kind → URL); a page that loads and may be
-        indexed is read, one that does not load is noted as `unread`."""
-        for kind, url in chosen.items():
+        """Fetch the `chosen` pages (kind, URL); a page that loads and may be
+        indexed is read, one that does not load is noted as `unread`. A page
+        that answers 404 is asked for once more with its trailing slash
+        toggled (``/Events`` → ``/Events/``): discovery compares URLs without
+        it, and some servers serve only one spelling."""
+        for kind, url in chosen:
             other = _fetch(self.client, kind, url)
+            if other.page is None and other.result.status == 404:
+                retry = _fetch(self.client, kind, _toggle_slash(url))
+                if retry.page is not None:
+                    other = retry
             if other.page is not None and not ({"noindex", "none"} & other.page.robots):
                 fetched.append(other)
                 buckets.page(other)
@@ -862,7 +955,9 @@ class Enricher:
         if any(token.startswith(stem) for token in haystack for stem in stems):
             return True
         url = page.url.lower()
-        return any(word in url for word in words if len(word) >= 3)
+        if any(word in url for word in words if len(word) >= 3):
+            return True
+        return _names_in_full(target, f"{page.title}\n{page.text[:20_000]}", url)
 
     def _logo(self, candidates: list[str]) -> str | None:
         """The first of `candidates` (best first, at most `MAX_LOGO_PROBES`)
@@ -935,7 +1030,8 @@ class Enricher:
                 first_seen.setdefault(key, item.url)
         chosen: list[dict[str, str]] = []
         for platform, counts in candidates.items():
-            pick = _pick_social(platform, counts, socials, target)
+            on_home = {key for key, page in first_seen.items() if page == fetched[0].url}
+            pick = _pick_social(platform, counts, socials, target, on_home=on_home)
             if pick is not None:
                 chosen.append(pick)
         by_page: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -963,7 +1059,9 @@ class Enricher:
                 for link in item.page.links:
                     if sub_page and link.region != "main":
                         continue
-                    platform = chat_invite(link.url)
+                    platform = chat_invite(link.url) or chat_anchor(
+                        link.url, link.text, same_site=in_scope(link.url, fetched[0].url)
+                    )
                     if platform is not None:
                         chats.setdefault(platform, item.url)
             chat_pages: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1021,8 +1119,12 @@ class Enricher:
             assert item.page is not None
             emails = list(item.page.main_emails if sub_page else item.page.emails)
             emails += [e for e in _structured_emails(item.page.structured) if e not in emails]
+            attributed = set(item.page.attributed_emails)
             for email in emails:
-                reading = classify_email(email, own_words, site_host=site_host)
+                # A name-shaped address stays unattributed, whatever the
+                # page calls it: it is a person's, not the society's.
+                said = email.lower() in attributed and not name_shaped(email, own_words)
+                reading = classify_email(email, own_words, labelled=said, site_host=site_host)
                 address = reading.address.lower()
                 if reading.kind == "role" and reading.role:
                     if marks and not _carries_mark(address, marks, target, site_host):
@@ -1034,7 +1136,7 @@ class Enricher:
                     # Never from a committee or staff directory, and on a
                     # college's own site only an address with the body's name
                     # (its footer's enquiries@ is the college's).
-                    if college_site and not _named_for(address, target):
+                    if college_site and not (said or _named_for(address, target)):
                         continue
                     domain = address.split("@", 1)[1]
                     rank = 0 if domain.endswith(site_host) or site_host.endswith(domain) else 1
@@ -1093,6 +1195,16 @@ class Enricher:
                         ),
                     )
                     found.add("termcardUrl")
+        if "joinUrl" not in found and (join := _own_join_page(pages, target, sub_page)):
+            # No join form or SU shop link: a page of the site itself that a
+            # link asks the reader to join by ("Join KCBC today").
+            buckets.add(
+                join[1],
+                parser_field(
+                    "joinUrl", join[0], extractor=f"{PARSER}.join_page", evidence=EVIDENCE
+                ),
+            )
+            found.add("joinUrl")
         if "termcardUrl" not in found:
             termcard = _termcard_on_pages(pages, read_on, lambda url: not _sub_page(url, target))
             if termcard is not None:
@@ -1374,7 +1486,7 @@ class Enricher:
                 f"{target.key}: the LLM says {fetched[0].url} is not this organisation's site"
             )
             return False
-        ExtractionMapper(
+        mapper = ExtractionMapper(
             target,
             pages,
             buckets,
@@ -1384,7 +1496,10 @@ class Enricher:
             result,
             sporty=is_sporty(target),
             chats=chats_readable(pages[0].url, target),
-        ).map(extraction)
+            body_chats=body_chats_readable(pages[0].url, target),
+        )
+        mapper.map(extraction)
+        result.page_texts.update(mapper.texts)
         return True
 
     # -- Linktree ------------------------------------------------------------------------------
@@ -1596,6 +1711,18 @@ def _termcard_on_pages(
             return TermcardHit(item.url, item.url, "termcard_page", False)
     for item in ordered:
         assert item.page is not None
+        # A line naming this term's programme ("Events for 2026-27") is the
+        # page's own on a page about something else too (a membership page
+        # that lists them), never on a past or archive page or one post.
+        path = urlsplit(item.url).path
+        if (
+            item.kind != "home"
+            and not _POST_PATH.search(path)
+            and not _PAST_PATH.search(path)
+            and page_dating(item.page.text, today).stale is None
+            and programme_line(item.page.text, today) is not None
+        ):
+            return TermcardHit(item.url, item.url, "termcard_listing", True)
         if item.kind not in _LISTING_KINDS or not _listing_path(item.url):
             continue
         redirected = item.result.final_url and item.result.final_url != item.result.url
@@ -1705,6 +1832,44 @@ def _host_outage(results: list[TargetResult]) -> None:
         result.lasting_failures = []
 
 
+def _toggle_slash(url: str) -> str:
+    """`url` with its path's trailing slash added, or removed."""
+    parts = urlsplit(url)
+    path = parts.path or "/"
+    path = path.rstrip("/") if path.endswith("/") and path != "/" else path + "/"
+    return urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+
+#: Builder hosts whose every subdomain is one owner's whole site.
+_OWNER_HOSTS = (".soc.srcf.net", ".wordpress.com", ".weebly.com", ".blogspot.com")
+
+
+def scope_bases(target: Target, final_url: str) -> tuple[str, ...]:
+    """Further bases the site's pages may lie under (`discover.in_scope`),
+    beside the home page as fetched: when the stated website is a host root
+    that redirects deeper into its own domain (``camlarp.co.uk`` →
+    ``/Cambridge_Larp_Society``, ``penguinclub.org.uk`` →
+    ``foh.penguinclub.org.uk``), the whole of that site; when the site is a
+    path on a builder host that is the owner's own subdomain
+    (``camsed.wordpress.com/about/``), that host's root. A society page
+    stated as a sub-path of a bigger site keeps its narrower scope."""
+    bases: list[str] = []
+    final = urlsplit(final_url)
+    stated = target.website
+    if stated and site_base(final_url):
+        there = urlsplit(stated)
+        if not site_base(stated) and registrable_domain(there.netloc) == registrable_domain(
+            final.netloc
+        ):
+            bases += [f"{final.scheme}://{final.netloc}/", stated]
+        elif host_of(final_url).endswith(_OWNER_HOSTS):
+            bases.append(f"{final.scheme}://{final.netloc}/")
+    elif stated and _canonical(stated) != _canonical(final_url) and not site_base(stated):
+        # A root that redirected to another host of its own domain.
+        bases.append(stated)
+    return tuple(bases)
+
+
 def _note_access(record: Observation, note: str) -> None:
     """Adds `note` to the access note of the page's `sources` row."""
     if record.fetch is None:
@@ -1746,7 +1911,8 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
     of contacting or marks the form as its contact form (a one-page site);
     any other page read whose message form is marked as the contact form
     (`Page.contact_form_marked`: ``form#contact-form``, a "Contact us"
-    heading; home, contact and about first, never an events page); a
+    heading; home, contact and about first, never an events page); the FAQ
+    page's message form; a
     hosted form linked from the home, contact, feedback or about page, else
     from any other page read, as "contact us" first, else for questions,
     suggestions, feedback or complaints (`contact_form_rank`); last, a
@@ -1791,6 +1957,11 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
         own = [item for item in marked if not _partner_page(item)]
         if own:
             return own[0].url, own[0].url
+        # A questions page's message form ("Ask us anything") is a line to
+        # the society too, ahead of a form linked from elsewhere.
+        faq = by_kind.get("faq")
+        if faq is not None and faq.page is not None and faq.page.message_form:
+            return faq.url, faq.url
         partner = next(iter(marked), None)
     # Form links: the society's own pages about itself (home, contact,
     # feedback, about) first, and any link there (even one for feedback)
@@ -1819,6 +1990,26 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
     return None
 
 
+def _own_join_page(pages: list[Fetched], target: Target, sub_page: bool) -> tuple[str, str] | None:
+    """(join page, page it is linked on): the first link to a page of the
+    site whose whole anchor asks the reader to join (`strict_join_anchor`),
+    in the navigation or the content (the content only on a sub-page), and
+    not to the page itself or the home page."""
+    home = pages[0].url
+    for item in pages:
+        assert item.page is not None
+        for link in item.page.links:
+            regions = ("main",) if sub_page else ("main", "nav", "header")
+            if link.region not in regions or not strict_join_anchor(link.text, target.words):
+                continue
+            if MAILING_TEXT.search(link.text) or not in_scope(link.url, home):
+                continue
+            if link.url.rstrip("/") in (home.rstrip("/"), item.url.rstrip("/")):
+                continue
+            return link.url, item.url
+    return None
+
+
 def _partner_page(item: Fetched) -> bool:
     """A sponsors' or partners' page: its form is for would-be partners."""
     return item.kind == "sponsors" or (item.page is not None and item.page.partner_page)
@@ -1837,11 +2028,17 @@ def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]
 
 
 def _pick_social(
-    platform: str, counts: Counter, socials: dict[str, dict[str, str]], target: Target
+    platform: str,
+    counts: Counter,
+    socials: dict[str, dict[str, str]],
+    target: Target,
+    *,
+    on_home: frozenset[str] | set[str] = frozenset(),
 ) -> dict[str, str] | None:
     """One profile per platform: the only one, or the one named after the
-    group, or the clearly most-linked one. Ambiguity means none. `counts` and
-    `socials` are keyed by `social_key`."""
+    group, or the clearly most-linked one, or of those tied for most links
+    the only one the home page links (`on_home`). Ambiguity means none.
+    `counts` and `socials` are keyed by `social_key`."""
     if len(counts) == 1:
         return socials[next(iter(counts))]
     words = target.words
@@ -1855,6 +2052,10 @@ def _pick_social(
     ranked = counts.most_common(2)
     if ranked[0][1] > ranked[1][1]:
         return socials[ranked[0][0]]
+    top = [key for key, count in counts.items() if count == ranked[0][1]]
+    home = [key for key in top if key in on_home]
+    if len(home) == 1:
+        return socials[home[0]]
     return None
 
 
@@ -1989,6 +2190,13 @@ def chats_readable(home: str, target: Target) -> bool:
     return not _foreign_host(home, target) and target.org_type not in STUDENT_UNION_TYPES
 
 
+def body_chats_readable(home: str, target: Target) -> bool:
+    """Whether a JCR's or MCR's own chat may be read off its own site (at
+    `home`) where other chats are not (`chats_readable`): only one the page
+    names as the body's (`mapping._body_chat`)."""
+    return not _foreign_host(home, target) and target.org_type in STUDENT_UNION_TYPES
+
+
 def _prompt_links(pages: list[Fetched]) -> list[Link]:
     """The links the model may choose join / termcard URLs from: forms, the
     SU shop, anything whose text says join / membership / termcard."""
@@ -2100,12 +2308,211 @@ def _read_again(record: Observation) -> bool:
     return status is not None and 200 <= status < 300 and bool(record.fields)
 
 
-def restate_readings(current: Iterable[Observation], previous: Iterable[object]) -> int:
+#: How an earlier model reading's quote may have matched to be carried.
+_CARRIED_CHECKS = frozenset({"exact", "normalised"})
+#: A quote that says newcomers without experience are welcome.
+_BEGINNER_QUOTE = re.compile(
+    r"beginner|novice|no (previous |prior )?(experience|knowledge)|never \w+( \w+)? before"
+    r"|from scratch|first[- ]timers?|not requiring any prior|without (any )?(previous |prior )?"
+    r"experience|no \w+( \w+)? (needed|required|necessary)",
+    re.I,
+)
+#: The words a quote must use for each audience it is read as naming: the
+#: rule is "only groups the pages explicitly name". An audience that is a
+#: reading of who may join rather than a named group (own college only) is
+#: never carried; "public" must say the public may come, not that a show is
+#: public.
+_AUDIENCE_WORDS = {
+    "undergraduates": r"undergrad",
+    "postgraduates": r"post-?grad|\bgraduate students?\b|\bgrads\b|ph\.?d|master'?s|mphil|doctoral",
+    "staff": r"\bstaff|fellows|employees|researchers",
+    "alumni": r"alumn",
+    "public": r"(open to|welcome)( \w+){0,2} (the )?(general )?public|members of the public"
+    r"|general public|public (are|is) (very )?welcome|townspeople|non-?students",
+    "women": r"\bwomen|female|ladies|\bgirls",
+    "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
+    "mixed": r"\bmixed\b|co-?ed",
+    "lgbtq": r"lgbt|queer|\bgay\b|lesbian|\btrans\b|bisexual|non-binary",
+    "international": r"international|overseas",
+    "beginners": _BEGINNER_QUOTE.pattern,
+}
+#: "Open" is a gender category only where the quote says so: "membership is
+#: open to all" or "open to all abilities" says nothing about gender.
+_GENDER_WORDS = {
+    "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
+    "women": r"\bwomen|ladies|female",
+    "open": r"\b(all|any) genders?\b|\bopen (category|class|gender)\b",
+    "mixed": r"\bmixed\b",
+}
+#: A quote that denies something (`not open to the public`, `no women's
+#: team`) states the opposite of a value its words name: an audience or
+#: gender is never carried on one (beginners keep their own rule: "no
+#: experience needed" is the plain statement).
+_NEGATION = re.compile(r"\b(not|no|never|nor|cannot)\b|n't\b", re.I)
+#: "Not suitable for beginners" names beginners to turn them away.
+_NOT_FOR_BEGINNERS = re.compile(
+    r"(\bnot\b|n't\b|\bnever\b)[^.:;,?!]{0,30}\b(beginners?|novices?|first[- ]timers?)\b"
+    r"|\bno (beginners|novices)\b",
+    re.I,
+)
+#: A time commitment states how often or how long.
+_TIME_QUOTE = re.compile(
+    r"\d|\b(once|twice|weekly|fortnightly|daily|every|hours?|per week|a week)\b", re.I
+)
+#: A venue named for one competition, not where the club is based.
+_EVENT_VENUE = re.compile(
+    r"\b(finals?|tournaments?|away|fixtures?|competitions?|match(es)?|varsity|regattas?"
+    r"|championships?|vs?|versus)\b",
+    re.I,
+)
+
+
+def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
+    """Whether an earlier reading's quote states its value in so many words,
+    so carrying it forward repeats no judgement the model has since
+    revised: a beginner-friendly reading must speak of beginners or prior
+    experience, each audience and gender must be named, a time commitment
+    must say how often, a venue must be on the page and not a one-off
+    competition's. Fields that are a judgement (categories, descriptions,
+    membership, trials …) are never carried."""
+
+    def says(pattern: str) -> bool:
+        return re.search(pattern, quote, re.I) is not None
+
+    if field == "beginnerFriendly":
+        return (
+            value is True
+            and _BEGINNER_QUOTE.search(quote) is not None
+            and _NOT_FOR_BEGINNERS.search(quote) is None
+        )
+    negated = _NEGATION.search(quote) is not None
+    if field == "audiences":
+        return isinstance(value, list) and all(
+            isinstance(v, str)
+            and v in _AUDIENCE_WORDS
+            and says(_AUDIENCE_WORDS[v])
+            and (not negated if v != "beginners" else _NOT_FOR_BEGINNERS.search(quote) is None)
+            for v in value
+        )
+    if field == "sport.genderCategories":
+        return (
+            isinstance(value, list)
+            and not negated
+            and all(
+                isinstance(v, str) and v in _GENDER_WORDS and says(_GENDER_WORDS[v]) for v in value
+            )
+        )
+    if field == "timeCommitment":
+        return _TIME_QUOTE.search(quote) is not None
+    if field == "sport.venues":
+        return (
+            isinstance(value, list)
+            and not _EVENT_VENUE.search(quote)
+            and all(
+                isinstance(v, str) and check_quote(v, text) is not EvidenceMatch.ABSENT
+                for v in value
+            )
+        )
+    return False
+
+
+def carry_forward(
+    current: Iterable[Observation], previous: Iterable[object], texts: Mapping[str, str]
+) -> int:
+    """Keep an earlier model reading the model left out this time, instead of
+    restating it as not found, when it is still true of the page: this run's
+    reading of the page claims the field ``not_found``, no page of the same
+    entity gives the field a value this run, the earlier claim's quote was
+    verbatim then (exact or normalised) and every part of it is still on the
+    page's text as read now (`texts`), and the field means the same under the
+    prompt version it was read with as under this one
+    (`extract.org.same_semantics`), and the quote states the value in so
+    many words (`_quote_still_says`: only plain facts — beginners welcome,
+    named audiences and genders, how often, a venue — never a judgement such
+    as a category). An SU text that names a past academic
+    year carries none of its dated fields, nor any value on a quote naming
+    one. The carried claim keeps its model and prompt version; its quote is
+    checked again. Only the latest earlier reading of each page and field
+    counts, and only one made under the current prompt version: a reading a
+    later run retracted (a ``not_found``), or one made under an older
+    prompt the current one has since dropped, stays retracted. Returns how
+    many were carried."""
+    current = list(current)
+    records = [r for r in current if r.entity_key and r.source_url in texts]
+    valued: set[tuple[str, str]] = {
+        (r.entity_key or "", f.field) for r in current for f in r.fields if f.value is not None
+    }
+    earlier: dict[tuple[str, str, str], FieldObs] = {}
+    for record in previous:
+        if not isinstance(record, Observation) or not record.entity_key:
+            continue
+        # Oldest first: a later claim of the field, valued or not, replaces
+        # an earlier one.
+        for obs in record.fields:
+            if obs.method == "llm":
+                earlier[record.entity_key, record.source_url, obs.field] = obs
+    carried = 0
+    for record in records:
+        key = record.entity_key or ""
+        text = texts[record.source_url]
+        stale_su = record.source_type == SU_PROFILE and names_past_year(text, record.retrieved_at)
+        for index, obs in enumerate(record.fields):
+            if (
+                obs.method != "llm"
+                or obs.status != "missing"
+                or obs.missing_reason != "not_found"
+                or (key, obs.field) in valued
+            ):
+                continue
+            before = earlier.get((key, record.source_url, obs.field))
+            if (
+                before is None
+                or before.value is None
+                or before.prompt_version != PROMPT_VERSION
+                or before.quote_check not in _CARRIED_CHECKS
+                or not before.evidence_quote
+                or not same_semantics(obs.field, before.prompt_version)
+            ):
+                continue
+            if stale_su and (
+                obs.field in SU_DATED_FIELDS
+                or names_past_year(before.evidence_quote, record.retrieved_at)
+            ):
+                continue
+            if not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
+                continue
+            parts = [p for p in before.evidence_quote.split(QUOTE_JOINER.strip()) if p.strip()]
+            matches = [check_quote(part.strip(), text) for part in parts]
+            if not matches or EvidenceMatch.ABSENT in matches:
+                continue
+            check = (
+                EvidenceMatch.EXACT
+                if all(m is EvidenceMatch.EXACT for m in matches)
+                else EvidenceMatch.NORMALISED
+            )
+            record.fields[index] = before.model_copy(update={"quote_check": check.value})
+            valued.add((key, obs.field))
+            carried += 1
+    return carried
+
+
+def restate_readings(
+    current: Iterable[Observation],
+    previous: Iterable[object],
+    *,
+    texts: Mapping[str, str] | None = None,
+) -> int:
     """Append to this run's page observations a ``missing`` / ``not_found``
     claim for every value an earlier run read off the same page for the same
     entity, by the same method, that this run no longer reads there (module
-    docstring). `previous`: earlier runs' output of this stage. Returns how
-    many claims were added."""
+    docstring). `previous`: earlier runs' output of this stage. With `texts`
+    (the pages' text as the model read them this run), an earlier model
+    reading that is still true of its page is first carried forward
+    (`carry_forward`) rather than restated. Returns how many claims were
+    added or carried."""
+    current = list(current)
+    previous = list(previous)
+    carried = carry_forward(current, previous, texts) if texts else 0
     pages: dict[tuple[str, str], Observation] = {}
     for record in current:
         if record.entity_key and _read_again(record):
@@ -2137,7 +2544,7 @@ def restate_readings(current: Iterable[Observation], previous: Iterable[object])
             page.fields.append(absent)
             claimed[key].add((obs.field, obs.method))
             restated += 1
-    return restated
+    return restated + carried
 
 
 __all__ = [
@@ -2147,6 +2554,7 @@ __all__ = [
     "Stats",
     "Target",
     "TargetResult",
+    "carry_forward",
     "enrich_all",
     "host_group",
     "is_sporty",

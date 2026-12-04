@@ -7,6 +7,7 @@ import {
   collegeLines,
   coverageVerdicts,
   fromOwnFeed,
+  googleIdForms,
   isQuietCamdramOnly,
   itemSummaries,
   openItems,
@@ -190,6 +191,17 @@ describe("fromOwnFeed", () => {
       fromOwnFeed(
         "https://calendar.google.com/calendar/ical/quokka%40example.org/public/basic.ics",
         feeds,
+      ),
+    ).toBe(true)
+  })
+  test("a Google id stored as a subscribe link's base64 cid", () => {
+    const cid = btoa("quokka@group.calendar.google.com").replace(/=+$/, "")
+    expect(googleIdForms(cid)).toEqual([cid, "quokka@group.calendar.google.com"])
+    expect(googleIdForms("quokka@example.org")).toEqual(["quokka@example.org"])
+    expect(
+      fromOwnFeed(
+        "https://calendar.google.com/calendar/ical/quokka%40group.calendar.google.com/public/basic.ics",
+        { icsUrls: [], lumaCalendarIds: [], googleCalendarIds: [cid] },
       ),
     ).toBe(true)
   })

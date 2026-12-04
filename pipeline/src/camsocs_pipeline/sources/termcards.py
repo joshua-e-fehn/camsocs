@@ -764,15 +764,27 @@ def term_card_heading(text: str, today: date) -> str | None:
     lists as text, for the current or a coming term ("Termcard (Michaelmas
     2026)"), or None. A line that says the card is still to come
     (`_NOT_YET`) announces none."""
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or len(line) > MAX_HEADING_LINE or not _CARD_PAGE.search(line):
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for index, line in enumerate(lines):
+        if len(line) > MAX_HEADING_LINE or not _CARD_PAGE.search(line):
             continue
         # A promise of a card is no card.
         if card_still_to_come(line):
             continue
         if current_term_named(line, today) is True:
             return line
+        # A heading split over short lines ("Events & Termcard" / "Michaelmas
+        # Term" / "2026-7") is read as one, the next two lines at most.
+        following = lines[index + 1 : index + 3]
+        for count in (1, 2):
+            parts = following[:count]
+            if len(parts) < count or any(len(p) > MAX_HEADING_LINE // 2 for p in parts):
+                break
+            if any(card_still_to_come(p) for p in parts):
+                break
+            joined = " ".join([line, *parts])
+            if current_term_named(joined, today) is True:
+                return joined
     return None
 
 

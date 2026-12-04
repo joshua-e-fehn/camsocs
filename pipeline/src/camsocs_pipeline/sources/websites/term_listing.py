@@ -77,16 +77,26 @@ _WEEKDAY = (
     r"(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|"
     r"sat(?:urday)?|sun(?:day)?)"
 )
+#: Between a weekday and its date: "Thu 3 Dec", "Thu, 3 Dec", "Monday - 30 NOV".
+_WEEKDAY_SEP = r"\.?,?\s*(?:[-–—]\s*)?\s"
 #: "Thu 3 Dec", "Saturday 15th November", "3 December 2026".
 _DAY_MONTH = re.compile(
-    rf"(?:\b{_WEEKDAY}\b\.?,?\s+)?(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH}\b\.?"
+    rf"(?:\b{_WEEKDAY}\b{_WEEKDAY_SEP}*)?(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH}\b\.?"
     r"(?:,?\s+(20\d\d)(?!\d))?",
     re.I,
 )
 #: "Sunday, October 18, 2026", "Oct 5 2026", "Dec 2" — never "Nov 2026".
 _MONTH_DAY = re.compile(
-    rf"(?:\b{_WEEKDAY}\b\.?,?\s+)?\b{_MONTH}\b\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])"
+    rf"(?:\b{_WEEKDAY}\b{_WEEKDAY_SEP}*)?\b{_MONTH}\b\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])"
     r"(?:,?\s+(20\d\d)(?!\d))?",
+    re.I,
+)
+#: A date in figures, day first as written in Britain: "21/10/2026",
+#: "Tuesday 17/11", "Sat 21.11.26". Counted only with a written year or a
+#: weekday that falls on it (`_anchored`).
+_NUMERIC = re.compile(
+    rf"(?:\b{_WEEKDAY}\b{_WEEKDAY_SEP}*)?(?<![\d/.:])(\d{{1,2}})[/.](\d{{1,2}})"
+    r"(?:[/.](20\d\d|\d\d))?(?![\d/.:]|\.\d)",
     re.I,
 )
 #: A line that announces what is coming (the home page's listing).
@@ -138,8 +148,12 @@ def _anchored(
     weekday: str | None, day: str, month: str, year: str | None, today: date
 ) -> date | None:
     """The date a match gives, when a written year or a weekday that falls on
-    it anchors it to a year; else None."""
-    number = _MONTHS[month[:3].lower()]
+    it anchors it to a year; else None. `month` is a name or a number."""
+    number = int(month) if month.isdigit() else _MONTHS[month[:3].lower()]
+    if not 1 <= number <= 12:
+        return None
+    if year and len(year) == 2:
+        year = f"20{year}"
     if year:
         candidate = int(year)
     elif weekday:
@@ -199,6 +213,14 @@ def listing_dates(text: str, today: date) -> set[date]:
         if _POSTED.search(before) or _BYLINE.search(after) or _RANGE_END.search(before):
             continue
         weekday, month, day, year = match.groups()
+        if (anchored := _anchored(weekday, day, month, year, today)) is not None:
+            found.add(anchored)
+    for match in _NUMERIC.finditer(flat):
+        before = flat[max(0, match.start() - 24) : match.start()]
+        after = flat[match.end() : match.end() + 60]
+        if _POSTED.search(before) or _BYLINE.search(after) or _RANGE_END.search(before):
+            continue
+        weekday, day, month, year = match.groups()
         if (anchored := _anchored(weekday, day, month, year, today)) is not None:
             found.add(anchored)
     return _without_day_grids(found)

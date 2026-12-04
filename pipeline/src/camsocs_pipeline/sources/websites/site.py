@@ -197,6 +197,10 @@ class TargetResult:
     partners: list[PartnerMention] = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)
     notes: list[str] = field(default_factory=list)
+    #: The text of every page the model read this run, by URL: an earlier
+    #: reading's quote is checked against it before it is carried forward
+    #: (`enrich.carry_forward`).
+    page_texts: dict[str, str] = field(default_factory=dict)
 
 
 class SiteRecords:
