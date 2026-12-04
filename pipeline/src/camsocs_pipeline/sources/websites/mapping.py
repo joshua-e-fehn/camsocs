@@ -35,7 +35,7 @@ from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
-from camsocs_pipeline.sources.websites.links import chat_invite
+from camsocs_pipeline.sources.websites.links import chat_invite, mailing_list_of
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
@@ -68,6 +68,8 @@ LLM_FIELDS = (
     "audiences",
     "languages",
     "tags",
+    "mailingList",
+    "chatChannels",
 )
 
 #: Fields only the sports-club reading claims (and restates).
@@ -96,8 +98,57 @@ _PERIOD_WORDS = {
     "year": re.compile(r"\b(year|years|yearly|annual|annually|p\.?\s?a\.?)\b", re.I),
     "term": re.compile(r"\b(term|terms|termly)\b", re.I),
     "one_off": re.compile(r"\b(one[- ]off|one[- ]time|once)\b", re.I),
-    "free": re.compile(r"\b(free|no (fee|charge|cost))\b", re.I),
+    "free": re.compile(
+        r"\b(free( of charge| to join)?|no (\w+ ){0,2}(fees?|charges?|costs?|subscriptions?)"
+        r"|neither an? (\w+ ){0,2}fees?|without (any )?(a )?(\w+ )?fee)\b",
+        re.I,
+    ),
 }
+#: A membership quote that is about membership (not "free entry to talks").
+_ABOUT_MEMBERSHIP = re.compile(r"\b(member(ship)?s?|join(ing)?|subscriptions?)\b", re.I)
+#: A price in a quote: then a "free" reading of it is not the whole story.
+_PRICE = re.compile(r"£\s?\d|\b\d+\s?p\b", re.I)
+#: A quote saying everyone in a group IS a member (a JCR, an MCR, a chaplaincy).
+_AUTOMATIC = re.compile(
+    r"\bautomatically (become )?(an? )?members?\b|\b(made up|composed) of (all|every)\b"
+    r"|\bthe body of (all|over \d+|more than \d+)\b|\bconsists of (all|every)\b"
+    r"|\ball\b[^.]{0,60}\b(are|become)\s+(automatically\s+)?(\w+\s+)?members\b"
+    r"|\bevery\b[^.]{0,60}\b(is|becomes)\s+(automatically\s+)?an?\s+(\w+\s+)?member\b",
+    re.I,
+)
+#: A trial reading that says what a newcomer actually meets.
+_TRIAL_WORDS = re.compile(
+    r"\b(tasters?|free|pre-?season|trials?|try[- ]?outs?|auditions?|selection|selected)\b", re.I
+)
+#: A trial timing named by term or week rather than by date, as written.
+_TERM_LIKE = re.compile(
+    r"\b(michaelmas|lent|easter|freshers'?|start of (the )?(term|year|season))\b", re.I
+)
+#: Chat platforms as pages write them (`CHAT_PLATFORMS`).
+_CHAT_WORDS = {
+    "whatsapp": r"whats\s?app",
+    "discord": r"discord",
+    "telegram": r"telegram",
+    "slack": r"slack",
+    "groupme": r"group\s?me",
+}
+_CHAT_NOUN = r"(group(\s?chats?)?s?|chats?|channels?|servers?|communit(y|ies)|workspaces?)"
+_URLISH = re.compile(r"https?://|www\.|\.(com|gg|me|org|uk)/", re.I)
+
+
+def _chat_said(platform: str, quote: str) -> bool:
+    """Whether `quote` speaks of a group chat on `platform` (a group, chat,
+    channel, server or community next to its name, or "our"/"we have" it),
+    not of messaging one person there."""
+    word = _CHAT_WORDS[platform]
+    patterns = (
+        rf"\b{word}\W+(\w+\W+){{0,2}}{_CHAT_NOUN}\b",
+        rf"\b{_CHAT_NOUN}\s+(on|in|via)\s+(\w+\s+)?{word}\b",
+        rf"\bour\s+(\w+\s+(and|&)\s+)?{word}\b",
+        rf"\b(has|have|run|runs)\s+an?\s+(\w+\s+)?{word}\b",
+    )
+    return any(re.search(p, quote, re.I) for p in patterns)
+
 
 _PARTNER_TYPES = {
     "company": "company",
@@ -177,7 +228,12 @@ class ExtractionMapper:
                 best = (url, match)
         return best or (self.home, EvidenceMatch.ABSENT)
 
-    def put(self, name: str, value: Any, quote: str | None) -> None:
+    def put(
+        self, name: str, value: Any, quote: str | None, *, composed: tuple[str, ...] = ()
+    ) -> None:
+        """Claim `value` on the page holding `quote`. ``composed``: texts
+        inside the value the model may have written itself; the value is
+        ``inferred`` unless each of them is on that page."""
         if value is None or name in self.found:
             return
         url, _match = self.locate(quote)
@@ -194,6 +250,8 @@ class ExtractionMapper:
         if name in FREE_TEXT_FIELDS and not _on_page(value, self.texts[url]):
             # The quote is there; these words are the model's. A summary is
             # never "read from a published source".
+            obs.status = "inferred"
+        if any(not _on_page(text, self.texts[url]) for text in composed):
             obs.status = "inferred"
         self.buckets.add(url, obs)
         self.found.add(name)
@@ -269,28 +327,8 @@ class ExtractionMapper:
         for name, item in (("joinUrl", x.join_url), ("termcardUrl", x.termcard_url)):
             if item is not None and (url := self.known_link(item.value)):
                 self.put(name, url, item.evidence_quote)
-        if x.membership is not None:
-            self.put(
-                "membership",
-                _membership_value(
-                    x.membership, lambda text, limit: self.public_text(text, limit, names_ok=True)
-                ),
-                x.membership.evidence_quote,
-            )
-        if x.trials is not None:
-            trials: dict[str, Any] = {"required": x.trials.required}
-            # As written, or not at all: a date cut mid-phrase would be stored
-            # as words the source never wrote.
-            dates = [
-                " ".join(d.split())
-                for d in x.trials.dates
-                if _DATE_LIKE.search(d) and len(" ".join(d.split())) <= MAX_TRIAL_DATE_CHARS
-            ][:10]
-            if dates:
-                trials["dates"] = dates
-            if note := self.public_text(x.trials.note, 300, names_ok=True):
-                trials["note"] = note
-            self.put("trials", trials, x.trials.evidence_quote)
+        self.membership(x)
+        self.trials(x)
         self.put_items("categories", [(c.value, c.evidence_quote) for c in x.categories])
         self.put_items("activityTypes", [(a.value, a.evidence_quote) for a in x.activity_types])
         self.put_items("audiences", [(a.value, a.evidence_quote) for a in x.audiences])
@@ -325,8 +363,118 @@ class ExtractionMapper:
         self.sessions(x)
         self.needs_offers(x)
         self.partners(x)
+        self.mailing_list(x)
+        self.chat_channels(x)
         self.sport(x)
         self.restate()
+
+    def membership(self, x: OrgExtraction) -> None:
+        """The membership value (`_membership_value`). When the model gave
+        none but its verified how-to-join quote says everyone in a group is a
+        member, that quote is the membership: automatic, for whom it says."""
+        if x.membership is not None:
+            value = _membership_value(
+                x.membership, lambda text, limit: self.public_text(text, limit, names_ok=True)
+            )
+            # Without a priced tier, the value is the model's words about
+            # who may join: found only when those words are on the page.
+            composed = tuple(
+                value[k]
+                for k in ("eligibility", "feeNote")
+                if value and not value["tiers"] and k in value
+            )
+            self.put("membership", value, x.membership.evidence_quote, composed=composed)
+            if value is not None:
+                return
+        join = x.how_to_join
+        quote = join.evidence_quote if join else ""
+        if not quote or not _AUTOMATIC.search(quote):
+            return
+        if self.locate(quote)[1] is EvidenceMatch.ABSENT:
+            return
+        if eligibility := self.public_text(quote, 300, names_ok=True):
+            value = {"tiers": [], "automatic": True, "eligibility": eligibility}
+            self.put("membership", value, quote)
+
+    def trials(self, x: OrgExtraction) -> None:
+        """Trials as the model read them. A reading that says no trials are
+        needed but names no taster, free session, pre-season, trial or
+        selection says nothing a newcomer can use, and is left out."""
+        found = x.trials
+        if found is None or found.required is None:
+            return
+        trials: dict[str, Any] = {"required": found.required}
+        # As written, or not at all: a date cut mid-phrase would be stored
+        # as words the source never wrote. A term ("in Michaelmas") counts.
+        dates = [
+            " ".join(d.split())
+            for d in found.dates
+            if (_DATE_LIKE.search(d) or _TERM_LIKE.search(d))
+            and len(" ".join(d.split())) <= MAX_TRIAL_DATE_CHARS
+        ][:10]
+        if dates:
+            trials["dates"] = dates
+        if applies := self.public_text(found.applies_to, 120, names_ok=True):
+            trials["appliesTo"] = applies
+        note = self.public_text(found.note, 300, names_ok=True)
+        if note:
+            trials["note"] = note
+        if (
+            not found.required
+            and not dates
+            and "appliesTo" not in trials
+            and not _TRIAL_WORDS.search(f"{note or ''} {found.evidence_quote}")
+        ):
+            return
+        self.put("trials", trials, found.evidence_quote)
+
+    def mailing_list(self, x: OrgExtraction) -> None:
+        """A mailing list the pages describe: how to get onto it (roles, no
+        address, no link in the text) and a sign-up link only when it is one
+        of the links shown. Kept only with a verified quote."""
+        found = x.mailing_list
+        if found is None or "mailingList" in self.found:
+            return
+        if self.locate(found.evidence_quote)[1] is EvidenceMatch.ABSENT:
+            return
+        value: dict[str, Any] = {"platform": "other"}
+        if url := self.known_link(found.signup_url):
+            listing = mailing_list_of(url)
+            if listing is not None:
+                value = dict(listing[0])
+            else:
+                value["signupUrl"] = url
+        how = found.how_to_join
+        if how and not _URLISH.search(how):
+            if text := self.public_text(how, 300, names_ok=True):
+                value["howToJoin"] = text
+            elif how.strip():
+                self.withheld.setdefault("mailingList", self.locate(found.evidence_quote)[0])
+        if "signupUrl" not in value and "howToJoin" not in value:
+            return
+        composed = (value["howToJoin"],) if "howToJoin" in value else ()
+        self.put("mailingList", value, found.evidence_quote, composed=composed)
+
+    def chat_channels(self, x: OrgExtraction) -> None:
+        """Group chats the organisation runs, one per platform: kept only
+        with a verified quote that speaks of a group chat on that platform
+        (`_chat_said`). Never a URL: a how-to-join holding one is left out."""
+        items: list[tuple[Any, str]] = []
+        seen: set[str] = set()
+        for chat in x.chat_channels:
+            quote = chat.evidence_quote
+            if chat.platform in seen or not _chat_said(chat.platform, quote):
+                continue
+            if self.locate(quote)[1] is EvidenceMatch.ABSENT:
+                continue
+            seen.add(chat.platform)
+            value: dict[str, Any] = {"platform": chat.platform}
+            how = chat.how_to_join
+            text = self.public_text(how, 300, names_ok=True)
+            if text and not _URLISH.search(text) and chat_invite(text) is None:
+                value["howToJoin"] = text
+            items.append((value, quote))
+        self.put_items("chatChannels", items)
 
     def sport(self, x: OrgExtraction) -> None:
         """The sports-club fields, read only when they were asked for."""
@@ -350,9 +498,14 @@ class ExtractionMapper:
                 venues.append((value, venue.evidence_quote))
         self.put_items("sport.venues", venues)
         note = facts.kit_cost_note
-        # A note that only says nothing is stated is no note.
+        # A clause that only says nothing is stated is no fact: it is left
+        # out, and a note with nothing else is no note.
         if note and _NOTHING_STATED.search(note.value):
-            note = None
+            rest = _without_nothing_stated(note.value)
+            # The rest stands only on a quote that says something itself.
+            if not _without_nothing_stated(note.evidence_quote):
+                rest = None
+            note = note.model_copy(update={"value": rest}) if rest else None
         self.put_text("sport.kitCostNote", note, 500)
 
     def on_some_page(self, value: str) -> bool:
@@ -574,15 +727,53 @@ def _membership_value(
         if note:
             entry["note"] = note
         tiers.append(entry)
+    quote = membership.evidence_quote or ""
+    if (
+        not tiers
+        and _PERIOD_WORDS["free"].search(quote)
+        and _ABOUT_MEMBERSHIP.search(quote)
+        and not _PRICE.search(quote)
+    ):
+        # "We have neither a membership fee nor ...": membership is free.
+        tiers.append({"label": "Membership", "period": "free"})
     bursary = public_text(membership.bursary_note, 500)
-    if not tiers and not bursary:
+    eligibility = public_text(membership.eligibility, 300)
+    fee_note = public_text(membership.fee_note, 300)
+    # Automatic only where the quote says everyone in a group is a member,
+    # never on the model's word alone ("all welcome" is not membership).
+    automatic: bool | None = None
+    if membership.automatic is False:
+        automatic = False
+    elif _AUTOMATIC.search(quote):
+        automatic = True
+    if automatic and not tiers and not eligibility:
+        # Whom it is automatic for, in the page's own words.
+        eligibility = public_text(quote, 300)
+    if not (tiers or bursary or eligibility or fee_note or automatic):
         return None
     value: dict[str, Any] = {"tiers": tiers}
     if bursary:
         value["bursaryNote"] = bursary
     if membership.college_reimbursable is not None:
         value["collegeReimbursable"] = membership.college_reimbursable
+    if eligibility:
+        value["eligibility"] = eligibility
+    if automatic is not None:
+        value["automatic"] = automatic
+    if fee_note:
+        value["feeNote"] = fee_note
     return value
+
+
+def _without_nothing_stated(text: str) -> str | None:
+    """`text` without its clauses that only say something is not stated;
+    None when what is left is too short to be a fact."""
+    clauses = re.split(r"(?<=[.;!?])\s+|;\s*", text.strip())
+    kept = [c.strip() for c in clauses if c.strip() and not _NOTHING_STATED.search(c)]
+    rest = " ".join(kept).strip().rstrip(";,").strip()
+    if len(rest) < 15:
+        return None
+    return rest if rest.endswith((".", "!", "?")) else rest + "."
 
 
 _ROLE_ONLY = re.compile(

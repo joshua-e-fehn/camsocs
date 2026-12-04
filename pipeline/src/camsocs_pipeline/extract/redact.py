@@ -7,8 +7,9 @@ Camdram, Sport, termcards, mail, SU What's On, calendar feeds, talks.cam):
 
 - an organisation's shortDescription, description, howToJoin,
   timeCommitment, accessibilityNote and sport kit-cost note;
-- the labels and notes of its membership tiers, its bursary note, the note
-  and dates of its trials, and how to join its chat channels;
+- the labels and notes of its membership tiers, its bursary note, who may
+  join and its fee note, the note, dates and team of its trials, and how to
+  join its chat channels and its mailing list;
 - a session's title, venue and note;
 - an event's title, venue, price text and description.
 
@@ -156,6 +157,7 @@ PUBLIC_TEXT_FIELDS: Mapping[tuple[str, str], str] = {
     ("organisation", "membership"): "membership",
     ("organisation", "trials"): "trials",
     ("organisation", "chatChannels"): "chat",
+    ("organisation", "mailingList"): "mailing",
     ("session", "title"): "title",
     ("session", "venueText"): "text",
     ("session", "note"): "text",
@@ -164,6 +166,9 @@ PUBLIC_TEXT_FIELDS: Mapping[tuple[str, str], str] = {
     ("event", "price"): "price",
     ("event", "description"): "text",
 }
+
+#: The free texts of a membership value besides its tiers' labels and notes.
+MEMBERSHIP_TEXTS = ("bursaryNote", "eligibility", "feeNote")
 
 #: Field length limits (webapp/convex/lib/fields.ts) a longer replacement
 #: could break; the rest are far above any redaction.
@@ -1251,14 +1256,14 @@ def _texts(kind: str, value: Any) -> list[str]:
         for tier in value.get("tiers") or []:
             if isinstance(tier, dict):
                 out += [tier[k] for k in ("label", "note") if isinstance(tier.get(k), str)]
-        if isinstance(value.get("bursaryNote"), str):
-            out.append(value["bursaryNote"])
+        out += [value[k] for k in MEMBERSHIP_TEXTS if isinstance(value.get(k), str)]
     if kind == "trials" and isinstance(value, dict):
-        if isinstance(value.get("note"), str):
-            out.append(value["note"])
+        out += [value[k] for k in ("note", "appliesTo") if isinstance(value.get(k), str)]
         out += [d for d in value.get("dates") or [] if isinstance(d, str)]
     if kind == "price" and isinstance(value, dict) and isinstance(value.get("text"), str):
         out.append(value["text"])
+    if kind == "mailing" and isinstance(value, dict) and isinstance(value.get("howToJoin"), str):
+        out.append(value["howToJoin"])
     if kind == "chat" and isinstance(value, list):
         out += [
             item["howToJoin"]
@@ -1289,6 +1294,12 @@ def _rebuild(kind: str, value: Any, done: Mapping[str, Redaction]) -> Any:
         return text if text and text.strip() else None
     if kind == "price":
         return _without(value, "text", done) if isinstance(value, dict) else value
+    if kind == "mailing":
+        if not isinstance(value, dict):
+            return value
+        rebuilt = _without(value, "howToJoin", done)
+        # A list known only by how to join it, with that withheld, is nothing.
+        return rebuilt if set(rebuilt) - {"platform"} else None
     if kind == "chat":
         if not isinstance(value, list):
             return value
@@ -1314,15 +1325,16 @@ def _rebuild(kind: str, value: Any, done: Mapping[str, Redaction]) -> Any:
                     entry["note"] = note
             tiers.append(entry)
         rebuilt = {**value, "tiers": tiers}
-        if isinstance(value.get("bursaryNote"), str):
-            bursary = done[value["bursaryNote"]].text
-            if bursary is None:
-                rebuilt.pop("bursaryNote")
-            else:
-                rebuilt["bursaryNote"] = bursary
-        return rebuilt if tiers or "bursaryNote" in rebuilt else None
+        for key in MEMBERSHIP_TEXTS:
+            rebuilt = _without(rebuilt, key, done)
+        if not (tiers or set(rebuilt) & {*MEMBERSHIP_TEXTS, "automatic"}):
+            return None
+        if not (tiers or set(rebuilt) & set(MEMBERSHIP_TEXTS)) and rebuilt.get("automatic"):
+            # "Automatic" with whom it is automatic for withheld says nothing.
+            return None
+        return rebuilt
     if kind == "trials":
-        rebuilt = _without(value, "note", done)
+        rebuilt = _without(_without(value, "note", done), "appliesTo", done)
         if isinstance(value.get("dates"), list):
             dates = [
                 done[d].text if isinstance(d, str) else d

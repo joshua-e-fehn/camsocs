@@ -308,7 +308,7 @@ def test_the_sport_fields_are_added_to_a_sports_clubs_prompt_only() -> None:
     sport = render_prompt(name="Hockey Club", context=[], pages=pages, links=[], sporty=True)
     assert "$sport_fields" not in plain and "gender_categories" not in plain
     assert sport == plain.replace(
-        "not the University itself.", "not the University itself." + SPORT_FIELDS, 1
+        "Never copy an invite link.", "Never copy an invite link." + SPORT_FIELDS, 1
     )
 
 
