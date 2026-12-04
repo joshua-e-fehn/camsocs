@@ -227,7 +227,8 @@ export type CoverageInput = {
   upcomingEvents: number
   /** Events it hosts or co-hosts in the current or next term
    * (`calendarWindow`) read from a public calendar feed it publishes
-   * (`CALENDAR_SOURCES`): its schedule is published and read, so the term
+   * (`CALENDAR_SOURCES`, and one of its own captured feeds, `fromOwnFeed`):
+   * its schedule is published and read, so the term
    * card item is covered without a `termcardUrl`. The server reads only up
    * to the first such event. */
   calendarEvents: number
@@ -237,6 +238,40 @@ export type CoverageInput = {
  * §11: Google Calendar, ICS and Luma feeds found on its website, Linktree or
  * SU profile). */
 export const CALENDAR_SOURCES: ReadonlySet<string> = new Set(["google_calendar", "ics", "luma"])
+
+/** The calendar feeds captured as an organisation's own (`orgInternal`). */
+export type OwnFeeds = {
+  icsUrls: readonly string[]
+  lumaCalendarIds: readonly string[]
+  googleCalendarIds: readonly string[]
+}
+
+const decoded = (value: string): string => {
+  let text = value.trim().toLowerCase()
+  try {
+    text = decodeURIComponent(text)
+  } catch {
+    // Keep a malformed escape as written.
+  }
+  return text.replace(/^webcal:\/\//, "https://")
+}
+
+/**
+ * Whether an event's `sourceUrl` (the feed URL the pipeline read, as
+ * `calendar_feeds.feed_url` builds it) is one of the organisation's own
+ * captured feeds: its ICS URL, its Luma calendar id or its Google Calendar
+ * id. A society named as organiser on a JCR's, college's or partner's
+ * calendar does not publish that calendar.
+ */
+export function fromOwnFeed(sourceUrl: string, feeds: OwnFeeds): boolean {
+  const url = decoded(sourceUrl)
+  if (feeds.icsUrls.some((ics) => decoded(ics) === url)) return true
+  const luma = (id: string) => `id=${decoded(id)}`
+  if (feeds.lumaCalendarIds.some((id) => url.endsWith(luma(id)) || url.includes(`${luma(id)}&`))) {
+    return true
+  }
+  return feeds.googleCalendarIds.some((id) => url.includes(`/calendar/ical/${decoded(id)}/`))
+}
 
 const DAY_MS = 86_400_000
 

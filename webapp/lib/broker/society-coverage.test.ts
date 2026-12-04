@@ -6,6 +6,7 @@ import {
   census,
   collegeLines,
   coverageVerdicts,
+  fromOwnFeed,
   isQuietCamdramOnly,
   itemSummaries,
   openItems,
@@ -171,6 +172,36 @@ describe("term card item", () => {
   test("a held card keeps its own state", () => {
     const likely = input({ calendarEvents: 1, meta: { termcardUrl: { status: "inferred" } } })
     expect(baseVerdict(likely, "termcardUrl").state).toBe("likely")
+  })
+})
+
+describe("fromOwnFeed", () => {
+  const feeds = {
+    icsUrls: ["webcal://quokka.example.org/events.ics"],
+    lumaCalendarIds: ["cal-Quokka1"],
+    googleCalendarIds: ["quokka@example.org"],
+  }
+  test("its own ICS, Luma and Google feeds", () => {
+    expect(fromOwnFeed("https://quokka.example.org/events.ics", feeds)).toBe(true)
+    expect(fromOwnFeed("https://api.lu.ma/ics/get?entity=calendar&id=cal-Quokka1", feeds)).toBe(
+      true,
+    )
+    expect(
+      fromOwnFeed(
+        "https://calendar.google.com/calendar/ical/quokka%40example.org/public/basic.ics",
+        feeds,
+      ),
+    ).toBe(true)
+  })
+  test("another body's calendar is not its own", () => {
+    expect(
+      fromOwnFeed(
+        "https://calendar.google.com/calendar/ical/jcr%40example.org/public/basic.ics",
+        feeds,
+      ),
+    ).toBe(false)
+    expect(fromOwnFeed("https://jcr.example.org/events.ics", feeds)).toBe(false)
+    expect(fromOwnFeed("https://api.lu.ma/ics/get?entity=calendar&id=cal-Other", feeds)).toBe(false)
   })
 })
 

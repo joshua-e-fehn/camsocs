@@ -6,6 +6,7 @@ import {
   COVERAGE_STATES,
   calendarWindow,
   coverageVerdicts,
+  fromOwnFeed,
   isQuietCamdramOnly,
   itemLabel,
   type SearchedReason,
@@ -112,8 +113,19 @@ const hostsVisibly = (link: OrganiserLink) =>
   !link.superseded
 
 /** 1 when one of the organisation's events this or next term (`calendarWindow`)
- * was read from a public calendar feed (`CALENDAR_SOURCES`), else 0. */
+ * was read from a public calendar feed (`CALENDAR_SOURCES`) that is one of
+ * its own captured feeds (`orgInternal`, `fromOwnFeed`), else 0. */
 async function calendarEventsOf(ctx: QueryCtx, orgKey: string, now: number): Promise<number> {
+  const feeds = await ctx.db
+    .query("orgInternal")
+    .withIndex("by_orgKey", (q) => q.eq("orgKey", orgKey))
+    .first()
+  if (
+    !feeds ||
+    feeds.icsUrls.length + feeds.lumaCalendarIds.length + feeds.googleCalendarIds.length === 0
+  ) {
+    return 0
+  }
   const [start, end] = calendarWindow(now)
   const links = await ctx.db
     .query("eventOrganisers")
@@ -126,7 +138,9 @@ async function calendarEventsOf(ctx: QueryCtx, orgKey: string, now: number): Pro
       .query("events")
       .withIndex("by_key", (q) => q.eq("key", link.eventKey))
       .first()
-    if (event && CALENDAR_SOURCES.has(event.source)) return 1
+    if (event && CALENDAR_SOURCES.has(event.source) && fromOwnFeed(event.sourceUrl, feeds)) {
+      return 1
+    }
   }
   return 0
 }
