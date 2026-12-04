@@ -71,6 +71,52 @@ WEBSITE_SEEDS: tuple[WebsiteSeed, ...] = (
         found_on="https://www.cambridgewomeninlaw.org/events",
         checked="2026-11-11",
     ),
+    WebsiteSeed(
+        # "Cambridge University Biotech Society": the home page links
+        # instagram.com/cubiotech, the handle the society's SU profile
+        # (cambridgesu.co.uk/organisation/25613/) gives, and its "Join Mailing
+        # List" goes to the Sympa list soc-cubiotech. The profile has no website.
+        url="https://cubiotech.co.uk/",
+        owner=IdentityHints(
+            name="Biotechnology Society", su_id="25613", instagram_handle="cubiotech"
+        ),
+        found_on="https://cubiotech.co.uk/",
+        checked="2026-12-04",
+    ),
+    WebsiteSeed(
+        # "Cambridge University Commercial Negotiation Society": an SRCF site
+        # under /cucnswebsite/ (the host's root is not the site; `in_scope`
+        # keeps reading under that path). It links instagram.com/
+        # cambridgenegotiationsociety and the SU profile
+        # cambridgesu.co.uk/organisation/cucns/ (SU id 20665), whose handle is
+        # the same; the profile has no website.
+        url="https://cucns.soc.srcf.net/cucnswebsite/",
+        owner=IdentityHints(
+            name="Commercial Negotiation Society",
+            su_id="20665",
+            su_slug="cucns",
+            instagram_handle="cambridgenegotiationsociety",
+        ),
+        found_on="https://cucns.soc.srcf.net/cucnswebsite/",
+        checked="2026-12-04",
+    ),
+    WebsiteSeed(
+        # "Brickhouse Theatre Company | Robinson College | Cambridge": the SRCF
+        # society account brickhouse.soc.srcf.net redirects here (301), and the
+        # site names the company and Robinson College, as Camdram's entry
+        # (slug brickhouse-theatre-company, college Robinson) does. Its own
+        # Instagram (brickhousetc) is not the SU profile's handle, so the tie is
+        # the Camdram entry, not the SU profile (id 6351), whose only website
+        # is the Camdram page.
+        url="https://brickhousetheatre.co.uk/",
+        owner=IdentityHints(
+            name="Brickhouse Theatre Company",
+            camdram_slug="brickhouse-theatre-company",
+            su_id="6351",
+        ),
+        found_on="http://brickhouse.soc.srcf.net/",
+        checked="2026-12-04",
+    ),
 )
 
 

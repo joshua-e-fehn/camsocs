@@ -445,7 +445,10 @@ def test_an_unreachable_robots_txt_is_never_overridden(
     assert page.call_count == 0
     (record,) = result.website
     assert record.fetch.robots_verdict == "disallowed"
-    assert record.fields[0].missing_reason == "unreachable"
+    # A 5xx may pass: the site is not recorded dead on the first failure.
+    assert record.fields == []
+    assert record.internal["website_health"]["last_status"] == 500
+    assert result.website_dead and result.transient_failure
 
 
 def test_a_linktree_is_read_deterministically(tmp_path: Path, net: respx.MockRouter) -> None:
@@ -788,8 +791,9 @@ def test_a_dead_stated_website_makes_the_next_one_a_register_states_read(
     # Each stated website gets its own reading: neither is shown unchecked.
     dead = [(o.field, o.missing_reason) for o in by_url["https://dead.example/2023/09/"].fields]
     assert dead == [("website", "not_found")]
-    down = [(o.field, o.missing_reason) for o in by_url["https://alive.example/"].fields]
-    assert down == [("website", "unreachable")]
+    # The fallback's host answers 500: read, but not recorded dead (it may pass).
+    assert by_url["https://alive.example/"].fields == []
+    assert by_url["https://alive.example/"].internal["website_health"]["last_status"] == 500
 
 
 def test_every_distinct_stated_website_is_a_fallback() -> None:
