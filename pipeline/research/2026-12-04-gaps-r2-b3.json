@@ -1,0 +1,553 @@
+{
+  "file": "pipeline/research/2026-12-04-gaps-r2-b3.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-graduate-law-society-cambridge",
+      "item": "termcardUrl",
+      "note": "The page names only recurring event types (kick-off drinks, Midway Dinner, Finale Ball) and gives no dated term card or calendar.",
+      "evidenceUrl": "https://www.law.cam.ac.uk/aboutsocieties/cambridge-university-graduate-law-society-cugls"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "mailingList",
+      "note": "The site has a mailing list icon, but its link has an empty href, so there is no working way to sign up. The site's only other links are socials plus a WhatsApp invite and a Discord invite.",
+      "evidenceUrl": "https://digitalart.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "contactFormUrl",
+      "note": "The site is a single page with in-page anchors and social links, and it has no form. It has no sitemap.xml (404).",
+      "evidenceUrl": "https://digitalart.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "membership",
+      "note": "The site welcomes all skill levels but gives no fee or membership terms.",
+      "evidenceUrl": "https://digitalart.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "item": "accessibilityNote",
+      "note": "The site has no accessibility statement.",
+      "evidenceUrl": "https://digitalart.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "mailingList",
+      "note": "The home, about, contact and members pages offer no mailing-list signup. The only contact route is the society email.",
+      "evidenceUrl": "https://cambridgefilsoc.wixsite.com/cufs/contact"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "chatChannels",
+      "note": "The site links only Instagram and Facebook. No WhatsApp, Discord or other group chat is advertised on any page checked.",
+      "evidenceUrl": "https://cambridgefilsoc.wixsite.com/cufs"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "accessibilityNote",
+      "note": "There is no accessibility statement. The only related text is Wix's standard keyboard-navigation hint for the menu.",
+      "evidenceUrl": "https://cambridgefilsoc.wixsite.com/cufs/about"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "sessions",
+      "note": "The home page mentions frequent events, but no page gives a recurring day or time.",
+      "evidenceUrl": "https://cambridgefilsoc.wixsite.com/cufs"
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "item": "termcardUrl",
+      "note": "Round 1's checker found the News and Events page empty. None of the pages I checked has a term card or events list. The site looks out of date: its committee pages stop at 2020-21.",
+      "evidenceUrl": "https://cambridgefilsoc.wixsite.com/cufs/newsandevents"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "mailingList",
+      "note": "The Sport page has no club mailing list signup. Its site-wide newsletter link belongs to Sport, not the club. The SU profile URL could not be found without search because the search budget was used up.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "chatChannels",
+      "note": "The page links only Instagram and an email. It advertises no group chat.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "contactFormUrl",
+      "note": "No contact form. Contact is by email or Instagram only.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "membership",
+      "note": "No membership fee or terms on the Sport page. The site-wide Membership link is for University sport, not this club.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "trials",
+      "note": "No trials. The page is for all abilities and says beginners are welcome.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "sessions",
+      "note": "Weekly surf fitness sessions run during term, but no day or time is published on the page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "termcardUrl",
+      "note": "Trip destinations are named in general terms only. There is no dated term card or events list.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-surf-society",
+      "item": "sport.kitCostNote",
+      "note": "Board, wetsuit, hire and trip costs are not mentioned.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society"
+    },
+    {
+      "orgKey": "org-ski-and-snowboard-society",
+      "item": "accessibilityNote",
+      "note": "The only 'accessible' wording is a general aim tied to snow-centre minimum ability standards. The home, about and join pages have no statement on access needs or venue access. The about page links a welfare policy document that was not read.",
+      "evidenceUrl": "https://www.cussc.co.uk/race"
+    },
+    {
+      "orgKey": "org-rambling-club",
+      "item": "accessibilityNote",
+      "note": "The FAQ says only that shorter rambles are gentle and easy for inexperienced walkers. The home and policies pages say nothing about disability or access needs. The policies page lists a welfare policy document, which was not read.",
+      "evidenceUrl": "http://curac.soc.srcf.net/7_faqs.html"
+    },
+    {
+      "orgKey": "org-german-society",
+      "item": "sessions",
+      "note": "I read all 13 Michaelmas 2026 term card images with OCR. They list only one-off socials, speaker events and sponsor events on specific dates, with no weekly or fortnightly session. The home and calendar pages give no recurring day or time either.",
+      "evidenceUrl": "https://german-society.org/our-events/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "chatChannels",
+      "note": "The SU profile, the society's only own page found, advertises no group chat. It names only Facebook and a mailing list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form. It lists only an email address and social links.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "membership",
+      "note": "The SU profile gives no membership terms or fee. Joining requires logging in, and that page was not opened.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "sessions",
+      "note": "The SU profile mentions quiz nights, talks, a hackathon and a conference, but no recurring sessions with a day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-friends-of-msf",
+      "item": "termcardUrl",
+      "note": "The only term card on the SU profile is a file for Michaelmas 2020, which is not current. No recent term card was found.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/8551/"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "mailingList",
+      "note": "I rendered the Rubric page (tabs: Overview, Memberships, Committee, News, Deals, Reviews) in a browser. None offers a mailing list signup, and the SU profile does not either.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "chatChannels",
+      "note": "The rendered Rubric page and the SU profile advertise no group chat.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "contactFormUrl",
+      "note": "The Rubric page shows only an email icon. Neither it nor the SU profile has a contact form.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "accessibilityNote",
+      "note": "The rendered Rubric page and the SU profile have no accessibility statement.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "sessions",
+      "note": "The overview mentions social, welfare and academic events through the year, but no recurring day or time.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-education-society",
+      "item": "termcardUrl",
+      "note": "The Rubric page has no Events tab and its News tab says 'No news available'. No term card or event list was found here or on the SU profile.",
+      "evidenceUrl": "https://campus.hellorubric.com/?s=13123"
+    },
+    {
+      "orgKey": "org-for-reproductive-rights",
+      "item": "termcardUrl",
+      "note": "The Events page offers only a Lent 2023 term card and older past term cards, and its newest dated event is from October 2022. For current events it points readers to Instagram and Facebook, so it publishes no current or recent term card.",
+      "evidenceUrl": "https://www.camreprorights.com/events"
+    },
+    {
+      "orgKey": "org-colombian-society-cambridge-university",
+      "item": "membership",
+      "note": "The home page has a three-page membership form whose first page asks only for contact details. The home, about, contact and events pages state no fee or membership terms.",
+      "evidenceUrl": "https://cucolombiansociety.wixsite.com/home"
+    },
+    {
+      "orgKey": "org-history-of-mathematics-society",
+      "item": "termcardUrl",
+      "note": "The society's site is one page and has no sitemap. Its only schedule is Lent 2025: weekly lectures plus the Descartes Lecture and social on 21 March. Nothing is published for 2025-26 or 2026-27.",
+      "evidenceUrl": "https://hom.soc.srcf.net"
+    },
+    {
+      "orgKey": "org-lacrosse-club-mixed",
+      "item": "trials",
+      "note": "The 2026-27 Selection Policy (a PDF) picks league and Varsity squads by performance level, captain feedback and training attendance, with team sheets sent on the email list. It describes no trials or try-outs, and the home and contact pages don't mention any either.",
+      "evidenceUrl": "https://cumlcsocsrcf.wordpress.com/wp-content/uploads/2026/07/03-cu-mixed-lacrosse-selection-policy-2026-27.docx-1.pdf"
+    },
+    {
+      "orgKey": "org-turkish-society",
+      "item": "accessibilityNote",
+      "note": "I checked every page in the sitemap: home, about, membership, join, contact, events, committee and minutes. The only use of 'accessible' is about cost, through flexible or subsidised ticketing. No page says anything about physical access, access needs or an access officer.",
+      "evidenceUrl": "https://cuturkishsociety.co.uk/membership/"
+    },
+    {
+      "orgKey": "org-journal-of-political-affairs-cambridge",
+      "item": "mailingList",
+      "note": "The open positions page says the journal sends a weekly newsletter. The home, about, contact, contribute, events and submissions pages have no signup form, Mailchimp or Substack link, or invitation to email to join. A web search could not be run because the search budget was used up.",
+      "evidenceUrl": "https://www.cambridgepoliticalaffairs.co.uk/about/contact/"
+    },
+    {
+      "orgKey": "org-women-in-engineering-society",
+      "item": "chatChannels",
+      "note": "The site loaded this round. The home, contact, events and blog pages and the Linktree link only to a newsletter, Google Forms, email and social accounts. None of them has a WhatsApp, Discord, Telegram or other group-chat link.",
+      "evidenceUrl": "https://linktr.ee/cuwes"
+    },
+    {
+      "orgKey": "org-women-in-engineering-society",
+      "item": "accessibilityNote",
+      "note": "The home page says all events are open to everyone. The home, contact, events and blog pages and the Linktree say nothing about physical access, venues or access needs.",
+      "evidenceUrl": "https://cuwes.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-women-in-engineering-society",
+      "item": "sessions",
+      "note": "The events page lists the kinds of activities only in general terms, and the Linktree lists one-off dated events such as a panel and a workshop. Neither gives a recurring day and time.",
+      "evidenceUrl": "https://cuwes.soc.srcf.net/upcoming-events/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "mailingList",
+      "note": "The SU profile has only a contact address and no About text, and the website's pages (all listed in its sitemap) hold placeholder posts with no sign-up. Web search was unavailable this round.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "chatChannels",
+      "note": "No group chat on the SU profile. The website links no social accounts or chats at all.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "contactFormUrl",
+      "note": "The sitemap lists no contact page, and the only form on the site is the WordPress comment form on posts. The SU profile gives an email address only.",
+      "evidenceUrl": "https://theoxbridgeafricas.co.uk/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "membership",
+      "note": "No membership terms or fee on the SU profile (empty About) or on any website page.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the SU profile or the website.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "sessions",
+      "note": "No regular sessions are listed. The website is a news-magazine template with Lorem Ipsum and test posts, and the 'Fresher's Gala Night' post is also placeholder text.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/24487/"
+    },
+    {
+      "orgKey": "org-the-oxbridge-africas",
+      "item": "termcardUrl",
+      "note": "No term card or events calendar on the website or the SU profile.",
+      "evidenceUrl": "https://theoxbridgeafricas.co.uk/cambridge"
+    },
+    {
+      "orgKey": "org-chez-society",
+      "item": "termcardUrl",
+      "note": "The Events page shows only a Lent 2024 term card (Weeks 1-9 themes). No card or calendar for this term or this year is published.",
+      "evidenceUrl": "https://chez.soc.srcf.net/events.html"
+    },
+    {
+      "orgKey": "org-solidaritee-cambridge",
+      "item": "mailingList",
+      "note": "The Cambridge team's SU profile has no mailing-list sign-up. The national site's newsletter is charity-wide, and no page on it names a Cambridge team list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23767/"
+    },
+    {
+      "orgKey": "org-solidaritee-cambridge",
+      "item": "sessions",
+      "note": "The SU profile mentions only occasional speaker panels, quiz nights and bake sales, with no regular day or time. The national site has no Cambridge sessions.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23767/"
+    },
+    {
+      "orgKey": "org-solidaritee-cambridge",
+      "item": "termcardUrl",
+      "note": "Neither the SU profile nor the national Events page lists Cambridge-team events. The national page lists only the charity's annual conference.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/23767/"
+    },
+    {
+      "orgKey": "org-watersprite-the-cambridge-international-student-film-festival",
+      "item": "termcardUrl",
+      "note": "The homepage gives only the dates of the next festival (5 to 7 March 2027). The Creative Futures page has a timetable for the 2026 festival day, which is already past, and says monthly screenings are announced on Instagram. The site publishes no calendar or programme for 2026-27 in its menu, sitemap or news pages.",
+      "evidenceUrl": "https://watersprite.org.uk/creative-futures"
+    },
+    {
+      "orgKey": "org-student-run-computing-facility",
+      "item": "contactFormUrl",
+      "note": "The contact page lists only role email addresses for support, sysadmins and the committee. The Get Involved page embeds a Tally form for volunteers to register interest, which is not a general form for sending a message.",
+      "evidenceUrl": "https://www.srcf.net/contact"
+    },
+    {
+      "orgKey": "org-the-emmy-noether-society",
+      "item": "accessibilityNote",
+      "note": "The inclusivity statement covers gender inclusion only (trans women and non-binary students) and does not mention access. The home, about, events and contact pages have no accessibility statement either. A search could not be run because the search budget was used up, so the SU profile was not checked.",
+      "evidenceUrl": "https://www.emmynoethersociety.org.uk/our-statement-on-inclusivity"
+    },
+    {
+      "orgKey": "org-student-minds-cambridge",
+      "item": "mailingList",
+      "note": "The only signup on any page in the sitemap is the WordPress box for following the blog by email. No society mailing list is offered, and the committee page asks people to get in touch through Instagram or email.",
+      "evidenceUrl": "https://studentmindscambridge.wordpress.com/"
+    },
+    {
+      "orgKey": "org-student-minds-cambridge",
+      "item": "accessibilityNote",
+      "note": "The committee page lists a Disabled Students' Officer role that nobody holds. None of the site's pages (home, committee, Michaelmas 2020 events, support, blog) say anything about access.",
+      "evidenceUrl": "https://studentmindscambridge.wordpress.com/our-committee/"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "chatChannels",
+      "note": "The SU profile and Sport page link only Facebook, Instagram and a society email, and they ask people to message the Facebook page. No group chat is advertised.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cubs/"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "contactFormUrl",
+      "note": "Neither page has a contact form. Contact is by society email [address withheld], Facebook message or Instagram.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cubs/"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "trials",
+      "note": "No trials are mentioned. The Sport page says no prior experience is needed and invites newcomers to a practice session.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/baseball-club"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "accessibilityNote",
+      "note": "Neither the club's Sport page nor its SU profile has an accessibility statement. The Sport site's general accessible-sport page is not specific to the club.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/baseball-club"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "sessions",
+      "note": "The Sport page mentions regular fielding and batting practice in term time but gives no day or time. The SU profile's only dated session is an October 2021 taster.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/baseball-club"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "termcardUrl",
+      "note": "There is no term card or events calendar. The only dated event is the October 2021 taster session.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/cubs/"
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "item": "sport.kitCostNote",
+      "note": "Neither page mentions equipment cost, lending or provision.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/baseball-club"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "chatChannels",
+      "note": "No own website was found, and the likely SRCF addresses return 404. The SU profile links only Facebook, Instagram and the mailing list, with no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "contactFormUrl",
+      "note": "The SU profile gives a club email [address withheld] but no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "membership",
+      "note": "The SU profile gives no membership terms or fee, only a prompt to log in to join.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no statement about accessibility.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "sessions",
+      "note": "The SU profile describes talks, socials and a yearly coastal fossil trip but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-the-mary-anning-club",
+      "item": "termcardUrl",
+      "note": "The SU profile links term cards only for Michaelmas 2020 and Lent 2021, which are long out of date. No current or recent term card is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/12291/"
+    },
+    {
+      "orgKey": "org-kendo-club",
+      "item": "contactFormUrl",
+      "note": "The contact page lists only role email addresses and mailing lists. The Google Form linked from the beginners page is an interest-list signup titled for October 2024 and no longer accepts responses, so it is not a contact form.",
+      "evidenceUrl": "http://kendo.soc.srcf.net/contact/"
+    },
+    {
+      "orgKey": "org-kendo-club",
+      "item": "termcardUrl",
+      "note": "The practice page gives only the weekly times (Fridays and Tuesdays) and says changes are circulated by email. The contact page mentions a training calendar, but no page on the site links or embeds it. The only dated events are the 2025 open days and beginners' course.",
+      "evidenceUrl": "http://kendo.soc.srcf.net/practice/"
+    },
+    {
+      "orgKey": "org-judo-club",
+      "item": "accessibilityNote",
+      "note": "The FAQ and timetable pages give only directions: Studio 2 is up the stairs and the changing rooms are on the ground floor. Neither the policies page nor the beginner guide says anything about accessibility or access needs.",
+      "evidenceUrl": "https://cujc.org.uk/home/faqs/"
+    },
+    {
+      "orgKey": "org-judo-club",
+      "item": "termcardUrl",
+      "note": "The timetable page shows only the recurring weekly sessions. The Linktree and beginner guide give only the beginners' course start date and a booking link, not a term card or event calendar.",
+      "evidenceUrl": "https://cujc.org.uk/timetable/"
+    },
+    {
+      "orgKey": "org-canoe-club",
+      "item": "mailingList",
+      "note": "The home page has only an About Us block and an Instagram link. The contact, membership, calendar and documents pages have no mailing-list signup either. The guessed SU profile URL returned page not found, and no web search could be run in this round.",
+      "evidenceUrl": "https://cucc.myclubhouse.co.uk/"
+    },
+    {
+      "orgKey": "org-canoe-club",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other chat is advertised on the home, contact, membership, calendar or documents pages. The only social link is Instagram.",
+      "evidenceUrl": "https://cucc.myclubhouse.co.uk/"
+    },
+    {
+      "orgKey": "org-canoe-club",
+      "item": "trials",
+      "note": "The calendar's event descriptions (games, polo, skills and general sessions) mention no trials or try-outs. They only recommend being deck tested, which is a safety test.",
+      "evidenceUrl": "https://cucc.myclubhouse.co.uk/Events/Calendar"
+    },
+    {
+      "orgKey": "org-canoe-club",
+      "item": "accessibilityNote",
+      "note": "The contact page has a form, directions to the sheds and a map link but no accessibility statement. Nothing about access appears on the other club pages.",
+      "evidenceUrl": "https://cucc.myclubhouse.co.uk/Home/ContactUs"
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "item": "mailingList",
+      "note": "The English and Spanish versions of the one-page site offer no mailing list. They point students to Instagram and a WhatsApp group, and their only form is for collaborations. The shared web search budget was used up, so no search was done.",
+      "evidenceUrl": "https://spanishsoc.com/"
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "item": "membership",
+      "note": "Neither language version gives a fee or membership terms. They say only that events are open to all members of the University. The SU profile URLs tried all return 404.",
+      "evidenceUrl": "https://spanishsoc.com/"
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "item": "accessibilityNote",
+      "note": "Neither language version of the site mentions accessibility.",
+      "evidenceUrl": "https://spanishsoc.com/"
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "item": "sessions",
+      "note": "The site lists kinds of events (socials, talks, collaborations, dinners and formals) but no recurring day or time.",
+      "evidenceUrl": "https://spanishsoc.com/"
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "item": "termcardUrl",
+      "note": "The site has only a Past Events section with three items. There is no upcoming events list or term card. The sitemap.xml URL returns a not-found page.",
+      "evidenceUrl": "https://spanishsoc.com/"
+    },
+    {
+      "orgKey": "org-southeast-asian-society",
+      "item": "contactFormUrl",
+      "note": "With the scripts run in a browser, the home, About Us and Sign Up pages have no contact form. The About page says 'Contact us today!' but gives no form. The Sign Up page embeds a mailing list signup, which is not a contact form.",
+      "evidenceUrl": "https://cuseascambridge.wixsite.com/blog/about-us"
+    },
+    {
+      "orgKey": "org-varsity-trip",
+      "item": "termcardUrl",
+      "note": "The information page has an EVENTS tab heading, but the page source has no list of events under it. The home, stay-up-to-date and Val Thorens pages give only the trip dates (5-12 December 2026) and the transfer timetables.",
+      "evidenceUrl": "https://www.varsitytrip.com/information"
+    },
+    {
+      "orgKey": "org-the-ospreys",
+      "item": "termcardUrl",
+      "note": "The calendar page embeds a public Google Calendar, but its iCal feed has no events at all. The events pages list only one event post, from 2020. The site also carries injected gambling spam links.",
+      "evidenceUrl": "https://ospreys-cambridge.com/calendar/"
+    },
+    {
+      "orgKey": "org-society-of-confusing-anticipation",
+      "item": "mailingList",
+      "note": "The termcards page says dates will come out on Facebook and 'our mailing list', but none of the 11 site pages loaded (from the full Wix sitemap, including both FAQ pages and the contact page) gives a signup form or any way to join it. A web search could not be run because the search budget was used up.",
+      "evidenceUrl": "https://societyofconfusing.wixsite.com/websiteofconfusion/termcards"
+    },
+    {
+      "orgKey": "org-women-in-business-society",
+      "item": "sessions",
+      "note": "The home, about and events pages describe speaker panels, networking socials, workshops and mentorship, but give no recurring day or time. The term pages (Michaelmas 2024 and later) are images with no readable text, so their content could not be checked.",
+      "evidenceUrl": "https://www.camwib.com/events"
+    },
+    {
+      "orgKey": "org-tamil-society",
+      "item": "sessions",
+      "note": "The events page and the Freshers Handbook list only one-off events. The handbook names language lessons, movie nights and sports events under 'Other', but gives no regular day or time for any of them.",
+      "evidenceUrl": "https://www.cutsoc.uk/events/"
+    }
+  ]
+}
