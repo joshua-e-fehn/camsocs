@@ -124,6 +124,7 @@ from camsocs_pipeline.sources.websites.links import (
     list_name_of,
     mailing_list_form,
     mailing_list_of,
+    members_only,
     says_mailing_list,
     shared_list_host,
 )
@@ -151,6 +152,12 @@ logger = logging.getLogger(__name__)
 _SYMPA_NAME = re.compile(r"(?<![\w.-])(soc-[a-z0-9][a-z0-9._-]*[a-z0-9])\b")
 
 
+#: The rank of a list for members, seniors or the current squad only
+#: (`links.members_only`): below every public sign-up, kept when nothing
+#: else is found.
+MEMBERS_RANK = 5
+
+
 @dataclass(frozen=True)
 class MailingListReading:
     """A mailing-list sign-up read off a site (`Enricher._mailing_list`)."""
@@ -164,6 +171,12 @@ class MailingListReading:
     method: str
     #: The Sympa list, for ``orgInternal.sympaList``.
     sympa: str | None = None
+    #: The value's URL is the page's own link (not one built from a list
+    #: name); between equal ranks a linked value wins.
+    linked: bool = True
+
+    def key(self) -> tuple[int, bool]:
+        return (self.rank, not self.linked)
 
 
 #: A cached page younger than this is not fetched again.
@@ -993,14 +1006,18 @@ class Enricher:
            the search and named after the society: its list and the search's
            link, never its address.
 
-        On a site that is a page of somebody else's, only the page's own
-        content counts for 1–4, and on a host not named after the society
-        nothing of 2–4 (its forms are the host's)."""
+        A list for members or seniors only (`members_only`) ranks
+        `MEMBERS_RANK`, below all of these. Between equal ranks a link the
+        page gives beats a URL built from a list name. On a site that is a
+        page of somebody else's, only the page's own content counts, and on
+        a host not named after the society a list link counts only when its
+        list, host or path slug is (`_list_names`), and nothing of 2–4 (its
+        forms are the host's)."""
         best: MailingListReading | None = None
 
         def offer(reading: MailingListReading) -> None:
             nonlocal best
-            if best is None or reading.rank < best.rank:
+            if best is None or reading.key() < best.key():
                 best = reading
 
         site_host = host_of(pages[0].url) if pages else ""
@@ -1009,24 +1026,39 @@ class Enricher:
             for link in item.page.links:
                 listing = mailing_list_of(link.url)
                 own = not sub_page or link.region == "main"
+                if not own:
+                    continue  # the host's header, footer or sidebar
                 if listing is not None:
                     value, sympa = listing
+                    name = sympa or list_name_of(link.url)
+                    if foreign_host and not any(
+                        _list_named(part, target) for part in _list_names(link.url, name)
+                    ):
+                        continue  # the host's own list
+                    members = members_only(name, link.text, link.context)
                     if "signupUrl" not in value:
-                        # An old Mailman page of a University list.
+                        # An old Mailman page of a University list: the
+                        # search's link, below a list link the page gives.
                         if sympa and self._listed(sympa):
                             value = {"platform": "sympa", "signupUrl": info_url(sympa)}
-                            offer(MailingListReading(0, value, item.url, "mailing_list", sympa))
+                            rank = MEMBERS_RANK if members else 0
+                            offer(
+                                MailingListReading(
+                                    rank, value, item.url, "mailing_list", sympa, linked=False
+                                )
+                            )
                         continue
                     if not shared_list_host(link.url):
-                        offer(MailingListReading(0, value, item.url, "mailing_list", sympa))
+                        rank = MEMBERS_RANK if members else 0
+                        offer(MailingListReading(rank, value, item.url, "mailing_list", sympa))
                         continue
-                    if own and (
-                        says_mailing_list(link.text, link.context, link.url)
-                        or _list_named(list_name_of(link.url), target)
+                    if says_mailing_list(link.text, link.context, link.url) or _list_named(
+                        list_name_of(link.url), target
                     ):
-                        offer(MailingListReading(1, value, item.url, "mailing_list", None))
+                        rank = MEMBERS_RANK if members else 1
+                        offer(MailingListReading(rank, value, item.url, "mailing_list", None))
                     continue
-                if not own or foreign_host:
+                if foreign_host:
                     continue
                 form = mailing_list_form(link.url, link.text, link.context)
                 if form is not None:
@@ -1064,7 +1096,7 @@ class Enricher:
                 value = {"platform": platform, "signupUrl": item.url}
                 offer(MailingListReading(3, value, item.url, "signup_form", None))
                 break
-            if best is not None:
+            if best is not None and best.rank <= 3:
                 return best
         for item in pages:
             assert item.page is not None
@@ -1211,6 +1243,10 @@ class Enricher:
             if listing is not None or form is not None:
                 value = listing[0] if listing is not None else form
                 rank = 0 if listing is not None else 1
+                if listing is not None and members_only(
+                    listing[1] or list_name_of(link.url), link.text
+                ):
+                    rank = 2  # a members' list, below a public sign-up
                 if mailing is None or rank < mailing[0]:
                     mailing = (rank, value)
             if is_join_link(link.url, link.text):
@@ -1463,11 +1499,27 @@ def _initialisms(target: Target) -> set[str]:
     return {token for token in found if len(token) >= 4}
 
 
+def _list_names(url: str, name: str) -> list[str]:
+    """The names a sign-up link carries: the list's (`name`), the host, and
+    the path's word slugs (``mailchi.mp/<account>/psychedelics``); a path
+    part with capitals or digits is an id, not a name."""
+    slugs = [part for part in urlsplit(url).path.split("/") if re.fullmatch(r"[a-z][a-z-]+", part)]
+    return [name, host_of(url), *slugs]
+
+
 def _list_named(name: str, target: Target) -> bool:
     """Whether a list's, newsletter's or host's name carries the society's
-    words, acronym or "CU…" initials (`_named_after`, `_initialisms`)."""
-    compact = re.sub(r"[^a-z0-9]", "", name.lower())
-    return _named_after(name, target) or any(token in compact for token in _initialisms(target))
+    words, acronym or "CU…" initials (`_name_words`, `_initialisms`). A word
+    or initials of four letters or more may sit inside the name
+    ("cambridgecubiss"); a shorter acronym must be a whole part of it
+    (``soc-mac``, ``mac.example.org``), never letters inside another word
+    (``lists.cam.ac.uk`` holds no "mac")."""
+    lowered = name.lower()
+    compact = re.sub(r"[^a-z0-9]", "", lowered)
+    parts = set(re.split(r"[^a-z0-9]+", lowered))
+    tokens = (_name_words(target) | {t for t in target.words if len(t) >= 3}) - _COMMON_WORDS
+    tokens |= _initialisms(target)
+    return any(token in compact if len(token) >= 4 else token in parts for token in tokens)
 
 
 def _named_after(account: str, target: Target) -> bool:

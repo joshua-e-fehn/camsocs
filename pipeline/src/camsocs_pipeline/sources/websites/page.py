@@ -69,7 +69,7 @@ class Link:
     text: str
     region: str
     #: For an anchor that says nothing itself ("here", "this form", the bare
-    #: URL): the sentence or short block holding it (`_anchor_context`), at
+    #: URL): the sentence or short block holding it (`link_context`), at
     #: most `MAX_CONTEXT` characters. Empty for every other anchor.
     context: str = ""
 
@@ -204,7 +204,7 @@ def parse_page(url: str, html: str) -> Page:
         if (absolute, region) in seen_links:
             continue
         seen_links.add((absolute, region))
-        context = _anchor_context(anchor, text) if is_generic_anchor(absolute, text) else ""
+        context = link_context(anchor, text) if is_generic_anchor(absolute, text) else ""
         page.links.append(Link(absolute, text[:200], region, context))
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
     page.message_form = any(_is_message_form(form) for form in tree.css("form"))
@@ -485,7 +485,7 @@ def _flat(text: str) -> str:
     return _SPACES.sub(" ", " ".join(text.split())).strip()
 
 
-def _anchor_context(anchor: LexborNode, text: str) -> str:
+def link_context(anchor: LexborNode, text: str) -> str:
     """The sentence holding an anchor that says nothing itself: the text of
     its nearest block (a paragraph, list item, cell, heading), or of a
     wrapper of at most `MAX_CONTEXT` characters; in a longer block only the
@@ -552,6 +552,12 @@ _SIGNUP_LABEL = re.compile(
 _NOT_SIGNUP_LABEL = re.compile(
     r"\b(tickets?|register for|rsvp|book(ing)? (now|a|your|tickets?)|log ?in|password|alumn(i|ae)|"
     r"committee)\b",
+    re.I,
+)
+#: A form to join the society itself ("Membership form", "Become a member").
+_MEMBERSHIP_FORM = re.compile(
+    r"\b(membership (form|application|sign[ -]?up)|become a member|"
+    r"join (the|our) (society|club|team))\b",
     re.I,
 )
 _EMAIL_INPUT = (
@@ -651,7 +657,8 @@ def _signup_forms(tree: LexborHTMLParser, url: str) -> list[SignupForm]:
     mailing-list words in the form or the text just before it ("Sign up to
     our mailing list"). A Jetpack blog-follow form counts only when its
     words say mailing list or newsletter, and no form whose words speak of
-    tickets, an RSVP or an alumni list counts. A hosted form embedded in the
+    tickets, an RSVP or an alumni list counts, nor a membership form whose
+    own words do not say mailing list. A hosted form embedded in the
     page (an ``<iframe>``) counts when the text before it says mailing list;
     its ``action`` is then the form's URL."""
     found: list[SignupForm] = []
@@ -683,6 +690,9 @@ def _signup_forms(tree: LexborHTMLParser, url: str) -> list[SignupForm]:
         label, nearest = _form_label(form)
         if _NOT_SIGNUP_LABEL.search(nearest):
             continue
+        own_words = _form_words(form)[1]
+        if _MEMBERSHIP_FORM.search(nearest) and not MAILING_TEXT.search(own_words):
+            continue  # a membership form under a benefits list that names a newsletter
         wrapper = _ancestor_marks(form)
         # The form itself says it is a list sign-up: a list host's action, or
         # its id, class or action (a builder's widget name is weaker).

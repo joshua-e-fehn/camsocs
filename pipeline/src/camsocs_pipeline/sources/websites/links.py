@@ -219,7 +219,9 @@ def mailing_list_of(url: str) -> tuple[dict[str, str], str | None] | None:
             return None
         if _NOT_PUBLIC_LIST.search(name):
             return None
-        return {"platform": "other", "signupUrl": _clean(url)}, None
+        # As linked, only without its fragment: a society's own Mailman
+        # server may answer on http only.
+        return {"platform": "other", "signupUrl": url.split("#", 1)[0]}, None
     if host == "lists.cam.ac.uk":
         return None
     if host.endswith("list-manage.com") and "subscribe" in urlsplit(url).path:
@@ -272,17 +274,40 @@ _SIGNUP_TEXT = re.compile(MAILING_TEXT.pattern + r"|\bsubscri(be|ption)\b", re.I
 _NOT_PUBLIC_TEXT = re.compile(
     r"\b(alumn(i|ae|us|a)|committee|parents?|volunteers?|applications?|apply|exec)\b", re.I
 )
-#: An anchor that says nothing of its own ("here", "this form", the bare URL):
-#: then the sentence around it is what says what the link is.
-_GENERIC_ANCHOR = re.compile(
-    r"^\W*((click|tap) )?(here|this( google)?( form| link)?|link|(google |sign[ -]?up )?form|"
-    r"sign[ -]?up|subscribe)\W*$",
+#: An anchor that says nothing of its own ("here", "click here", "this form",
+#: "the link", a bare URL): then the sentence around it is what says what the
+#: link is (`page.link_context`). One predicate for every reader of
+#: `Link.context` (mailing lists, contact forms); `is_generic_anchor` adds
+#: the empty anchor and a URL written without its scheme.
+GENERIC_ANCHOR = re.compile(
+    r"^\W*((click|tap) )?(here|this( google)?( form| link)?|(the )?link|"
+    r"(the |google |sign[ -]?up )?form|sign[ -]?up|subscribe|(https?://|www\.)\S*)?\W*$",
     re.I,
 )
 #: A sentence about joining the society itself, not only its list.
 _MEMBERSHIP_TEXT = re.compile(
     r"\b(member(ship)?|become a member|join (the|our) (society|club|team))\b", re.I
 )
+
+
+#: A list name for members, seniors or the current squad only
+#: (``ncbc-members``, ``larp-members``): no public sign-up.
+_MEMBERS_LIST = re.compile(r"(?:^|[-_.])(members?|seniors?|current)(?:[-_.]|$)", re.I)
+#: Words that say a list is for members only ("the NCBC seniors' mailing
+#: list", "a mailing list … to which members can post", "members only").
+_MEMBERS_TEXT = re.compile(
+    r"\b((members|seniors)['\u2019]? ((e-?)?mail(ing)? )?list|members[ -]only|"
+    r"(current|existing|paid[ -]up) members|to which (our )?members|for (our )?members)\b",
+    re.I,
+)
+
+
+def members_only(name: str, text: str = "", context: str = "") -> bool:
+    """Whether a list is for members only by its name or by what its anchor
+    or sentence says (`enrich` ranks such a list below a public sign-up)."""
+    if name and _MEMBERS_LIST.search(name):
+        return True
+    return bool(_MEMBERS_TEXT.search(f"{text} {context}"))
 
 
 def is_generic_anchor(url: str, text: str) -> bool:
@@ -294,7 +319,7 @@ def is_generic_anchor(url: str, text: str) -> bool:
     bare = re.sub(r"^https?://(www\.)?", "", stripped.rstrip("/"), flags=re.I)
     if bare and bare.lower() in url.lower():
         return True
-    return bool(_GENERIC_ANCHOR.match(stripped))
+    return bool(GENERIC_ANCHOR.match(stripped))
 
 
 def mailing_list_form(url: str, text: str, context: str = "") -> dict[str, str] | None:
@@ -420,6 +445,7 @@ def is_termcard_link(url: str, text: str) -> bool:
 
 __all__ = [
     "CONTACT_TEXT",
+    "GENERIC_ANCHOR",
     "MAILING_TEXT",
     "NOT_SOCIETY_HANDLES",
     "TICKETING_HOSTS",
@@ -435,6 +461,7 @@ __all__ = [
     "list_name_of",
     "mailing_list_form",
     "mailing_list_of",
+    "members_only",
     "says_mailing_list",
     "shared_list_host",
 ]

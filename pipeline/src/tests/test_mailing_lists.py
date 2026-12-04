@@ -15,7 +15,7 @@ import respx
 
 from camsocs_pipeline.sources.base import PoliteClient
 from camsocs_pipeline.sources.sympa import info_url, is_public_name
-from camsocs_pipeline.sources.websites.enrich import Enricher, Target
+from camsocs_pipeline.sources.websites.enrich import Enricher, Target, _list_named
 from camsocs_pipeline.sources.websites.links import (
     ghost_portal_signup,
     is_generic_anchor,
@@ -23,6 +23,7 @@ from camsocs_pipeline.sources.websites.links import (
     list_name_of,
     mailing_list_form,
     mailing_list_of,
+    members_only,
     says_mailing_list,
     shared_list_host,
 )
@@ -75,9 +76,11 @@ def test_other_mailman_servers_are_sign_up_pages_as_linked() -> None:
         "signupUrl": "https://lists.srcf.net/mailman/listinfo/cuams-list",
     }
     assert sympa is None
-    assert mailing_list_of("http://www.srcf.ucam.org/mailman/listinfo/kendo-interested")[0] == {
+    # As linked (a society's own server may answer on http only), without
+    # its fragment.
+    assert mailing_list_of("http://www.srcf.ucam.org/mailman/listinfo/kendo-interested#x")[0] == {
         "platform": "other",
-        "signupUrl": "https://www.srcf.ucam.org/mailman/listinfo/kendo-interested",
+        "signupUrl": "http://www.srcf.ucam.org/mailman/listinfo/kendo-interested",
     }
     assert mailing_list_of("https://lists.example.org/postorius/lists/news.example.org/")
     assert mailing_list_of("https://lists.srcf.net/mailman/listinfo/cuams-committee") is None
@@ -157,6 +160,11 @@ def test_a_here_anchor_is_read_with_its_sentence() -> None:
     assert is_generic_anchor(form, "here")
     assert is_generic_anchor(form, "https://forms.gle/abc123")
     assert not is_generic_anchor(form, "Join CUQAS")
+    # The contact-form reader's anchors too (one predicate, `GENERIC_ANCHOR`).
+    assert is_generic_anchor(form, "the link")
+    assert is_generic_anchor(form, "Click here.")
+    assert is_generic_anchor(form, "www.example.org/form")
+    assert is_generic_anchor(form, "")
     assert mailing_list_form(form, "here", sentence)
     # The sentence only counts for an anchor that says nothing itself.
     assert mailing_list_form(form, "Interest form", sentence) is None
@@ -566,3 +574,139 @@ def test_a_linktree_form_called_mailing_list(tmp_path: Path, net: respx.MockRout
     ) in fields
     assert ("joinUrl", json.dumps("https://forms.gle/member2")) in fields
     assert ("joinUrl", json.dumps("https://forms.gle/list1")) not in fields
+
+
+# --- review fixes ------------------------------------------------------------------------------
+
+
+def test_a_parent_sites_footer_newsletter_is_not_the_societys(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    # A college page for its students' union: the college's footer carries
+    # its own Brevo and Mailchimp newsletters.
+    net.get("https://college.example/robots.txt").respond(404)
+    net.get("https://college.example/students/quokka").mock(
+        return_value=html(
+            "<html><body><main><p>The Cambridge University Quokka Appreciation Society meets "
+            "here.</p></main><footer><h3>Newsletter</h3>"
+            '<a href="https://421bba3d.sibforms.com/serve/MUIEAL1">Subscribe</a>'
+            '<a href="https://college.us1.list-manage.com/subscribe?u=1&amp;id=2">News</a>'
+            "</footer></body></html>"
+        )
+    )
+    target = Target(
+        key="org-quokka",
+        name="Quokka Appreciation Society",
+        website="https://college.example/students/quokka",
+    )
+    assert mailing(tmp_path, target) is None
+
+
+def test_on_a_parent_site_only_a_list_named_after_the_society_counts(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    net.get("https://college.example/robots.txt").respond(404)
+    net.get("https://college.example/students/quokka").mock(
+        return_value=html(
+            "<html><body><main><p>The Cambridge University Quokka Appreciation Society meets "
+            "here.</p>"
+            '<p><a href="https://college.us1.list-manage.com/subscribe?u=1&amp;id=2">College '
+            "news</a></p>"
+            '<p><a href="https://lists.cam.ac.uk/sympa/subscribe/soc-cuqas">Our list</a></p>'
+            "</main></body></html>"
+        )
+    )
+    target = Target(
+        key="org-quokka",
+        name="Quokka Appreciation Society",
+        aliases=["CUQAS"],
+        website="https://college.example/students/quokka",
+    )
+    value, _extractor, sympa = mailing(tmp_path, target)
+    assert value == {
+        "platform": "sympa",
+        "signupUrl": "https://lists.cam.ac.uk/sympa/subscribe/soc-cuqas",
+    }
+    assert sympa == "soc-cuqas"
+
+
+def test_the_pages_own_sympa_link_beats_an_old_mailman_link_before_it(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    site(
+        net,
+        "<p>To join the old list "
+        '<a href="https://lists.cam.ac.uk/mailman/listinfo/soc-cuqas">click here.</a></p>'
+        '<p>To join our mailing list <a href="https://lists.cam.ac.uk/sympa/subscribe/soc-cuqas">'
+        "click here</a></p>",
+    )
+    value, _extractor, sympa = mailing(tmp_path)
+    assert value == {
+        "platform": "sympa",
+        "signupUrl": "https://lists.cam.ac.uk/sympa/subscribe/soc-cuqas",
+    }
+    assert sympa == "soc-cuqas"
+
+
+def test_a_membership_form_is_no_sign_up_box() -> None:
+    # A benefits list naming a newsletter above the society's membership form.
+    assert (
+        _forms(
+            "<h2>Membership Benefits</h2><ul><li>Concise newsletter with event updates</li></ul>"
+            "<p>Simply sign up using the form below</p><h3>Membership form</h3>"
+            '<form><input name="name" placeholder="Full name">'
+            '<input type="email" name="email" placeholder="CRSid / email">'
+            "<button>Submit</button></form>"
+        )
+        == []
+    )
+    # A membership heading over a form that says it is the newsletter's.
+    assert _forms(
+        "<h3>Become a member</h3>"
+        '<form><input type="email" name="email" placeholder="Email">'
+        "<button>Join our mailing list</button></form>"
+    ) == [(None, "main", False)]
+
+
+def test_members_lists_are_known() -> None:
+    assert members_only("ncbc-members")
+    assert members_only("cusagc-members")
+    assert members_only("x", "join the NCBC seniors' mailing list")
+    assert members_only("x", "", "a mailing list by CGC to which members can post")
+    assert not members_only("cuqas-news", "Join our mailing list")
+    assert not members_only("cuqas", "", "Our mailing list keeps you in the loop.")
+
+
+def test_a_members_list_ranks_below_a_public_sign_up(tmp_path: Path, net: respx.MockRouter) -> None:
+    site(
+        net,
+        '<p><a href="https://lists.srcf.net/mailman/listinfo/cuqas-members">Join the CUQAS '
+        "seniors' mailing list</a></p>"
+        '<p>Novices: <a href="https://forms.gle/novice1">join our mailing list</a></p>',
+        sympa=False,
+    )
+    value, extractor, _ = mailing(tmp_path)
+    assert value == {"platform": "other", "signupUrl": "https://forms.gle/novice1"}
+    assert extractor == "website.mailing_list_form"
+
+
+def test_a_members_list_is_kept_when_nothing_else_is_found(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    site(
+        net,
+        '<p><a href="https://lists.srcf.net/mailman/listinfo/cuqas-members">Mailing list</a></p>',
+        sympa=False,
+    )
+    value, _extractor, _ = mailing(tmp_path)
+    assert value["signupUrl"] == "https://lists.srcf.net/mailman/listinfo/cuqas-members"
+
+
+def test_a_short_acronym_is_a_whole_part_of_a_name() -> None:
+    target = Target(key="org-mac", name="The Mary Anning Club", aliases=["MAC"])
+    assert not _list_named("lists.cam.ac.uk", target)
+    assert _list_named("soc-mac", target)
+    assert _list_named("mac.example.org", target)
+    assert _list_named("maryanning-news", target)
+    drones = Target(key="org-drone", name="Drone Society")
+    assert _list_named("cambridgecuds", drones)
