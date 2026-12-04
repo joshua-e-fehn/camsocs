@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 
 from camsocs_pipeline.sources.links import classify_email, name_tokens, social_link
-from camsocs_pipeline.sources.websites.discover import choose_pages, in_scope
+from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
 from camsocs_pipeline.sources.websites.links import feed_of, is_join_link, mailing_list_of
 from camsocs_pipeline.sources.websites.linktree import linktree_links
-from camsocs_pipeline.sources.websites.page import detect_platform, parse_page
+from camsocs_pipeline.sources.websites.page import Link, detect_platform, parse_page
 
 FIXTURES = Path(__file__).parent / "fixtures" / "websites"
 
@@ -68,6 +68,71 @@ def test_discovery_picks_one_page_per_kind_inside_the_site() -> None:
     assert all(url.startswith("https://www.catzjcr.com/") for url in chosen.values())
     assert len(set(chosen.values())) == len(chosen)
     assert choose_pages(page.url, page.links, nofollow=True) == {}
+
+
+def test_discovery_reads_the_pages_that_hold_membership_access_and_novice_facts() -> None:
+    home = "https://cuxc.org.uk/"
+    links = [
+        Link(f"{home}{path}", text, "nav")
+        for path, text in [
+            ("join", "Join"),
+            ("membership/fees", "Fees"),
+            ("faq", "FAQ"),
+            ("novices", "Learn to row"),
+            ("welfare/disabilities", "Disabilities"),
+            ("kit-and-stash", "Kit"),
+            ("mailing-lists", "Mailing lists"),
+            ("events", "Events"),
+            ("whats-on", "What's on"),
+            ("feedback", "Anonymous feedback"),
+        ]
+    ]
+    chosen = choose_pages(home, links)
+    assert chosen["join"] == f"{home}join"
+    assert chosen["membership"] == f"{home}membership/fees"
+    assert chosen["faq"] == f"{home}faq"
+    assert chosen["novices"] == f"{home}novices"
+    assert chosen["access"] == f"{home}welfare/disabilities"
+    assert chosen["kit"] == f"{home}kit-and-stash"
+    assert chosen["lists"] == f"{home}mailing-lists"
+    # Two kinds that match one kind of page each read their own.
+    assert {chosen["events"], chosen["termcard"]} == {f"{home}events", f"{home}whats-on"}
+    # "feedback" is a page, not a feed.
+    assert chosen["feedback"] == f"{home}feedback"
+
+
+def test_discovery_prefers_a_current_page_to_an_alumni_one() -> None:
+    home = "https://cuxc.org.uk/"
+    links = [Link(f"{home}alumni/join", "Join", "nav"), Link(f"{home}join/", "Sign up", "main")]
+    assert choose_pages(home, links)["join"] == f"{home}join"
+
+
+def test_the_second_hop_looks_one_link_further_for_kinds_not_found() -> None:
+    home = "https://cuxc.org.uk/"
+    further = [
+        Link(f"{home}join/mailing-lists", "Mailing lists", "main"),
+        Link(f"{home}join", "Join", "nav"),
+        Link(f"{home}about/faqs", "FAQs", "main"),
+    ]
+    more = choose_second_hop(
+        home, further, found={"home", "about", "join", "faq"}, read={f"{home}join"}
+    )
+    assert more == {"lists": f"{home}join/mailing-lists"}
+
+
+def test_a_home_page_file_name_is_not_a_sub_site() -> None:
+    assert in_scope("https://cadenza.com/contact", "https://www.cadenza.com/home")
+    assert in_scope("https://x.soc.srcf.net/about/", "https://x.soc.srcf.net/index.html/")
+    assert in_scope(
+        "https://sites.google.com/cam.ac.uk/girton-mcr/events",
+        "https://sites.google.com/cam.ac.uk/girton-mcr/home",
+    )
+    assert not in_scope(
+        "https://sites.google.com/cam.ac.uk/other/events",
+        "https://sites.google.com/cam.ac.uk/girton-mcr/home",
+    )
+    assert in_scope("https://thejcr.co.uk/get-involved/feedback", "https://thejcr.co.uk/")
+    assert not in_scope("https://thejcr.co.uk/feed/", "https://thejcr.co.uk/")
 
 
 def test_discovery_stays_under_a_sub_page_site() -> None:
@@ -333,3 +398,12 @@ def test_an_embedded_newsletter_sign_up_is_no_message_form() -> None:
         '<iframe title="Contact us" src="https://forms.gle/xyz"></iframe></main></body></html>',
     )
     assert page.embedded_forms == ["https://forms.gle/xyz"]
+
+
+def test_a_pasted_links_tracking_parameters_are_dropped() -> None:
+    from camsocs_pipeline.sources.websites.enrich import _clean_url
+
+    assert (
+        _clean_url("https://camcaving.uk/index.html/?%20utm_source=ig&%20amp;fbclid=PAcG")
+        == "https://camcaving.uk/index.html/"
+    )

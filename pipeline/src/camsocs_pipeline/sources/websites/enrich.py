@@ -74,7 +74,7 @@ from datetime import timedelta
 from html import unescape as html_unescape
 from io import BytesIO
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from PIL import Image
 
@@ -105,7 +105,7 @@ from camsocs_pipeline.sources.policy import (
     FetchPurpose,
     is_cam_main_site,
 )
-from camsocs_pipeline.sources.websites.discover import choose_pages, in_scope
+from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
@@ -539,13 +539,24 @@ class Enricher:
         fetched = [home]
         unread: set[str] = set()  # kinds of page chosen but not read
         nofollow = "nofollow" in page.robots
-        for kind, url in choose_pages(home.url, page.links, nofollow=nofollow).items():
-            other = _fetch(self.client, kind, url)
-            if other.page is not None and not ({"noindex", "none"} & other.page.robots):
-                fetched.append(other)
-                buckets.page(other)
-            elif other.page is None:
-                unread.add(kind)
+        chosen = choose_pages(home.url, page.links, nofollow=nofollow)
+        self._read_pages(chosen, fetched, buckets, unread)
+        if not nofollow:
+            # One link further for the kinds the home page did not lead to:
+            # a "Mailing lists" page under "Join", an FAQ under "About".
+            further = [
+                link
+                for item in fetched[1:]
+                if item.page is not None and "nofollow" not in item.page.robots
+                for link in item.page.links
+            ]
+            more = choose_second_hop(
+                home.url,
+                further,
+                found={item.kind for item in fetched} | unread,
+                read={home.url, *chosen.values()},
+            )
+            self._read_pages(more, fetched, buckets, unread)
         result.stats.pages += len(fetched)
 
         website = parser_field(
@@ -585,6 +596,23 @@ class Enricher:
                 "read without the LLM"
             )
         self._llm(target, ai_pages, buckets, found, result)
+
+    def _read_pages(
+        self,
+        chosen: Mapping[str, str],
+        fetched: list[Fetched],
+        buckets: SiteRecords,
+        unread: set[str],
+    ) -> None:
+        """Fetch the `chosen` pages (kind → URL); a page that loads and may be
+        indexed is read, one that does not load is noted as `unread`."""
+        for kind, url in chosen.items():
+            other = _fetch(self.client, kind, url)
+            if other.page is not None and not ({"noindex", "none"} & other.page.robots):
+                fetched.append(other)
+                buckets.page(other)
+            elif other.page is None:
+                unread.add(kind)
 
     @staticmethod
     def _stated_url_record(target: Target, home: Fetched, buckets: SiteRecords) -> str:
@@ -1031,9 +1059,15 @@ def _clean_url(url: str) -> str:
     query = "&".join(
         pair
         for pair in parts.query.split("&")
-        if pair and not _TRACKING.match(pair.split("=", 1)[0])
+        if pair and not _TRACKING.match(_param_name(pair))
     )
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+
+
+def _param_name(pair: str) -> str:
+    """A query pair's name as written, without the stray ``%20`` / ``amp;``
+    a pasted link carries (``?%20utm_source=ig&%20amp;fbclid=…``)."""
+    return re.sub(r"^\s*(amp;)?", "", unquote(pair.split("=", 1)[0]))
 
 
 def _dead_reason(result: FetchResult) -> str | None:
@@ -1098,16 +1132,18 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
     only a form link in the page's own content counts there."""
     by_kind = {item.kind: item for item in pages if item.page is not None}
     if not sub_page:
-        contact = by_kind.get("contact")
-        if (
-            contact is not None
-            and contact.page is not None
-            and (
-                contact.page.message_form
-                or any(is_form_service(f) for f in contact.page.embedded_forms)
-            )
-        ):
-            return contact.url, contact.url
+        # A feedback / suggestions page's form is a message to the society too.
+        for kind in ("contact", "feedback"):
+            contact = by_kind.get(kind)
+            if (
+                contact is not None
+                and contact.page is not None
+                and (
+                    contact.page.message_form
+                    or any(is_form_service(f) for f in contact.page.embedded_forms)
+                )
+            ):
+                return contact.url, contact.url
         home = by_kind.get("home")
         if (
             home is not None
@@ -1116,7 +1152,7 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
             and CONTACT_TEXT.search(home.page.text)
         ):
             return home.url, home.url
-    for kind in ("home", "contact"):
+    for kind in ("home", "contact", "feedback"):
         item = by_kind.get(kind)
         if item is None or item.page is None:
             continue

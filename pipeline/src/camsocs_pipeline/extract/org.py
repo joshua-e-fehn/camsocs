@@ -48,16 +48,27 @@ PROMPT_VERSION = "org_v1"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 
 #: Characters of page text the model reads per organisation (all pages together).
-TEXT_BUDGET = 12_000
-#: Share of the budget per page kind before redistribution.
+TEXT_BUDGET = 20_000
+#: Share of the budget per page kind before redistribution; what short pages
+#: leave over goes to the longer ones (`budget_pages`).
 PAGE_SHARE = {
     "home": 3_200,
     "about": 2_400,
-    "join": 1_800,
-    "committee": 1_500,
+    "join": 2_000,
+    "committee": 1_200,
     "contact": 800,
     "events": 1_300,
-    "sponsors": 1_000,
+    "sponsors": 800,
+    "membership": 1_600,
+    "faq": 2_000,
+    "novices": 1_600,
+    "termcard": 1_000,
+    "lists": 600,
+    "access": 1_200,
+    "kit": 800,
+    "regular": 1_200,
+    "constitution": 1_200,
+    "feedback": 500,
 }
 MAX_LINKS = 40
 
