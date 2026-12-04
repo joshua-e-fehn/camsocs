@@ -23,6 +23,7 @@ rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -173,16 +174,21 @@ _CONTACT_FORM_HOSTS = (*_FORM_HOSTS, "tally.so", "airtable.com")
 CONTACT_TEXT = re.compile(
     r"\b(contact( us| form| the (committee|society|club))?|get in touch|send (us )?a message|"
     r"message us|enquir(y|ies)|inquir(y|ies)|"
-    # "Submit questions to …", "Send us your queries", "Ask us questions".
-    r"(submit|send|ask) (us )?(your )?(questions?|quer(y|ies))|"
+    # "Send us your queries", "Ask us questions", "Submit questions to the
+    # committee": only when said to us (a bare "submit your questions" is
+    # often for a speaker or a panel).
+    r"(submit|send) us (your |any )?(questions?|quer(y|ies))|"
+    r"ask us (your |any )?(questions?|quer(y|ies)|anything)|"
+    r"(submit|send) (your |any )?(questions?|quer(y|ies)) to (us|the committee|our committee)|"
     # "Questions/feedback to your MCR Committee", "Feedback for the committee".
     r"(questions?|feedback)( ?/ ?\w+)? (to|for) (the|your|our) (\w+ ){0,2}(committee|team|exec))\b",
     re.I,
 )
 #: A hosted form's anchor (short, `MAX_FEEDBACK_ANCHOR`) that offers a way
 #: to write to the committee without saying "contact": questions,
-#: suggestions, feedback, complaints, concerns, an anonymous report. Only
-#: for form links, never a page's own text.
+#: suggestions, feedback, complaints, concerns, an anonymous form. Only for
+#: form links, never a page's own text. (A welfare concern or an incident
+#: report is no such form, `_NOT_CONTACT_FORM`.)
 FEEDBACK_TEXT = re.compile(
     r"\b(questions?|suggestions?|feedback|complaints?|concerns?|"
     r"anonymous(ly)? (report|form|feedback|questions?)|"
@@ -191,8 +197,35 @@ FEEDBACK_TEXT = re.compile(
 )
 MAX_FEEDBACK_ANCHOR = 40
 _CONTACT_DETAILS = re.compile(r"\bcontact (info(rmation)?|details)\b", re.I)
-#: A form about one event, a speaker or a survey is no line to the committee.
-_NOT_CONTACT_FORM = re.compile(r"\b(events?|speakers?|surveys?)\b", re.I)
+#: A form that is no line to the committee whatever else its words say, at
+#: every rank: one about an event, a speaker, a panel or a Q&A, a survey, a
+#: registration or sign-up, an emergency contact, a welfare concern or an
+#: incident (harassment, misconduct) report, or a college service
+#: (catering, formal hall, the ball).
+_NOT_CONTACT_FORM = re.compile(
+    r"(?<![\w&])(events?|speakers?|panel(lists?)?|q ?(&|and) ?a|surveys?|"
+    r"register(ing)?|registration|sign(ing)?[ -]?up|emergency|"
+    r"welfare|incidents?|harassment|misconduct|bullying|safeguarding|"
+    r"(catering|formal( hall)?|formals|ball|food|kitchens?|hall|accommodation|housing) "
+    r"(feedback|suggestions?|complaints?))(?![\w&])",
+    re.I,
+)
+#: "Suggestions for readings / speakers / topics": ideas for one activity,
+#: not a line to the committee.
+_SUGGESTIONS_FOR = re.compile(
+    r"\bsuggest(ions?)? (for|of) (\w+ ){0,3}?"
+    r"(readings?|books?|texts?|films?|speakers?|talks?|topics?|themes?|events?|songs?|music|"
+    r"pieces?|plays?|trips?|socials?|venues?)\b",
+    re.I,
+)
+#: In a link's sentence ("click here"), feedback wording counts only when
+#: the sentence addresses the society or its committee ("feedback to the
+#: committee", "send us your suggestions").
+_ADDRESSED = re.compile(
+    r"\b((to|for|with) (the|our|your) (\w+ ){0,2}(committee|exec|society|club|jcr|mcr|team)|"
+    r"(send|give|tell) us|to us)\b",
+    re.I,
+)
 #: An anchor that says nothing of its own ("click here", "this form", a bare
 #: URL): what the link is for is read from its sentence (`Link.context`).
 GENERIC_ANCHOR = re.compile(
@@ -228,32 +261,43 @@ def is_form_service(url: str) -> bool:
     return len(path.strip("/")) > 0
 
 
-def contact_form_rank(url: str, text: str, context: str = "") -> int | None:
+def contact_form_rank(
+    url: str, text: str, context: str = "", *, on_contact_page: bool = False
+) -> int | None:
     """How plainly a hosted form link is for writing to the society: 0 when
     its anchor says contact (`CONTACT_TEXT`), 1 when a short anchor offers
     questions, suggestions, feedback or complaints (`FEEDBACK_TEXT`), None
     when it is no such form. An anchor that says nothing ("click here", a
-    bare URL) is judged by its sentence, `context`. Feedback on an event, a
-    speaker suggestion or a survey is no line to the committee."""
+    bare URL) is judged by its sentence, `context`; there feedback wording
+    counts only when the sentence addresses the society or its committee
+    (`_ADDRESSED`) or sits on the society's contact or feedback page
+    (`on_contact_page`, a page addressed to it as a whole). At every rank
+    a form about an event, a speaker, a panel or a Q&A, a survey, a
+    registration, an emergency contact, a welfare concern or incident or a
+    college service is no line to the committee (`_NOT_CONTACT_FORM`), nor
+    is one for suggesting readings, speakers or topics (`_SUGGESTIONS_FOR`)."""
     if not is_form_service(url):
         return None
     words = text.strip()
     in_sentence = not words or bool(GENERIC_ANCHOR.match(words))
     if in_sentence:
         words = context.strip()
-        short = bool(words)
-    else:
-        short = len(words) <= MAX_FEEDBACK_ANCHOR
+        if not words:
+            return None
     if _CONTACT_DETAILS.search(words):
         return None  # a form collecting the reader's contact details
+    if _NOT_CONTACT_FORM.search(words) or _SUGGESTIONS_FOR.search(words):
+        return None
     said = CONTACT_TEXT.search(words)
     # In a sentence a bare "contact" ("get in contact with the captain") may
     # be about somebody else; it must say contact us / get in touch there.
     if said and not (in_sentence and said.group(0).lower() == "contact"):
         return 0
-    if short and FEEDBACK_TEXT.search(words) and not _NOT_CONTACT_FORM.search(words):
-        return 1
-    return None
+    if not FEEDBACK_TEXT.search(words):
+        return None
+    if in_sentence:
+        return 1 if on_contact_page or _ADDRESSED.search(words) else None
+    return 1 if len(words) <= MAX_FEEDBACK_ANCHOR else None
 
 
 def is_contact_form_link(url: str, text: str, context: str = "") -> bool:
@@ -293,21 +337,30 @@ def chat_invite(url: str) -> str | None:
 _HOME_FILE = re.compile(r"/(home|index|default)(\.(html?|php|aspx?|shtml))?/?$", re.I)
 
 
-def is_site_root(url: str) -> bool:
+def is_site_root(url: str, named: Callable[[str], bool] | None = None) -> bool:
     """Whether `url` is the root of a whole site (not a page of somebody
     else's): an empty path or a home file, or the root a free site builder
     gives one owner's site under a shared host — ``<user>.wixsite.com/<site>``,
     ``sites.google.com/view/<site>`` (or ``/site/<site>``, ``/<domain>/<site>``),
-    ``<user>.github.io/<repo>``, ``srcf.ucam.org/<society>``, any path of a
-    ``<society>.soc.srcf.net`` or ``*.notion.site`` host."""
+    ``srcf.ucam.org/<society>``, any path of a ``<society>.soc.srcf.net``
+    host. A ``*.github.io`` or ``*.notion.site`` host may be a person's or a
+    college's with the society's page somewhere inside, so a path there is a
+    root only when `named` (whether a name is the society's) says so of the
+    host's own name, or, on github.io, of the one segment (the repository)."""
     host = _host(url)
     path = _HOME_FILE.sub("", urlsplit(url).path.rstrip("/") + "/")
     segments = [part for part in path.split("/") if part]
     if not segments:
         return True
-    if host.endswith(".soc.srcf.net") or host.endswith(".notion.site"):
+    if host.endswith(".soc.srcf.net"):
         return True
-    if host.endswith(".wixsite.com") or host.endswith(".github.io") or host == "srcf.ucam.org":
+    if host.endswith((".notion.site", ".github.io")):
+        if named is None:
+            return False
+        if named(host.split(".")[0]):
+            return True
+        return host.endswith(".github.io") and len(segments) == 1 and named(segments[0])
+    if host.endswith(".wixsite.com") or host == "srcf.ucam.org":
         return len(segments) == 1
     if host == "sites.google.com":
         return len(segments) == 2

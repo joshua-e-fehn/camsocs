@@ -100,6 +100,10 @@ class Page:
     #: a wrapper's id, its action, or the heading above it says contact /
     #: enquiries / get in touch (`_contact_marked`).
     contact_form_marked: bool = False
+    #: The page is for would-be sponsors or partners (its path or title says
+    #: so, "Partner with us"): a contact form marked there counts only when
+    #: the site has no other (`enrich._contact_form`).
+    partner_page: bool = False
     # --- end contact forms -----------------------------------------------------------------
 
 
@@ -494,14 +498,24 @@ _SQS_FORM_NAME = re.compile(r'"formName"\s*:\s*"([^"]*)"')
 _NF_TYPES = re.compile(r'"type"\s*:\s*"(textarea|email)"')
 #: How far up from a form-less text area a wrapper may hold its other fields.
 _FORMLESS_DEPTH = 4
-#: How far up a form's wrappers may mark it as the contact form.
+#: How far up a heading above a form may sit (`_heading_before`).
 _CONTACT_MARK_DEPTH = 3
+#: How far up a wrapper's id may mark a form as the contact form: builders
+#: nest a form five deep in ``section#contact`` (Webflow, a theme's
+#: "contact-container"); further up an id names a whole page, not a form.
+_CONTACT_ID_DEPTH = 6
 _CONTACT_MARK = re.compile(r"contact|enquir|get-?in-?touch", re.I)
 #: Ids a form plugin gives every form it renders (Jetpack's ``contact-form-3``,
 #: Divi's ``et_pb_contact_form_0``): no mark of the page's own.
 _PLUGIN_FORM_ID = re.compile(r"^(contact-form-\d+|et_pb_contact_form_\d+|wpcf7-f\d+.*)$", re.I)
 #: A form for would-be sponsors or partners is not the society's contact form.
 _SPONSOR_FORM = re.compile(r"sponsor|partner", re.I)
+#: A page title that names a sponsors' or partners' page ("Partner with
+#: us"), not an organisation whose name holds "Partnership".
+_SPONSOR_TITLE = re.compile(
+    r"\b(sponsors?|sponsorship|partner with us|become a (sponsor|partner)|our partners|partners)\b",
+    re.I,
+)
 #: A heading longer than this is a paragraph set large, not a section title.
 _MAX_HEADING = 80
 #: A toggle that shows addresses only to a script ("[Show Emails]").
@@ -587,42 +601,64 @@ def _in_form(node: LexborNode) -> bool:
     return False
 
 
-def _heading_before(node: LexborNode) -> str:
-    """The nearest heading (h1–h4) above `node`: in its earlier siblings or
-    theirs of a wrapper up to `_CONTACT_MARK_DEPTH` levels up."""
+def _heading_before(node: LexborNode) -> tuple[str, str]:
+    """The nearest heading (h1–h4) above `node`, in its earlier siblings or
+    theirs of a wrapper up to `_CONTACT_MARK_DEPTH` levels up, and the text
+    between that heading and `node` (an intro such as "After you submit,
+    the payment details appear"), at most 600 characters. Empty strings
+    when there is no such heading."""
     current: LexborNode | None = node
+    between: list[str] = []
     for _ in range(_CONTACT_MARK_DEPTH + 1):
         if current is None or current.tag in ("body", "html"):
-            return ""
+            return "", ""
         sibling = current.prev
         while sibling is not None:
             if sibling.tag in ("h1", "h2", "h3", "h4"):
-                return sibling.text(strip=True)
+                return sibling.text(strip=True), " ".join(reversed(between))[:600]
             if not sibling.tag.startswith(("-", "_", "!")):
                 headings = sibling.css("h1, h2, h3, h4")
                 if headings:
-                    return headings[-1].text(strip=True)
+                    return headings[-1].text(strip=True), " ".join(reversed(between))[:600]
+                between.append(sibling.text(separator=" ", strip=True))
             sibling = sibling.prev
         current = current.parent
-    return ""
+    return "", ""
+
+
+#: A form for something other than writing to the society: a registration,
+#: a sign-up, a booking, an application, a payment.
+_NOT_CONTACT_PURPOSE = re.compile(
+    r"\b(register(ing)?|registration|sign(ing)?[ -]?up|book(ing)?|apply|applications?|"
+    r"payments?|pay|tickets?|subscribe|newsletter)\b",
+    re.I,
+)
+#: Words of an intro under a contact heading that still make the form a
+#: registration or a purchase ("the payment details appear after you submit").
+_PAYMENT_INTRO = re.compile(r"\b(payments?|registration|register for|tickets?)\b", re.I)
 
 
 def _contact_marked(node: LexborNode) -> bool:
     """A message form (or its builder block) that the page marks as its
-    contact form: its id, name or action, a wrapper's id up to the body
-    (``section#contact``, ``div#contact-us``; not an id a form plugin gives
-    every form), or the heading above it. A form for would-be sponsors or
-    partners is not."""
+    contact form: its id, name or action, a wrapper's id up to
+    `_CONTACT_ID_DEPTH` levels up (``section#contact``, ``div#contact-us``;
+    not an id a form plugin gives every form), or the heading above it. A
+    form whose heading or intro speaks of registering, signing up, booking,
+    applying or paying is not, nor is one for would-be sponsors or partners."""
     marks = [" ".join(node.attributes.get(n) or "" for n in ("id", "name", "action"))]
     current = node.parent
-    while current is not None and current.tag not in ("body", "html"):
+    for _ in range(_CONTACT_ID_DEPTH):
+        if current is None or current.tag in ("body", "html"):
+            break
         own_id = current.attributes.get("id") or ""
         if not _PLUGIN_FORM_ID.match(own_id):
             marks.append(own_id)
         current = current.parent
-    heading = _heading_before(node)
+    heading, intro = _heading_before(node)
     heading = heading if len(heading) <= _MAX_HEADING else ""
     if any(_SPONSOR_FORM.search(mark) for mark in [*marks, heading]):
+        return False
+    if _NOT_CONTACT_PURPOSE.search(heading) or _PAYMENT_INTRO.search(intro):
         return False
     return any(_CONTACT_MARK.search(mark) for mark in marks) or bool(CONTACT_TEXT.search(heading))
 
@@ -644,6 +680,11 @@ def _read_message_forms(tree: LexborHTMLParser, page: Page) -> None:
                 found.append(wrapper)
     page.message_form = bool(found)
     page.contact_form_marked = any(_contact_marked(node) for node in found)
+    # A sponsors' or partners' page ("Partner with us"): its form is for
+    # would-be partners first, whatever its marks say.
+    page.partner_page = bool(
+        _SPONSOR_FORM.search(unquote(urlsplit(page.url).path)) or _SPONSOR_TITLE.search(page.title)
+    )
 
 
 def _hidden_email_toggles(tree: LexborHTMLParser) -> int:

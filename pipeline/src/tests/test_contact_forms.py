@@ -9,7 +9,6 @@ import json
 
 from camsocs_pipeline.sources.websites.links import (
     contact_form_rank,
-    is_contact_form_link,
     is_form_service,
     is_site_root,
 )
@@ -181,6 +180,46 @@ def test_unmarked_plugin_ids_and_sponsor_forms_are_not_contact_marked() -> None:
     assert not page(sponsor).contact_form_marked
 
 
+def test_a_registration_form_in_an_enquiry_section_is_not_contact_marked() -> None:
+    # A paid summit's sign-up form sits in section#enquiry under "Register
+    # for the summit" (cambridgeindustrialisation.org/ces-2026).
+    summit = (
+        '<main><section id="enquiry"><div class="wrap"><div>Register</div>'
+        "<h2>Register for the summit</h2><p>Complete the form below.</p>"
+        '<div class="card">' + _FORM.format(attrs="") + "</div></div></section></main>"
+    )
+    assert page(summit).message_form and not page(summit).contact_form_marked
+    # Under a contact heading, an intro that says payment still makes it one.
+    paid = (
+        "<main><h2>Get in touch</h2><p>After you submit, the payment details appear.</p>"
+        "<div>" + _FORM.format(attrs="") + "</div></main>"
+    )
+    assert not page(paid).contact_form_marked
+
+
+def test_only_near_wrappers_mark_a_form() -> None:
+    deep = "<div>" * 7 + _FORM.format(attrs="") + "</div>" * 7
+    assert not page('<main id="contact-page">' + deep + "</main>").contact_form_marked
+    near = '<section id="contact">' + "<div>" * 4 + _FORM.format(attrs="") + "</div>" * 4
+    assert page("<main>" + near + "</section></main>").contact_form_marked
+
+
+def test_a_partners_page_is_marked_as_such() -> None:
+    body = '<main><section id="contact"><h2>Get in Touch</h2>' + _FORM.format(attrs="")
+    partner = parse_page("https://mwa.example/partner/", body + "</section></main>")
+    assert partner.contact_form_marked and partner.partner_page
+    titled = parse_page(
+        "https://mwa.example/work-with-us",
+        "<title>Partner with us</title>" + body + "</section></main>",
+    )
+    assert titled.partner_page
+    named = parse_page(
+        "https://help.example/contact-us",
+        "<title>Helambu Livelihood Partnership</title>" + body + "</section></main>",
+    )
+    assert not named.partner_page
+
+
 # --- hosted form links ---------------------------------------------------------------------
 
 GFORM = "https://docs.google.com/forms/d/e/1/viewform"
@@ -204,9 +243,50 @@ def test_event_feedback_speaker_suggestions_and_long_anchors_are_no_contact_form
     assert contact_form_rank(GFORM, "Update your contact details") is None
 
 
+def test_rank_zero_wording_for_a_speaker_panel_registration_or_emergency_is_no_contact_form() -> (
+    None
+):
+    assert contact_form_rank(GFORM, "Submit your questions for the speaker") is None
+    assert contact_form_rank(GFORM, "Send us your questions for the panel") is None
+    q_and_a = "Submit your questions for our Q&A with the Chancellor here"
+    assert contact_form_rank(GFORM, "here", q_and_a) is None
+    register = "To register, fill in the form here and contact us with questions"
+    assert contact_form_rank(GFORM, "here", register) is None
+    assert contact_form_rank(GFORM, "Emergency contact form") is None
+    assert contact_form_rank(GFORM, "Selwyn JCR Welfare Contact Hours Sign up") is None
+    # Said to us, questions are a line to the committee.
+    assert contact_form_rank(GFORM, "Send us your questions") == 0
+    assert contact_form_rank(GFORM, "Submit your questions") == 1
+
+
+def test_welfare_incident_and_college_service_forms_are_no_contact_form() -> None:
+    assert contact_form_rank(GFORM, "Welfare Concerns/Incidents") is None
+    assert contact_form_rank(GFORM, "Report harassment") is None
+    for service in ("Catering feedback", "Formal feedback", "Ball feedback"):
+        assert contact_form_rank(GFORM, service) is None
+    assert contact_form_rank(GFORM, "JCR Feedback") == 1
+
+
+def test_sentence_feedback_must_be_addressed_to_the_society() -> None:
+    readings = (
+        "If you want to come along, get in contact with our convenor; and if you have any"
+        " suggestions for readings we could cover, please let us know"
+    )
+    assert contact_form_rank(GFORM, "here", readings) is None
+    assert contact_form_rank(GFORM, "here", readings, on_contact_page=True) is None
+    panel = "Let us know of any questions you have by filling in this google form"
+    assert contact_form_rank(GFORM, "this google form", panel) is None
+    addressed = "Send your suggestions to the committee by filling in this form"
+    assert contact_form_rank(GFORM, "this form", addressed) == 1
+    assert contact_form_rank(GFORM, "Suggestions for speakers") is None
+
+
 def test_a_click_here_anchor_is_judged_by_its_sentence() -> None:
     sentence = "Please click here to voice any concerns or suggestions you have about college life"
-    assert contact_form_rank(GFORM, "here", sentence) == 1
+    # On the contact page the sentence is addressed to the society; elsewhere
+    # it must say so.
+    assert contact_form_rank(GFORM, "here", sentence, on_contact_page=True) == 1
+    assert contact_form_rank(GFORM, "here", sentence) is None
     assert contact_form_rank(GFORM, "here", "") is None
     assert contact_form_rank(GFORM, "here", "Click here to sign up for the trip") is None
     # A bare "contact" in a sentence may be about somebody else.
@@ -223,7 +303,7 @@ def test_parse_page_keeps_the_sentence_of_a_click_here_link() -> None:
     )
     link = next(link for link in page(body).links if "docs.google.com" in link.url)
     assert link.context.startswith("Please click here to voice any concerns")
-    assert is_contact_form_link(link.url, link.text, link.context)
+    assert contact_form_rank(link.url, link.text, link.context, on_contact_page=True) == 1
     named = page('<main><p>See the <a href="https://forms.gle/a">Contact form</a>.</p></main>')
     assert named.links[0].context == ""
 
@@ -244,7 +324,21 @@ def test_builder_site_roots() -> None:
     assert is_site_root("https://quokka.wixsite.com/quokkasoc")
     assert not is_site_root("https://quokka.wixsite.com/quokkasoc/contact")
     assert is_site_root("https://sites.google.com/view/quokkasoc")
-    assert is_site_root("https://quokkasoc.github.io/site/")
+    assert is_site_root("https://quokkasoc.github.io/")
+
+    # On github.io and notion.site a path is the root only when the host's
+    # or the repository's name is the society's.
+    def named(name: str) -> bool:
+        return "quokka" in name
+
+    assert not is_site_root("https://quokkasoc.github.io/site/")
+    assert is_site_root("https://quokkasoc.github.io/site/", named)
+    assert is_site_root("https://jsmith.github.io/quokka-web/", named)
+    assert not is_site_root("https://jsmith.github.io/cv", named)
+    assert not is_site_root("https://jsmith.github.io/quokka/about", named)
+    assert not is_site_root("https://kingsjcr.notion.site/Quokka-Society-abc123", named)
+    assert is_site_root("https://quokkasoc.notion.site/About-Us-e802", named)
+    assert is_site_root("https://kingsjcr.notion.site/")
     assert is_site_root("https://quokka.soc.srcf.net/wordpress/")
     assert is_site_root("https://srcf.ucam.org/quokka/")
     assert not is_site_root("https://www.quokka.cam.ac.uk/societies/chess")

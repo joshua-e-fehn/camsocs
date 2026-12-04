@@ -1222,3 +1222,104 @@ def test_a_wix_free_sites_contact_form_and_header_socials_are_its_own(
     fields = by_field(Enricher(polite(tmp_path), None).enrich(target))
     assert fields["contactFormUrl"].value == f"{site}/contact"
     assert any(s["platform"] == "instagram" for s in fields["socials"].value)
+
+
+_MESSAGE_FORM = (
+    '<form id="contact-form"><input type="text" name="name">'
+    '<input type="email" name="email"><textarea name="message"></textarea></form>'
+)
+
+
+def test_a_marked_form_on_an_events_page_is_no_contact_form(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="/events">Events</a></main></body></html>'
+    )
+    events = (
+        "<html><head><title>Events - Quokka Society</title></head><body><main>"
+        f"<h1>Quokka Summit</h1>{_MESSAGE_FORM}</main></body></html>"
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    net.get("https://quokkasoc.example/events").mock(return_value=html(events))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert "contactFormUrl" not in by_field(result)
+
+
+def test_a_partners_form_counts_only_when_nothing_else_does(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    partner = (
+        "<html><head><title>Partner with us - Quokka Society</title></head><body><main>"
+        f"<h1>Partner with us</h1><h2>Get in Touch</h2>{_MESSAGE_FORM}</main></body></html>"
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/partner").mock(return_value=html(partner))
+    alone = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="/partner">Partner with us</a></main></body></html>'
+    )
+    net.get("https://quokkasoc.example/").mock(return_value=html(alone))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://quokkasoc.example/partner"
+
+
+def test_a_partners_form_yields_to_a_feedback_form_link(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    partner = (
+        "<html><head><title>Partner with us - Quokka Society</title></head><body><main>"
+        f"<h1>Partner with us</h1><h2>Get in Touch</h2>{_MESSAGE_FORM}</main></body></html>"
+    )
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://forms.gle/quokkafb">Feedback form</a>'
+        '<a href="/partner">Partner with us</a></main></body></html>'
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    net.get("https://quokkasoc.example/partner").mock(return_value=html(partner))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://forms.gle/quokkafb"
+
+
+def test_a_contact_link_on_an_events_page_does_not_beat_the_home_pages_feedback_form(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://forms.gle/quokkafb">Feedback form</a>'
+        '<a href="/events">Events</a></main></body></html>'
+    )
+    events = (
+        "<html><head><title>Events - Quokka Society</title></head><body><main>"
+        '<h1>Events</h1><a href="https://forms.gle/other">Contact us</a></main></body></html>'
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    net.get("https://quokkasoc.example/events").mock(return_value=html(events))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://forms.gle/quokkafb"
+
+
+def test_a_persons_github_page_is_a_sub_page(tmp_path: Path, net: respx.MockRouter) -> None:
+    site = "https://jsmith.github.io/notes"
+    home = (
+        "<html><head><title>Notes</title></head><body>"
+        '<header><a href="https://www.instagram.com/jsmith_photos/">Instagram</a></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    net.get("https://jsmith.github.io/robots.txt").mock(return_value=html("", 404))
+    net.get(site).mock(return_value=html(home))
+    target = Target(
+        key="org-quokka-society",
+        name="Quokka Society",
+        level="university",
+        org_type="society",
+        website=site,
+    )
+    fields = by_field(Enricher(polite(tmp_path), None).enrich(target))
+    # The header's account is the page owner's, not the society's.
+    assert fields["socials"].value is None
