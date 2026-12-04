@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   baseVerdict,
   type CoverageInput,
+  calendarWindow,
   census,
   collegeLines,
   coverageVerdicts,
@@ -23,6 +24,7 @@ const input = (overrides: Partial<CoverageInput> = {}): CoverageInput => ({
   notApplicable: new Set(),
   sessionCount: 0,
   upcomingEvents: 0,
+  calendarEvents: 0,
   ...overrides,
 })
 
@@ -142,6 +144,47 @@ describe("applicability, requests and derived items", () => {
       state: "searched",
       reason: "none_upcoming",
     })
+  })
+})
+
+describe("term card item", () => {
+  test("a calendar feed's events this or next term cover it", () => {
+    const searched = { status: "missing", missingReason: "not_found" }
+    expect(baseVerdict(input({ calendarEvents: 1 }), "termcardUrl").state).toBe("confirmed")
+    expect(
+      baseVerdict(input({ calendarEvents: 1, meta: { termcardUrl: searched } }), "termcardUrl")
+        .state,
+    ).toBe("confirmed")
+  })
+  test("without a card or calendar events it stays open", () => {
+    expect(baseVerdict(input(), "termcardUrl").state).toBe("unchecked")
+    expect(
+      baseVerdict(
+        input({ meta: { termcardUrl: { status: "missing", missingReason: "not_found" } } }),
+        "termcardUrl",
+      ),
+    ).toEqual({ state: "searched", reason: "not_found" })
+    expect(
+      baseVerdict(input({ notApplicable: new Set(["termcardUrl"]) }), "termcardUrl").state,
+    ).toBe("not_applicable")
+  })
+  test("a held card keeps its own state", () => {
+    const likely = input({ calendarEvents: 1, meta: { termcardUrl: { status: "inferred" } } })
+    expect(baseVerdict(likely, "termcardUrl").state).toBe("likely")
+  })
+})
+
+describe("calendarWindow", () => {
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  test("Michaelmas reaches to the end of Lent's vacation", () => {
+    const [start, end] = calendarWindow(Date.parse("2026-12-03T00:00:00Z"))
+    expect([iso(start), iso(end)]).toEqual(["2026-09-01", "2027-03-31"])
+  })
+  test("Lent reaches to May Week, Easter to December", () => {
+    const lent = calendarWindow(Date.parse("2027-02-10T00:00:00Z"))
+    expect([iso(lent[0]), iso(lent[1])]).toEqual(["2027-01-01", "2027-06-30"])
+    const easter = calendarWindow(Date.parse("2027-05-10T00:00:00Z"))
+    expect([iso(easter[0]), iso(easter[1])]).toEqual(["2027-04-01", "2027-12-31"])
   })
 })
 

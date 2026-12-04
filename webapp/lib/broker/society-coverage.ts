@@ -225,6 +225,38 @@ export type CoverageInput = {
   sessionCount: number
   /** Upcoming events it hosts or co-hosts (`eventOrganisers`). */
   upcomingEvents: number
+  /** Events it hosts or co-hosts in the current or next term
+   * (`calendarWindow`) read from a public calendar feed it publishes
+   * (`CALENDAR_SOURCES`): its schedule is published and read, so the term
+   * card item is covered without a `termcardUrl`. The server reads only up
+   * to the first such event. */
+  calendarEvents: number
+}
+
+/** Event sources that are a society's own public calendar feed (source-research
+ * §11: Google Calendar, ICS and Luma feeds found on its website, Linktree or
+ * SU profile). */
+export const CALENDAR_SOURCES: ReadonlySet<string> = new Set(["google_calendar", "ics", "luma"])
+
+const DAY_MS = 86_400_000
+
+/**
+ * The current term and the next, as UTC milliseconds, by month as the
+ * pipeline's `term_listing.term_window` reads them: from 1 September to the
+ * end of March in Michaelmas, from 1 January to the end of June in Lent,
+ * from 1 April to the end of December in Easter and the summer.
+ */
+export function calendarWindow(now: number): [number, number] {
+  const day = new Date(now)
+  const year = day.getUTCFullYear()
+  const month = day.getUTCMonth() + 1
+  const span = (from: [number, number, number], to: [number, number, number]): [number, number] => [
+    Date.UTC(from[0], from[1] - 1, from[2]),
+    Date.UTC(to[0], to[1] - 1, to[2]) + DAY_MS - 1,
+  ]
+  if (month >= 9) return span([year, 9, 1], [year + 1, 3, 31])
+  if (month <= 3) return span([year, 1, 1], [year, 6, 30])
+  return span([year, 4, 1], [year, 12, 31])
 }
 
 /** A recorded absence (`coverageConfirmations`), as the derivation reads it. */
@@ -271,6 +303,14 @@ export function baseVerdict(input: CoverageInput, id: CoverageItemId): ItemVerdi
       return input.upcomingEvents > 0
         ? { state: "confirmed" }
         : { state: "searched", reason: "none_upcoming" }
+    case "termcardUrl": {
+      // A public calendar it publishes, with this or next term's events read
+      // from it, is its published schedule: a term card in all but name.
+      const card = stateFromMeta(meta.termcardUrl)
+      if (isHeld(card)) return card
+      if (input.calendarEvents > 0) return { state: "confirmed" }
+      return input.notApplicable.has(id) ? { state: "not_applicable" } : card
+    }
     default: {
       const verdict = stateFromMeta(meta[id])
       if (!isHeld(verdict) && input.notApplicable.has(id)) {

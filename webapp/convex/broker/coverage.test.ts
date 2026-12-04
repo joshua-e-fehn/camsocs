@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { eventKey } from "../../lib/keys"
 import { api, internal } from "../_generated/api"
 import type { ClaimInput } from "../ingest/claims"
 import { newTest, signedInAs, type TestConvex, withEnv } from "../lib/harness.testing"
@@ -112,6 +113,43 @@ describe("broker.coverage", () => {
       const row = await chessRow(broker)
       expect(row.items.website).toBe("confirmed")
       expect(row.contradicted).toEqual(["website"])
+    })
+  })
+
+  test("a calendar feed's event this term covers the term card", async () => {
+    await asBroker(async (t, broker) => {
+      expect((await chessRow(broker)).items.termcardUrl).toBe("unchecked")
+      const fromSite = eventKey("website", "chess-site")
+      const fromFeed = eventKey("google_calendar", "chess-feed")
+      const day = Date.parse("2026-11-30T19:00:00Z")
+      const event = (key: string, title: string, source: string) =>
+        Object.entries({
+          title,
+          startsAt: day,
+          visibility: "public",
+          source,
+          externalId: title,
+          sourceUrl: "https://example.org/e",
+        }).map(([field, value]) => ({
+          ...claim(field, value),
+          entityType: "event" as const,
+          entityKey: key,
+        }))
+      // A page's event is no published calendar.
+      await t.mutation(internal.ingest.claims.ingest, {
+        claims: event(fromSite, "Blitz night", "website"),
+      })
+      await t.mutation(internal.ingest.relationships.setEventOrganisers, {
+        events: [{ eventKey: fromSite, organisers: [{ orgKey: "org-chess", role: "organiser" }] }],
+      })
+      expect((await chessRow(broker)).items.termcardUrl).toBe("unchecked")
+      await t.mutation(internal.ingest.claims.ingest, {
+        claims: event(fromFeed, "Simul", "google_calendar"),
+      })
+      await t.mutation(internal.ingest.relationships.setEventOrganisers, {
+        events: [{ eventKey: fromFeed, organisers: [{ orgKey: "org-chess", role: "organiser" }] }],
+      })
+      expect((await chessRow(broker)).items.termcardUrl).toBe("confirmed")
     })
   })
 
