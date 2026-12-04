@@ -1057,9 +1057,7 @@ def _clean_url(url: str) -> str:
     decoded, as some directories leave it)."""
     parts = urlsplit(html_unescape(url.strip()))
     query = "&".join(
-        pair
-        for pair in parts.query.split("&")
-        if pair and not _TRACKING.match(_param_name(pair))
+        pair for pair in parts.query.split("&") if pair and not _TRACKING.match(_param_name(pair))
     )
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
