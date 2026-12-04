@@ -1086,8 +1086,10 @@ class Enricher:
             assert item.page is not None
             emails = list(item.page.main_emails if sub_page else item.page.emails)
             emails += [e for e in _structured_emails(item.page.structured) if e not in emails]
+            attributed = set(item.page.attributed_emails)
             for email in emails:
-                reading = classify_email(email, own_words, site_host=site_host)
+                said = email.lower() in attributed
+                reading = classify_email(email, own_words, labelled=said, site_host=site_host)
                 address = reading.address.lower()
                 if reading.kind == "role" and reading.role:
                     if marks and not _carries_mark(address, marks, target, site_host):
@@ -1099,7 +1101,7 @@ class Enricher:
                     # Never from a committee or staff directory, and on a
                     # college's own site only an address with the body's name
                     # (its footer's enquiries@ is the college's).
-                    if college_site and not _named_for(address, target):
+                    if college_site and not (said or _named_for(address, target)):
                         continue
                     domain = address.split("@", 1)[1]
                     rank = 0 if domain.endswith(site_host) or site_host.endswith(domain) else 1

@@ -217,3 +217,31 @@ def test_a_chosen_page_that_answers_404_is_asked_for_with_its_slash(
             Target("org-slash-society", "Slash Society", website=f"{site}/")
         )
     assert f"{site}/Events/" in {record.source_url for record in result.website}
+
+
+def test_an_address_the_page_attributes_to_the_society_is_its_general_email(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    site = "https://www.dept.cam.ac.uk"
+    net.get(f"{site}/robots.txt").respond(404)
+    net.get(f"{site}/students/socsoc").respond(
+        200,
+        text="<html><head><title>Sociology Society</title></head><body><main><p>The "
+        "Sociology Society runs talks. Get in touch by emailing the society at "
+        "cambridgesocsoc@gmail.com.</p><p>Department enquiries: office@dept.cam.ac.uk"
+        "</p></main></body></html>",
+        headers={"content-type": "text/html"},
+    )
+    client = PoliteClient(
+        user_agent="camsocs-test/0.1 (+https://example.org/camsocs)",
+        cache_dir=tmp_path / "cache",
+        min_interval=0.0,
+        max_retries=0,
+        sleep=lambda _s: None,
+    )
+    with client:
+        result = Enricher(client, None).enrich(
+            Target("org-sociology-society", "Sociology Society", website=f"{site}/students/socsoc")
+        )
+    emails = [o.value for r in result.website for o in r.fields if o.field == "email" and o.value]
+    assert emails == ["cambridgesocsoc@gmail.com"]

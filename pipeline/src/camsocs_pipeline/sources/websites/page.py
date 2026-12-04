@@ -85,6 +85,9 @@ class Page:
     text: str = ""
     links: list[Link] = field(default_factory=list)
     emails: list[str] = field(default_factory=list)
+    #: Addresses the page attributes to the organisation in words ("email
+    #: the society at …", a mailto link reading "Email the club").
+    attributed_emails: list[str] = field(default_factory=list)
     #: The addresses in the page's own content (not its navigation, header or
     #: footer) — for a site that is a sub-page of somebody else's.
     main_emails: list[str] = field(default_factory=list)
@@ -164,6 +167,18 @@ def _mailto(href: str) -> list[str]:
     return [match.group(1) for match in found if match]
 
 
+#: The organisation named as such ("us" on a college's page is the college).
+_WHO = r"(?:the\s+(?:society|club|committee|association)|our\s+committee)"
+#: A mailto link whose words say it is the organisation's: "Email the club".
+_ATTRIBUTING_ANCHOR = re.compile(rf"\s*(?:e-?mail|contact|message)\s+{_WHO}\s*[.!]?\s*", re.I)
+#: Text that gives the organisation's address: "by emailing the society at
+#: x@y.org", "our email address is x@y.org".
+_ATTRIBUTING_TEXT = re.compile(
+    rf"\b(?:(?:e-?mail(?:ing)?|contact(?:ing)?|writ(?:e|ing)\s+to)\s+{_WHO}\s*(?:at|on|via|:)"
+    r"|our\s+e-?mail(?:\s+address)?\s*(?:is|:))\s*:?\s*"
+    r"(?P<address>[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)+)",
+    re.I,
+)
 #: A quote escaped inside an attribute: the href is a fragment of JSON.
 _ESCAPED_QUOTE = re.compile(r'\\"|\\u0022|%5C%22', re.I)
 #: Elements a builder makes clickable without an <a>: a card or button
@@ -258,6 +273,8 @@ def parse_page(url: str, html: str) -> Page:
         if href.lower().startswith("mailto:"):
             found = _mailto(href)
             emails += found
+            if _ATTRIBUTING_ANCHOR.fullmatch(_anchor_text(anchor)):
+                page.attributed_emails += found
             if region_of(anchor) == "main":
                 main_emails += found
             continue
@@ -316,6 +333,11 @@ def parse_page(url: str, html: str) -> Page:
     if not text and tree.body is not None:
         text = _clean_text(tree.body.text(separator="", strip=False))
     page.text = text[:MAX_PAGE_TEXT]
+    flat = " ".join(page.text.split())
+    page.attributed_emails += [m.group("address") for m in _ATTRIBUTING_TEXT.finditer(flat)]
+    page.attributed_emails = list(
+        dict.fromkeys(e.lower().rstrip(".") for e in page.attributed_emails)
+    )
     main_emails += [match.group(1) for match in _EMAIL.finditer(page.text)]
     # An address broken against harvesters ("round.xyz@…") is obfuscated:
     # counted, never stored or repaired.

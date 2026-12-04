@@ -112,3 +112,14 @@ def test_a_page_served_as_json_is_asked_for_again_as_html(
     assert route.call_count == 2
     assert "text/html" in route.calls[0].request.headers["accept"]
     assert "json" not in route.calls[0].request.headers["accept"]
+
+
+def test_an_address_the_page_gives_as_the_societys_is_attributed() -> None:
+    page = parse_page(
+        HOME,
+        "<html><body><main><p>Get in touch by emailing the society at "
+        "camsocsoc@gmail.com with any questions.</p>"
+        '<a href="mailto:cu.build.ai@gmail.com">Email the club</a>'
+        '<a href="mailto:ab123@cam.ac.uk">Alex</a></main></body></html>',
+    )
+    assert page.attributed_emails == ["cu.build.ai@gmail.com", "camsocsoc@gmail.com"]
