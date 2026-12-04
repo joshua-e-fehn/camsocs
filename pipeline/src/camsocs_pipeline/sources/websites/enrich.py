@@ -1908,7 +1908,8 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
     of contacting or marks the form as its contact form (a one-page site);
     any other page read whose message form is marked as the contact form
     (`Page.contact_form_marked`: ``form#contact-form``, a "Contact us"
-    heading; home, contact and about first, never an events page); a
+    heading; home, contact and about first, never an events page); the FAQ
+    page's message form; a
     hosted form linked from the home, contact, feedback or about page, else
     from any other page read, as "contact us" first, else for questions,
     suggestions, feedback or complaints (`contact_form_rank`); last, a
@@ -1953,6 +1954,11 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
         own = [item for item in marked if not _partner_page(item)]
         if own:
             return own[0].url, own[0].url
+        # A questions page's message form ("Ask us anything") is a line to
+        # the society too, ahead of a form linked from elsewhere.
+        faq = by_kind.get("faq")
+        if faq is not None and faq.page is not None and faq.page.message_form:
+            return faq.url, faq.url
         partner = next(iter(marked), None)
     # Form links: the society's own pages about itself (home, contact,
     # feedback, about) first, and any link there (even one for feedback)

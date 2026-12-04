@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import respx
 
-from camsocs_pipeline.sources.base import PoliteClient
+from camsocs_pipeline.sources.base import FetchResult, PoliteClient
 from camsocs_pipeline.sources.websites.enrich import _fetch
 from camsocs_pipeline.sources.websites.links import feed_of
 from camsocs_pipeline.sources.websites.page import parse_page
@@ -138,3 +138,30 @@ def test_a_lone_article_holding_little_of_the_page_is_not_the_page() -> None:
         HOME, f"<html><body><div>Menu</div><article><p>{welcome}</p></article></body></html>"
     )
     assert page.text.startswith("Welcome")
+
+
+def test_a_faq_pages_message_form_is_the_contact_form() -> None:
+    from camsocs_pipeline.sources.websites.enrich import _contact_form
+    from camsocs_pipeline.sources.websites.site import Fetched
+
+    def fetched(kind: str, url: str, html: str) -> Fetched:
+        result = FetchResult(
+            url=url,
+            final_url=url,
+            outcome="fetched",
+            status=200,
+            fetched_at="2026-12-04T00:00:00+00:00",
+            content=html.encode(),
+            content_type="text/html",
+        )
+        return Fetched(kind, result, parse_page(url, html))
+
+    form = (
+        "<html><body><h2>Any other questions?</h2><form><input type='email' name='email'>"
+        "<textarea name='message'></textarea></form></body></html>"
+    )
+    pages = [
+        fetched("home", HOME, "<html><body><p>Welcome.</p></body></html>"),
+        fetched("faq", f"{HOME}faq", form),
+    ]
+    assert _contact_form(pages, sub_page=False) == (f"{HOME}faq", f"{HOME}faq")
