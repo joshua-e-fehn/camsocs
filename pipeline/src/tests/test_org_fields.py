@@ -11,6 +11,7 @@ from typing import Any
 
 from camsocs_pipeline.extract.org import (
     GAP,
+    OrgCall,
     OrgExtraction,
     PromptPage,
     _cut,
@@ -18,6 +19,9 @@ from camsocs_pipeline.extract.org import (
     render_prompt,
     strip_site_chrome,
 )
+from camsocs_pipeline.sources.websites.enrich import chats_readable
+from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
+from camsocs_pipeline.sources.websites.site import SiteRecords, Target, TargetResult
 from tests.test_mapping import HOME, page, posted_values, run, run_records
 
 NAV = "Home\nAbout Us\nVarsity\nHistory\nClub Officers\nSponsors\nJoin the Club\nGet in Touch"
@@ -341,13 +345,13 @@ def test_a_mailing_list_text_is_redacted_on_the_way_out() -> None:
 
 
 def test_a_group_chat_the_pages_describe_is_a_chat_channel() -> None:
-    text = "To join your year Whatsapp group chat, contact the HUS for the link & approval!"
+    text = "To join our Whatsapp group chat, contact the Secretary for the link & approval!"
     claims = run(
         {
             "chat_channels": [
                 {
                     "platform": "whatsapp",
-                    "how_to_join": "Contact the HUS for the link.",
+                    "how_to_join": "Contact the Secretary for the link.",
                     "evidence_quote": text,
                 },
                 {"platform": "whatsapp", "evidence_quote": text},
@@ -356,7 +360,9 @@ def test_a_group_chat_the_pages_describe_is_a_chat_channel() -> None:
         _home(text),
     )
     obs = claims["chatChannels"][HOME]
-    assert obs.value == [{"platform": "whatsapp", "howToJoin": "Contact the HUS for the link."}]
+    assert obs.value == [
+        {"platform": "whatsapp", "howToJoin": "Contact the Secretary for the link."}
+    ]
     assert obs.status != "inferred"
 
 
@@ -372,14 +378,14 @@ def test_messaging_an_officer_or_an_unverified_quote_is_no_chat_channel() -> Non
 
 
 def test_a_chat_how_to_join_holding_a_link_is_left_out() -> None:
-    text = "The society has a Discord. Ask a committee member for access."
+    text = "The society has a Discord server. Ask a committee member for access."
     claims = run(
         {
             "chat_channels": [
                 {
                     "platform": "discord",
                     "how_to_join": "https://discord.gg/abc",
-                    "evidence_quote": "The society has a Discord.",
+                    "evidence_quote": "The society has a Discord server.",
                 }
             ]
         },
@@ -410,3 +416,230 @@ def test_a_kit_note_keeps_its_fact_without_the_nothing_stated_clause() -> None:
     assert claims["sport.kitCostNote"][HOME].value == (
         "Novice rowers need generic non-baggy sports kit."
     )
+
+
+# --- review fixes (Dec 2026) -------------------------------------------------------------
+
+
+def test_free_wording_about_other_things_is_no_free_membership() -> None:
+    for text in (
+        # cusfs, cudgs, archim, cutkd: the pages these come from.
+        "You are free to attend our events without being a member, and you can buy membership.",
+        "Free, and you don't need to be a member.",
+        "Entrance to all our talks are free, but membership entitles you to a discount.",
+        "Everyone gets two free taster sessions, after which you will be able to register.",
+        "Members get free entry to all our talks.",
+        "Join us for our free taster sessions in Freshers' Week.",
+        "Membership costs 10 pounds a year; the first session is free.",
+        "Feel free to join any of our socials as a member or not.",
+    ):
+        claims = run({"membership": {"tiers": [], "evidence_quote": text}}, _home(text))
+        value = claims["membership"][HOME].value
+        assert value is None or not value["tiers"], text
+
+
+def test_membership_said_to_be_free_is_a_free_tier() -> None:
+    for text in (
+        "Membership is completely free.",
+        "We offer free membership to all students.",
+        "There is no membership fee.",
+        "It is free to join the society.",
+    ):
+        claims = run({"membership": {"tiers": [], "evidence_quote": text}}, _home(text))
+        assert claims["membership"][HOME].value == {
+            "tiers": [{"label": "Membership", "period": "free"}]
+        }, text
+
+
+def test_eligibility_and_welcome_wording_is_never_automatic() -> None:
+    for text in (
+        "All are welcome to become members of the society.",
+        "All Cambridge students are eligible to become members.",
+        "All students can become life members.",
+        # cuastronomy, isoc, christian students: not a body of students.
+        "All members of the Committee are members of the Society.",
+        "All members of the Society with voting rights are Voting Members of the Committee.",
+        "The Union is composed of all genuine believers in Christ.",
+    ):
+        claims = run(
+            {"membership": {"eligibility": "x y z", "evidence_quote": text}},
+            _home(text),
+        )
+        value = claims["membership"][HOME].value
+        assert value is not None and "automatic" not in value, text
+        # Nor does a how-to-join quote saying so make a membership.
+        claims = run(
+            {"how_to_join": {"value": "Join us.", "evidence_quote": text}},
+            _home(text),
+        )
+        assert claims["membership"][HOME].value is None, text
+
+
+def test_a_priced_tier_is_never_automatic() -> None:
+    text = "All undergraduates are members of the Club; life membership costs £15."
+    claims = run(
+        {
+            "membership": {
+                "tiers": [{"label": "Life", "price_pence": 1500, "period": "life"}],
+                "evidence_quote": text,
+            }
+        },
+        _home(text),
+    )
+    assert "automatic" not in claims["membership"][HOME].value
+
+
+def test_eligibility_the_model_wrote_beside_a_tier_is_inferred() -> None:
+    text = "Membership costs £5 a year."
+    claims = run(
+        {
+            "membership": {
+                "tiers": [{"label": "Annual", "price_pence": 500, "period": "year"}],
+                "eligibility": "Open to all University members and staff.",
+                "evidence_quote": text,
+            }
+        },
+        _home(text),
+    )
+    assert claims["membership"][HOME].status == "inferred"
+
+
+def test_halls_alumni_year_and_officer_chats_are_not_the_societys() -> None:
+    for platform, text in (
+        ("whatsapp", "You can join the MPH WhatsApp Group to connect with your neighbours."),
+        ("whatsapp", "Aside from the many Whatsapp chats I will be sending!"),
+        ("whatsapp", "Join Alumni WhatsApp Group"),
+        ("whatsapp", "To join your year Whatsapp group chat, contact the HUS for the link!"),
+        ("whatsapp", "Contact us via our WhatsApp number 07700 900123"),
+        ("discord", "Say hello to our Discord bot."),
+        ("discord", "Join our Discord!"),
+    ):
+        claims = run(
+            {"chat_channels": [{"platform": platform, "evidence_quote": text}]}, _home(text)
+        )
+        assert claims["chatChannels"][HOME].value is None, text
+
+
+def test_no_chats_are_read_where_the_link_reader_reads_none() -> None:
+    text = "Join our WhatsApp group for updates."
+    pages = _home(text)
+    target = Target(key="org-chess", name="Chess Club", website=HOME)
+    buckets = SiteRecords(target, "society_website")
+    for fetched in pages:
+        buckets.page(fetched)
+    call = OrgCall(
+        extraction=OrgExtraction.model_validate(
+            {
+                "is_about_organisation": True,
+                "chat_channels": [{"platform": "whatsapp", "evidence_quote": text}],
+            }
+        ),
+        model="m",
+        prompt_version="org_v1",
+        cached=False,
+        seconds=0.0,
+    )
+    ExtractionMapper(
+        target, pages, buckets, call, set(), [], TargetResult(target), chats=False
+    ).map(call.extraction)
+    assert all(
+        obs.value is None
+        for record in buckets.records
+        for obs in record.fields
+        if obs.field == "chatChannels"
+    )
+    # The rule the link reader uses: a foreign host or a JCR / MCR.
+    jcr = Target(key="o", name="Chess Club", website=HOME, org_type="jcr")
+    assert not chats_readable("https://chessclub.org/", jcr)
+    assert chats_readable("https://chessclub.org/", target)
+    assert not chats_readable("https://sites.google.com/view/xyz", target)
+
+
+def test_an_invite_or_a_shortener_in_a_chat_quote_is_never_stored() -> None:
+    for platform, text, gone in (
+        (
+            "discord",
+            "Events can be found on our Discord server: https://discord.gg/wcTYCGcrHr",
+            "discord.gg",
+        ),
+        ("whatsapp", "Announcements-only WhatsApp group: tiny.cc/cambridgechristians", "tiny.cc"),
+    ):
+        claims = run(
+            {"chat_channels": [{"platform": platform, "evidence_quote": text}]}, _home(text)
+        )
+        obs = claims["chatChannels"][HOME]
+        assert obs.value == [{"platform": platform}], text
+        assert gone not in (obs.evidence_quote or ""), obs.evidence_quote
+        assert obs.status != "inferred"
+
+
+def test_a_how_to_join_with_a_shortener_an_obfuscated_address_or_a_phone_is_not_kept() -> None:
+    text = "Join our WhatsApp group chat for news."
+    for how in (
+        "Join via tiny.cc/cambridgechristians",
+        "use bit.ly/cuxyz-chat",
+        "ask a question to 07539109278 in WhatsApp",
+    ):
+        claims = run(
+            {
+                "chat_channels": [
+                    {"platform": "whatsapp", "how_to_join": how, "evidence_quote": text}
+                ]
+            },
+            _home(text),
+        )
+        assert claims["chatChannels"][HOME].value == [{"platform": "whatsapp"}], how
+    text = "Join the mailing list by emailing the Secretary at cuogc-secretary (at) srcf (dot) net"
+    claims = run(
+        {
+            "mailing_list": {
+                "how_to_join": "email the Secretary at cuogc-secretary (at) srcf (dot) net",
+                "evidence_quote": text,
+            }
+        },
+        _home(text),
+    )
+    assert claims["mailingList"][HOME].value is None
+    assert claims["mailingList"][HOME].missing_reason == "not_published"
+    text = "Sign up to our mailing list at bit.ly/cuxyz-list"
+    claims = run(
+        {"mailing_list": {"how_to_join": "Sign up at bit.ly/cuxyz-list", "evidence_quote": text}},
+        _home(text),
+    )
+    assert claims["mailingList"][HOME].value is None
+
+
+def test_a_kit_note_needs_a_quote_that_says_it() -> None:
+    text = "Training is on Mondays at the boathouse, everyone welcome."
+    claims = run(
+        {
+            "sport": {
+                "kit_cost_note": {
+                    "value": "Novices need generic non-baggy sports kit; no kit price is stated.",
+                    "evidence_quote": text,
+                }
+            }
+        },
+        _home(text),
+        sporty=True,
+    )
+    assert claims["sport.kitCostNote"][HOME].value is None
+
+
+def test_feel_free_to_come_along_is_no_trials_reading() -> None:
+    text = "Feel free to come along to any session."
+    claims = run(
+        {"trials": {"required": False, "note": "Come along.", "evidence_quote": text}},
+        _home(text),
+    )
+    assert claims["trials"][HOME].value is None
+
+
+def test_times_repeated_under_each_event_on_one_page_stay() -> None:
+    text = (
+        "Ceilidh, 7 Nov\n19:45\n21:15\nGoogle Calendar\nICS\n"
+        "Workshop, 14 Nov\n19:45\n21:15\nGoogle Calendar\nICS\n"
+        "Ball, 21 Nov\n19:45\n21:15\nGoogle Calendar\nICS"
+    )
+    (out,) = strip_site_chrome([PromptPage("events", "https://x.org/calendar", text)])
+    assert out.text == text

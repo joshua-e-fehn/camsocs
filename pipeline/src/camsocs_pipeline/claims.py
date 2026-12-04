@@ -32,6 +32,7 @@ from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.keys import event_key, source_key
 from camsocs_pipeline.models.observation import EventObservation, FieldObs, Observation
 from camsocs_pipeline.models.wire import ClaimInput
+from camsocs_pipeline.sources.links import withhold_private
 from camsocs_pipeline.talks.model import SOURCE_TYPES as TALK_SOURCE_TYPES
 
 #: Sources whose text never reaches an LLM on a claim path: talks.cam lists
@@ -125,7 +126,9 @@ def llm_field(
         evidence=evidence,
         extractor=model,
         prompt_version=prompt_version,
-        evidence_quote=quote or None,
+        # Checked as the page wrote it, stored without a personal address or
+        # a chat invite (a quote is published with its claim).
+        evidence_quote=withhold_private(quote) if quote else None,
         quote_check=match.value,
         status=None if match is not EvidenceMatch.ABSENT else "inferred",
     )
@@ -180,7 +183,7 @@ def llm_items_field(
         absent = missing_field(field, "not_found", extractor=model, evidence=evidence, method="llm")
         absent.prompt_version = prompt_version
         return absent
-    joined = QUOTE_JOINER.join(quotes)[:4_000] or None
+    joined = withhold_private(QUOTE_JOINER.join(quotes))[:4_000] or None
     return FieldObs(
         field=field,
         value=values,

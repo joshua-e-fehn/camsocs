@@ -367,6 +367,10 @@ _HISTORY_URL = re.compile(r"histor|heritage|alumni|archive", re.I)
 #: navigation menu, a footer) rather than page content. Four, so that a table
 #: whose rows share a value or two ("Tu&Th 17:30-19:30") keeps every row.
 CHROME_RUN = 4
+#: Within one page a repeat is chrome only when it is this long (a menu shown
+#: twice): shorter repeats are items alike ("19:45 / 21:15 / Google Calendar"
+#: under each event) and stay.
+IN_PAGE_RUN = 8
 #: Lines that are consent or platform boilerplate, never a fact about the group.
 _BOILERPLATE = re.compile(
     r"^\s*(skip to (main )?content|report abuse|powered by\b.{0,40}|accept( all)? cookies"
@@ -400,27 +404,50 @@ def _norm_line(line: str) -> str:
 
 def strip_site_chrome(pages: list[PromptPage]) -> list[PromptPage]:
     """Each page without what the site repeats around its content: a run of
-    `CHROME_RUN` lines already seen (on an earlier page, or earlier on the
-    same page) is kept only where it first appeared, and consent or platform
-    boilerplate lines are dropped. Every line kept is the page's own text, so
-    quotes stay verifiable against the full page."""
-    seen: set[tuple[str, ...]] = set()
+    `CHROME_RUN` lines already seen on an earlier page is dropped, and so is
+    a run of at least `IN_PAGE_RUN` lines repeated within one page (only its
+    first showing stays); consent or platform boilerplate lines are dropped.
+    Shorter repeats within a page (an event's times under every event) stay.
+    Every line kept is the page's own text, so quotes stay verifiable
+    against the full page."""
+    earlier: set[tuple[str, ...]] = set()
     out: list[PromptPage] = []
     for page in pages:
         lines = page.text.split("\n")
         content = [i for i, line in enumerate(lines) if line.strip()]
         drop: set[int] = set()
+        here: set[tuple[str, ...]] = set()
+        #: Starts of runs repeated within this page, to be dropped when their
+        #: overlapping runs together cover `IN_PAGE_RUN` lines.
+        repeats: list[int] = []
         for start in range(len(content) - CHROME_RUN + 1):
             run_at = content[start : start + CHROME_RUN]
             run = tuple(_norm_line(lines[i]) for i in run_at)
-            if run in seen:
+            if run in earlier:
                 drop.update(run_at)
-            seen.add(run)
+            elif run in here:
+                repeats.append(start)
+            here.add(run)
+        for first, last in _spans(repeats):
+            if last - first + CHROME_RUN >= IN_PAGE_RUN:
+                drop.update(content[first : last + CHROME_RUN])
+        earlier |= here
         drop.update(i for i in content if _BOILERPLATE.search(lines[i]))
         kept = [line for i, line in enumerate(lines) if i not in drop]
         text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
         out.append(PromptPage(page.kind, page.url, text))
     return out
+
+
+def _spans(starts: list[int]) -> list[tuple[int, int]]:
+    """Consecutive runs of `starts` as (first, last) pairs."""
+    spans: list[tuple[int, int]] = []
+    for start in starts:
+        if spans and start == spans[-1][1] + 1:
+            spans[-1] = (spans[-1][0], start)
+        else:
+            spans.append((start, start))
+    return spans
 
 
 def budget_pages(pages: list[PromptPage], budget: int = TEXT_BUDGET) -> list[PromptPage]:
