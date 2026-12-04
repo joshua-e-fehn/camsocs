@@ -1,0 +1,1207 @@
+{
+  "file": "pipeline/research/2026-12-03-gaps-b5.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "item": "chatChannels",
+      "note": "The join pages advertise no group chat.",
+      "evidenceUrl": "https://thbc.soc.srcf.net/row-for-trinity-hall-novices/"
+    },
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "item": "contactFormUrl",
+      "note": "The site has no contact form. People are told to make contact by role email addresses.",
+      "evidenceUrl": "https://thbc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "item": "membership",
+      "note": "No membership fee or levy is stated on the join or support pages.",
+      "evidenceUrl": "https://thbc.soc.srcf.net/row-for-trinity-hall-novices/"
+    },
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "item": "accessibilityNote",
+      "note": "None of the pages I loaded has an accessibility statement.",
+      "evidenceUrl": "https://thbc.soc.srcf.net/row-for-trinity-hall-novices/"
+    },
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "item": "termcardUrl",
+      "note": "No calendar or term card is published. The site has news and crew pages only.",
+      "evidenceUrl": "https://thbc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "mailingList",
+      "note": "The SU profile gives an email address and social links but no mailing list signup. The society has no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile lists only an email address, with no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "membership",
+      "note": "The SU profile has no membership terms or fee. It shows only the SU login-to-join prompt.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-blackbirds-poetry-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16962/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "mailingList",
+      "note": "The SU profile gives a contact email but no mailing list signup. The society has no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "chatChannels",
+      "note": "Only a Facebook page and a Facebook group are listed. No WhatsApp, Discord or other chat is advertised.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, only an email address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "membership",
+      "note": "No fee or membership terms are given. The profile says the society is open to anyone but states no terms.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "sessions",
+      "note": "The profile says socials are planned but gives no recurring sessions or times.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-northern-society-the",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/16029/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "mailingList",
+      "note": "The SU profile gives a contact email but no mailing list signup. The society has no website of its own.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form, only an email address.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "membership",
+      "note": "No fee or membership terms are given beyond the SU login-to-join prompt.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-kpop-society",
+      "item": "termcardUrl",
+      "note": "No term card is published. The profile only describes kinds of events, such as club nights and quiz socials.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/15819/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "mailingList",
+      "note": "The SU profile lists only an email address, Facebook and Instagram, with no mailing list. Earlier research found its SRCF site returns 410.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "chatChannels",
+      "note": "Only a Facebook page and a Facebook group are listed. No WhatsApp, Discord or other chat is advertised.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "contactFormUrl",
+      "note": "The SU profile has no contact form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "membership",
+      "note": "The SU profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "accessibilityNote",
+      "note": "The SU profile has no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "sessions",
+      "note": "The SU profile has no description and lists no recurring sessions.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-streetbite-cambridge",
+      "item": "termcardUrl",
+      "note": "The SU profile publishes no term card or events list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/11551/"
+    },
+    {
+      "orgKey": "org-first-and-third-trinity-boat-club",
+      "item": "chatChannels",
+      "note": "Members page mentions mailing lists and a message board but no public group chat; none on home or freshers pages.",
+      "evidenceUrl": "https://www.firstandthird.org/members/default.shtml"
+    },
+    {
+      "orgKey": "org-first-and-third-trinity-boat-club",
+      "item": "contactFormUrl",
+      "note": "Contact is by role email addresses only; no web form found.",
+      "evidenceUrl": "https://www.firstandthird.org/club/default.shtml"
+    },
+    {
+      "orgKey": "org-first-and-third-trinity-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on home, club, members or freshers pages.",
+      "evidenceUrl": "https://www.firstandthird.org/club/default.shtml"
+    },
+    {
+      "orgKey": "org-first-and-third-trinity-boat-club",
+      "item": "termcardUrl",
+      "note": "No term card or calendar linked on the pages checked.",
+      "evidenceUrl": "https://www.firstandthird.org/members/default.shtml"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "mailingList",
+      "note": "No mailing list signup on home, current production or teaching pages.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "chatChannels",
+      "note": "No group chat advertised.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "contactFormUrl",
+      "note": "Only an email and postal address are given; no web form.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/current-production"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "membership",
+      "note": "No membership information; it is a production committee site.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "accessibilityNote",
+      "note": "Only the University's generic accessibility statement in the footer; no production-specific access information.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/current-production"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "sessions",
+      "note": "No regular sessions listed.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-greek-play-committee",
+      "item": "termcardUrl",
+      "note": "Current production page links to Arts Theatre tickets for the 2026 Ion but lists no dates or events calendar.",
+      "evidenceUrl": "https://www.cambridgegreekplay.classics.cam.ac.uk/current-production"
+    },
+    {
+      "orgKey": "org-hockey-club",
+      "item": "mailingList",
+      "note": "Newsletter archive exists but no signup; join page has a preseason Google Form, not a mailing list.",
+      "evidenceUrl": "https://camunihc.org.uk/joinTheClub"
+    },
+    {
+      "orgKey": "org-hockey-club",
+      "item": "chatChannels",
+      "note": "No public group chat on home, join or contact pages.",
+      "evidenceUrl": "https://camunihc.org.uk/joinTheClub"
+    },
+    {
+      "orgKey": "org-hockey-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on site pages; welfare policy exists but contents not checked.",
+      "evidenceUrl": "https://camunihc.org.uk/clubDocuments"
+    },
+    {
+      "orgKey": "org-hockey-club",
+      "item": "termcardUrl",
+      "note": "No fixtures calendar or term card on home or join pages.",
+      "evidenceUrl": "https://camunihc.org.uk/"
+    },
+    {
+      "orgKey": "org-hockey-club",
+      "item": "sport.kitCostNote",
+      "note": "No kit cost or provided-kit information.",
+      "evidenceUrl": "https://camunihc.org.uk/joinTheClub"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "mailingList",
+      "note": "Single-page site with no mailing list signup; it says it is recruiting and updating resources.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "chatChannels",
+      "note": "No group chat advertised.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "contactFormUrl",
+      "note": "Only a role email for volunteers; no form.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "membership",
+      "note": "No membership terms or fee.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "sessions",
+      "note": "No regular events listed.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-lgbtq-society",
+      "item": "termcardUrl",
+      "note": "No term card or events calendar.",
+      "evidenceUrl": "https://sites.google.com/view/cu-lgbtq/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "mailingList",
+      "note": "No newsletter or mailing list signup on home, about or contact pages.",
+      "evidenceUrl": "https://cilj.co.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "chatChannels",
+      "note": "No group chat advertised.",
+      "evidenceUrl": "https://cilj.co.uk/contact-information/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "contactFormUrl",
+      "note": "Contact page lists role email addresses and a postal address but no form.",
+      "evidenceUrl": "https://cilj.co.uk/contact-information/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "membership",
+      "note": "No membership terms; only a journal subscription via the publisher is referenced.",
+      "evidenceUrl": "https://cilj.co.uk/about/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement.",
+      "evidenceUrl": "https://cilj.co.uk/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "sessions",
+      "note": "No regular meetings listed.",
+      "evidenceUrl": "https://cilj.co.uk/about/"
+    },
+    {
+      "orgKey": "org-cambridge-university-international-law-journal",
+      "item": "termcardUrl",
+      "note": "Has annual conference and annual lecture pages but no calendar or list of this year's events.",
+      "evidenceUrl": "https://cilj.co.uk/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "chatChannels",
+      "note": "Website home and committee pages and the SU profile link only email, Facebook, Instagram and LinkedIn; no group chat advertised.",
+      "evidenceUrl": "https://cucns.soc.srcf.net/cucnswebsite/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "contactFormUrl",
+      "note": "The 'Contact Us!' menu item is a mailto link to the society's SU role address [address withheld]; the /contact-us/ page returns 404 and no web form exists.",
+      "evidenceUrl": "https://cucns.soc.srcf.net/cucnswebsite/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the website or SU profile.",
+      "evidenceUrl": "https://cucns.soc.srcf.net/cucnswebsite/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "sessions",
+      "note": "Mentions competitions, workshops and socials during the year but no regular day/time sessions.",
+      "evidenceUrl": "https://cucns.soc.srcf.net/cucnswebsite/"
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "item": "termcardUrl",
+      "note": "No term card or events calendar on the website (only Home, Current Committee and a mailto contact) or SU profile.",
+      "evidenceUrl": "https://cucns.soc.srcf.net/cucnswebsite/"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "mailingList",
+      "note": "None of the site's pages offer a way to join a mailing list.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "chatChannels",
+      "note": "The site advertises no group chat.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "contactFormUrl",
+      "note": "The site has no contact form. It tells readers to message the webmaster or committee.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "membership",
+      "note": "No page states membership terms or a fee. The only prices are tickets for 2015 events.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "accessibilityNote",
+      "note": "No page makes any statement about accessibility.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/events.html"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "sessions",
+      "note": "The events page lists only past one-off events from 2014-15. It gives no regular sessions.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/events.html"
+    },
+    {
+      "orgKey": "org-cambridge-university-paediatric-society",
+      "item": "termcardUrl",
+      "note": "The events page has only past events from 2014-15. There is no term card or calendar for the current year, and the site looks unmaintained since about 2015.",
+      "evidenceUrl": "http://paedsoc.soc.srcf.net/events.html"
+    },
+    {
+      "orgKey": "org-cambridge-industrialisation",
+      "item": "chatChannels",
+      "note": "The site advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgeindustrialisation.org/contact.html"
+    },
+    {
+      "orgKey": "org-cambridge-industrialisation",
+      "item": "contactFormUrl",
+      "note": "The contact page gives only an email address. The site's forms are a membership application and an event interest form, not a message form.",
+      "evidenceUrl": "https://www.cambridgeindustrialisation.org/contact.html"
+    },
+    {
+      "orgKey": "org-cambridge-industrialisation",
+      "item": "accessibilityNote",
+      "note": "None of the pages checked make any statement about accessibility.",
+      "evidenceUrl": "https://www.cambridgeindustrialisation.org/"
+    },
+    {
+      "orgKey": "org-cambridge-industrialisation",
+      "item": "sessions",
+      "note": "The site lists only annual conferences and a summer summit. It gives no regular sessions.",
+      "evidenceUrl": "https://www.cambridgeindustrialisation.org/"
+    },
+    {
+      "orgKey": "org-cambridge-industrialisation",
+      "item": "termcardUrl",
+      "note": "There is no term card or calendar for the year. The only event pages are for single conferences: WIC 2026, WIC 2027 with dates still to be confirmed, and CES 2026.",
+      "evidenceUrl": "https://www.cambridgeindustrialisation.org/"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "mailingList",
+      "note": "There is no way to join a mailing list. The resources page still shows a template placeholder suggesting a mailing list could be added.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/find-out-more.html"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "chatChannels",
+      "note": "The site advertises no group chat.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/find-out-more.html"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "contactFormUrl",
+      "note": "The site offers only email links for contact.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "membership",
+      "note": "The site describes the MCR as the college's postgraduate community but states no membership terms or fee.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "accessibilityNote",
+      "note": "No page makes any statement about accessibility.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "sessions",
+      "note": "No regular sessions are listed.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/find-out-more.html"
+    },
+    {
+      "orgKey": "org-murray-edwards-mcr",
+      "item": "termcardUrl",
+      "note": "There is no term card or calendar. The site is a partly filled template with placeholder committee entries.",
+      "evidenceUrl": "https://memcr.soc.srcf.net/find-out-more.html"
+    },
+    {
+      "orgKey": "org-girton-college-mcr",
+      "item": "mailingList",
+      "note": "None of the three pages offer a way to join a mailing list.",
+      "evidenceUrl": "https://sites.google.com/cam.ac.uk/girton-mcr/home"
+    },
+    {
+      "orgKey": "org-girton-college-mcr",
+      "item": "chatChannels",
+      "note": "The site advertises no group chat. It points to social media and email.",
+      "evidenceUrl": "https://sites.google.com/cam.ac.uk/girton-mcr/home"
+    },
+    {
+      "orgKey": "org-girton-college-mcr",
+      "item": "contactFormUrl",
+      "note": "The site has no contact form, only email links.",
+      "evidenceUrl": "https://sites.google.com/cam.ac.uk/girton-mcr/about"
+    },
+    {
+      "orgKey": "org-girton-college-mcr",
+      "item": "accessibilityNote",
+      "note": "No page makes any statement about accessibility.",
+      "evidenceUrl": "https://sites.google.com/cam.ac.uk/girton-mcr/events"
+    },
+    {
+      "orgKey": "org-st-catharines-college-mcr",
+      "item": "chatChannels",
+      "note": "Neither the website nor the Linktree advertises a group chat.",
+      "evidenceUrl": "https://mcr.caths.cam.ac.uk/"
+    },
+    {
+      "orgKey": "org-st-catharines-college-mcr",
+      "item": "accessibilityNote",
+      "note": "The welfare page signposts University disability services, but nothing on the site addresses access at MCR events or venues.",
+      "evidenceUrl": "https://mcr.caths.cam.ac.uk/current-students/welfare"
+    },
+    {
+      "orgKey": "org-corpus-christi-jcr",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other public group chat is advertised on the home, mailing-lists or Ents pages. Only a closed LGBT+ Facebook group is mentioned, and you have to ask an officer to be added.",
+      "evidenceUrl": "https://www.jcr.corpus.cam.ac.uk/mailing-lists"
+    },
+    {
+      "orgKey": "org-corpus-christi-jcr",
+      "item": "sessions",
+      "note": "No recurring sessions with a day and time are listed. Slacks are described only as twice-termly, with no dates.",
+      "evidenceUrl": "https://www.jcr.corpus.cam.ac.uk/corpus-ents"
+    },
+    {
+      "orgKey": "org-homerton-union-of-students",
+      "item": "sessions",
+      "note": "No recurring sessions with a day and time are listed, only one-off events. The HUS office opening hours do not count as sessions.",
+      "evidenceUrl": "https://www.hus-jcr.co.uk/events/"
+    },
+    {
+      "orgKey": "org-homerton-college-mcr",
+      "item": "mailingList",
+      "note": "No way to join a mailing list appears on the home, events or How the MCR works pages.",
+      "evidenceUrl": "https://www.homerton-mcr.co.uk"
+    },
+    {
+      "orgKey": "org-homerton-college-mcr",
+      "item": "chatChannels",
+      "note": "No WhatsApp or other group chat is advertised on the pages checked.",
+      "evidenceUrl": "https://www.homerton-mcr.co.uk"
+    },
+    {
+      "orgKey": "org-homerton-college-mcr",
+      "item": "sessions",
+      "note": "No recurring member sessions with a day and time are listed. Committee meetings are weekly or fortnightly, with no time given.",
+      "evidenceUrl": "https://www.homerton-mcr.co.uk/upcoming-ents"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-jcr",
+      "item": "mailingList",
+      "note": "No way to join a mailing list appears on the home, info, freshers, welfare or FAQ pages.",
+      "evidenceUrl": "https://www.fitzjcr.com/info"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-jcr",
+      "item": "membership",
+      "note": "No membership terms or fee appear on the info, FAQ or freshers pages.",
+      "evidenceUrl": "https://www.fitzjcr.com/info"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-jcr",
+      "item": "sessions",
+      "note": "No recurring sessions with a day and time are listed.",
+      "evidenceUrl": "https://www.fitzjcr.com/welfare"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-jcr",
+      "item": "termcardUrl",
+      "note": "There is no term card or events calendar. The freshers page covers only an old 2024 Freshers Week guide.",
+      "evidenceUrl": "https://www.fitzjcr.com"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "mailingList",
+      "note": "Neither the GSB page nor the clubs and social page mentions a mailing list sign-up.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/gsb/"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "chatChannels",
+      "note": "No WhatsApp, Discord or other chat is advertised. The only group link is a Facebook group.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/gsb/"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "contactFormUrl",
+      "note": "Contact is through GSB role email addresses only. There is no web form.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/gsb/"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "trials",
+      "note": "No trials are mentioned. The sports listed are informal or open to members.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/social/"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "accessibilityNote",
+      "note": "The GSB and social pages contain no accessibility statement.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/gsb/"
+    },
+    {
+      "orgKey": "org-clare-hall-graduate-student-body",
+      "item": "sessions",
+      "note": "Informal badminton sessions are mentioned, but no day or time is given.",
+      "evidenceUrl": "https://www.clarehall.cam.ac.uk/social/"
+    },
+    {
+      "orgKey": "org-emmanuel-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the home, about or joining pages.",
+      "evidenceUrl": "https://emmabc.org/joining-us/"
+    },
+    {
+      "orgKey": "org-emmanuel-boat-club",
+      "item": "contactFormUrl",
+      "note": "The Contact us section lists only role email addresses. There is no message form.",
+      "evidenceUrl": "https://emmabc.org/about/"
+    },
+    {
+      "orgKey": "org-emmanuel-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the about or joining pages.",
+      "evidenceUrl": "https://emmabc.org/joining-us/"
+    },
+    {
+      "orgKey": "org-emmanuel-boat-club",
+      "item": "sessions",
+      "note": "No recurring session days or times are published.",
+      "evidenceUrl": "https://emmabc.org/joining-us/"
+    },
+    {
+      "orgKey": "org-emmanuel-boat-club",
+      "item": "termcardUrl",
+      "note": "No term card or events calendar. The site has news posts and the page for the Emma Sprints regatta the club hosts.",
+      "evidenceUrl": "https://emmabc.org/"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "mailingList",
+      "note": "No mailing list signup on the home, contact or joining pages.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/contact.php"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/learn-to-row.php"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "contactFormUrl",
+      "note": "The 'Contact us' link goes to a list of email addresses, not a form. The welfare suggestions box requires login.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/contact.php"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "accessibilityNote",
+      "note": "The welfare page points to college support services but makes no statement about access.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/welfare.php"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "sessions",
+      "note": "Only frequencies are given (lower boats 1-2 outings a week, weekday mornings). The site says outing times are set week to week.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/row-for-clare.php"
+    },
+    {
+      "orgKey": "org-clare-boat-club",
+      "item": "termcardUrl",
+      "note": "The diary of events page shows no upcoming events.",
+      "evidenceUrl": "http://www.clareboatclub.org.uk/diary-of-events.php"
+    },
+    {
+      "orgKey": "org-robinson-college-boat-club",
+      "item": "mailingList",
+      "note": "The FAQ mentions putting your name down at the Freshers' Fair, but there is no mailing list signup or list address.",
+      "evidenceUrl": "https://rcbc.soc.srcf.net/faq"
+    },
+    {
+      "orgKey": "org-robinson-college-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "https://rcbc.soc.srcf.net/faq"
+    },
+    {
+      "orgKey": "org-robinson-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The contact page lists email addresses only.",
+      "evidenceUrl": "https://rcbc.soc.srcf.net/about/contact"
+    },
+    {
+      "orgKey": "org-robinson-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the FAQ or about pages.",
+      "evidenceUrl": "https://rcbc.soc.srcf.net/faq"
+    },
+    {
+      "orgKey": "org-robinson-college-boat-club",
+      "item": "sessions",
+      "note": "Only frequencies are given (novices about 2 water sessions and 1 indoor session a week). No days or times.",
+      "evidenceUrl": "https://rcbc.soc.srcf.net/faq"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "mailingList",
+      "note": "There is a Captain's newsletter page, but it lists no editions and offers no signup.",
+      "evidenceUrl": "http://www.peterhousebc.org/newsletters.php"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "http://www.peterhousebc.org/novices.php"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "trials",
+      "note": "The novice and senior pages have no try-out or taster session with a time. They only invite people to register interest or contact the captains.",
+      "evidenceUrl": "http://www.peterhousebc.org/novices.php"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement. The constitution has only a general equal-opportunities clause.",
+      "evidenceUrl": "http://www.peterhousebc.org/about.php"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "termcardUrl",
+      "note": "The events page shows 'No events match these filters'.",
+      "evidenceUrl": "http://www.peterhousebc.org/events.php"
+    },
+    {
+      "orgKey": "org-peterhouse-boat-club",
+      "item": "sport.kitCostNote",
+      "note": "The novice page mentions help with clothing but gives no kit cost and does not say equipment is provided.",
+      "evidenceUrl": "http://www.peterhousebc.org/novices.php"
+    },
+    {
+      "orgKey": "org-jesus-college-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "https://www.jesusboatclub.co.uk/contact.html"
+    },
+    {
+      "orgKey": "org-jesus-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The contact page lists role email addresses. The only form on join.html is a register-to-row signup, not a general message form.",
+      "evidenceUrl": "https://www.jesusboatclub.co.uk/contact.html"
+    },
+    {
+      "orgKey": "org-jesus-college-boat-club",
+      "item": "trials",
+      "note": "No club try-out or taster session is described. The page covers a novice signup form and support for University (CUBC) trialists.",
+      "evidenceUrl": "https://www.jesusboatclub.co.uk/join.html"
+    },
+    {
+      "orgKey": "org-jesus-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement. The constitution summary has only a general equal-opportunities clause.",
+      "evidenceUrl": "https://www.jesusboatclub.co.uk/documents.html"
+    },
+    {
+      "orgKey": "org-jesus-college-boat-club",
+      "item": "sessions",
+      "note": "No recurring session days or times are published.",
+      "evidenceUrl": "https://www.jesusboatclub.co.uk/join.html"
+    },
+    {
+      "orgKey": "org-churchill-college-boat-club",
+      "item": "chatChannels",
+      "note": "None of the pages checked advertise a group chat.",
+      "evidenceUrl": "https://www.churchillboatclub.org.uk/getting-involved/"
+    },
+    {
+      "orgKey": "org-churchill-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "Visitors are told to email the captains listed on the Committee page. No contact form was found.",
+      "evidenceUrl": "https://www.churchillboatclub.org.uk/committee/"
+    },
+    {
+      "orgKey": "org-churchill-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "The joining and FAQ pages do not address accessibility.",
+      "evidenceUrl": "https://www.churchillboatclub.org.uk/getting-involved/try-rowing/"
+    },
+    {
+      "orgKey": "org-churchill-college-boat-club",
+      "item": "sessions",
+      "note": "The site gives only how often crews train (novices two or three morning outings a week, none before 7.30am). It names no days or times.",
+      "evidenceUrl": "https://www.churchillboatclub.org.uk/getting-involved/try-rowing/"
+    },
+    {
+      "orgKey": "org-trinity-college-ba-society",
+      "item": "chatChannels",
+      "note": "No site page advertises a group chat.",
+      "evidenceUrl": "https://basociety.net/"
+    },
+    {
+      "orgKey": "org-trinity-college-ba-society",
+      "item": "accessibilityNote",
+      "note": "The about, welfare, events and contact pages have no accessibility statement.",
+      "evidenceUrl": "https://basociety.net/welfare/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "mailingList",
+      "note": "The contact and join pages list committee role addresses but give no way to join a mailing list.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/contact/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the home, join or contact pages.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/contact/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The contact page has only role email addresses and no web form.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/contact/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "membership",
+      "note": "The pages say any current Queens' student can row or cox, but they give no membership terms or fee.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/join/novices/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "The join and contact pages say nothing about accessibility.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/join/novices/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "termcardUrl",
+      "note": "The news page has race reports up to Nov 2024 but no term card or calendar of events.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/posts/"
+    },
+    {
+      "orgKey": "org-queens-college-boat-club",
+      "item": "sport.kitCostNote",
+      "note": "The stash page lists kit suppliers and order windows but gives no prices and does not say whether kit is provided.",
+      "evidenceUrl": "http://qcbc.soc.srcf.net/club/stash/"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "mailingList",
+      "note": "An alumni email list is mentioned but no way to join it is given. The newsletters page only hosts past issues.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/get-involved"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "chatChannels",
+      "note": "Only a Facebook group is mentioned. No WhatsApp, Discord or other chat is advertised.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/get-involved"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The contact page lists role email addresses only, and the page HTML has no form.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/contact-us"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "trials",
+      "note": "The Learn to Row page says 'Page Under Construction' and no trials or taster sessions are described.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/learn-to-row"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "The site has no accessibility statement. The kit page only says money should not be a barrier.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/useful-information"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "sessions",
+      "note": "No regular training days or times are published.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/learn-to-row"
+    },
+    {
+      "orgKey": "org-pembroke-college-boat-club",
+      "item": "termcardUrl",
+      "note": "There is only a month-by-month list of alumni events (Fairbairns, Pembroke Regatta, Boat Race, Mays), not a term card.",
+      "evidenceUrl": "https://www.pembrokecollegeboatclub.com/get-involved"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "mailingList",
+      "note": "No mailing list signup on the home, about or events pages.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "contactFormUrl",
+      "note": "The home page's contact section shows only the boathouse address. The sitemap has no contact page.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "accessibilityNote",
+      "note": "Neither the constitution nor the about page mentions accessibility. Only welfare contact hours are described.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/club-constitution"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "sessions",
+      "note": "The about page mentions morning outings but gives no regular days or times.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/about"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "termcardUrl",
+      "note": "The events page says 'No events at the moment'. The past event pages are from 2023.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/events"
+    },
+    {
+      "orgKey": "org-magdalene-boat-club",
+      "item": "sport.kitCostNote",
+      "note": "The constitution mentions novice and club kit orders but no costs, and does not say whether kit is provided.",
+      "evidenceUrl": "https://www.magdaleneboatclub.com/club-constitution"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "mailingList",
+      "note": "The newsletter page hosts only a Lent 2024 issue and has no signup. The contact page has role emails only.",
+      "evidenceUrl": "https://www.kingsboatclub.com/henrys-viii-newsletter/"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised.",
+      "evidenceUrl": "https://www.kingsboatclub.com/row-for-kings/"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The contact page lists role email addresses and the boathouse address, with no form.",
+      "evidenceUrl": "https://www.kingsboatclub.com/contact-us/"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "trials",
+      "note": "The Row for King's page describes the novice programme and asks newcomers to email the captains. No trials or tasters are described.",
+      "evidenceUrl": "https://www.kingsboatclub.com/row-for-kings/"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "The welfare page only links a welfare pathway PDF. No accessibility statement was found.",
+      "evidenceUrl": "https://www.kingsboatclub.com/welfare/"
+    },
+    {
+      "orgKey": "org-kings-college-boat-club",
+      "item": "termcardUrl",
+      "note": "The site has no term card or events calendar.",
+      "evidenceUrl": "https://www.kingsboatclub.com/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "mailingList",
+      "note": "The join and contact pages ask people to email the club address. No mailing list signup is given.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/joining-hhbc/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised. Only Facebook, Instagram and LinkedIn are linked.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "membership",
+      "note": "All Hughes students are welcome to join, but no membership terms or fee are published.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/joining-hhbc/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the about, join or contact pages.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/about/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "sessions",
+      "note": "The rowing page mentions regular outings but gives no days or times.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/rowing/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "termcardUrl",
+      "note": "No term card is published. The home page only announces a fundraiser on 2 May 2026.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/"
+    },
+    {
+      "orgKey": "org-hughes-hall-boat-club",
+      "item": "sport.kitCostNote",
+      "note": "Kit and equipment costs are not mentioned.",
+      "evidenceUrl": "https://hugheshallboatclub.co.uk/joining-hhbc/"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the site's info pages or footer.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/main"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "contactFormUrl",
+      "note": "The site has no contact route or form; contact is via the captains' addresses.",
+      "evidenceUrl": "https://catzboatclub.co.uk/"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "membership",
+      "note": "No membership fee or terms are given on the about, novices or seniors pages.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/main"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "trials",
+      "note": "Novices start by emailing a Lower Boat Captain to book a tubbing session; no trials or selection process is described.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/novices"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement appears on the info pages.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/main"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "sessions",
+      "note": "The seniors page gives only frequency (first boats 6-7 times a week, lower boats 2-6), with no days or times.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/seniors"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "termcardUrl",
+      "note": "There is no term card or events calendar; the site has only news posts and info pages.",
+      "evidenceUrl": "https://catzboatclub.co.uk/"
+    },
+    {
+      "orgKey": "org-st-catharines-college-boat-club",
+      "item": "sport.kitCostNote",
+      "note": "Facilities and free college gym access are described, but nothing about kit cost or provision.",
+      "evidenceUrl": "https://catzboatclub.co.uk/info/main"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "chatChannels",
+      "note": "No group chat is advertised; contact is by email and mailing lists.",
+      "evidenceUrl": "http://www.cucbc.org/contact"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "contactFormUrl",
+      "note": "The contact page lists role email addresses only, with no web form.",
+      "evidenceUrl": "http://www.cucbc.org/contact"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "membership",
+      "note": "CUCBC is an umbrella body made up of the university and college clubs; no individual membership terms are published.",
+      "evidenceUrl": "http://www.cucbc.org/about"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "trials",
+      "note": "No trials are run by CUCBC; it organises the Bumps, University Fours and Small Boats Regatta.",
+      "evidenceUrl": "http://www.cucbc.org/about"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the site pages checked.",
+      "evidenceUrl": "http://www.cucbc.org/info"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "sessions",
+      "note": "Only river-use rules such as boating hours are published, not regular sessions of its own.",
+      "evidenceUrl": "http://www.cucbc.org/"
+    },
+    {
+      "orgKey": "org-cambridge-university-combined-boat-clubs",
+      "item": "sport.kitCostNote",
+      "note": "Nothing about kit or equipment cost on the site.",
+      "evidenceUrl": "http://www.cucbc.org/about"
+    },
+    {
+      "orgKey": "org-murray-edwards-college-boat-club",
+      "item": "membership",
+      "note": "No membership fee or terms are given on the joining, novice, FAQ or why-row pages.",
+      "evidenceUrl": "https://mecbc.soc.srcf.net/why-row/"
+    },
+    {
+      "orgKey": "org-murray-edwards-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "Rowing is called beginner-friendly, but there is no statement about access needs or venue accessibility.",
+      "evidenceUrl": "https://mecbc.soc.srcf.net/why-row/"
+    },
+    {
+      "orgKey": "org-murray-edwards-college-boat-club",
+      "item": "sessions",
+      "note": "The training schedule pages give no days or times; members are pointed to the WhatsApp community for commitments.",
+      "evidenceUrl": "https://mecbc.soc.srcf.net/training-schedule/"
+    },
+    {
+      "orgKey": "org-murray-edwards-college-boat-club",
+      "item": "termcardUrl",
+      "note": "The Events and Socials page shows only a past dinner from 2021 and no current term card.",
+      "evidenceUrl": "https://mecbc.soc.srcf.net/training-schedule/events-and-socials/"
+    },
+    {
+      "orgKey": "org-st-johns-college-lady-margaret-boat-club",
+      "item": "mailingList",
+      "note": "No mailing-list signup on the contact, novicing or alumni pages; alumni are pointed to the Lady Somerset Boat Club community instead.",
+      "evidenceUrl": "https://www.ladymargaretboatclub.org/alumni"
+    },
+    {
+      "orgKey": "org-st-johns-college-lady-margaret-boat-club",
+      "item": "chatChannels",
+      "note": "No public group chat is advertised.",
+      "evidenceUrl": "https://www.ladymargaretboatclub.org/contact"
+    },
+    {
+      "orgKey": "org-st-johns-college-lady-margaret-boat-club",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the pages checked.",
+      "evidenceUrl": "https://www.ladymargaretboatclub.org/health-and-safety"
+    },
+    {
+      "orgKey": "org-st-johns-college-lady-margaret-boat-club",
+      "item": "sessions",
+      "note": "Pages give sessions per week by boat (for example W1 about 8) but no regular days or times.",
+      "evidenceUrl": "https://www.ladymargaretboatclub.org/womens-senior-rowing"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-boat-club",
+      "item": "chatChannels",
+      "note": "No public group chat is advertised.",
+      "evidenceUrl": "https://fitzbc.com/novices/"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-boat-club",
+      "item": "trials",
+      "note": "Novice boats are set at the start of term; no trials or try-outs are described.",
+      "evidenceUrl": "https://fitzbc.com/novices/"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-boat-club",
+      "item": "accessibilityNote",
+      "note": "The site says rowing is for everyone regardless of height or fitness, but has no accessibility statement.",
+      "evidenceUrl": "https://fitzbc.com/novices/"
+    },
+    {
+      "orgKey": "org-fitzwilliam-college-boat-club",
+      "item": "sessions",
+      "note": "Gives 2-3 water sessions and 1 land session a week, earliest at 7am, mornings or weekends, but no fixed days or times.",
+      "evidenceUrl": "https://fitzbc.com/novices/"
+    }
+  ]
+}

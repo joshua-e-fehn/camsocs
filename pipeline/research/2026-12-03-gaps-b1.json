@@ -1,0 +1,1087 @@
+{
+  "file": "pipeline/research/2026-12-03-gaps-b1.json",
+  "websites": [
+    {
+      "orgKey": "org-downing-mcr",
+      "url": "https://dow.cam.ac.uk/people/downing-mcr",
+      "why": "The MCR's own page on the Downing College website. The MCR freshers guide on dow.cam.ac.uk points to it for committee details, and it is the top search result for Downing MCR. Quote: \"Postgraduate students at Downing become members of the Middle Combination Room (MCR)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-downing-dramatic-society",
+      "url": "https://dow.cam.ac.uk/current-students/clubs-and-societies/downing-dramatic-society",
+      "why": "The society's own page on the Downing College website, which carries its contact address and Instagram link. Quote: \"Downing Dramatic Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-basketball-club",
+      "url": "https://www.sport.cam.ac.uk/university-sports-clubs-0/basketball-club",
+      "why": "This is the club's own page on the University Sport site. The club's own domain (cubbc.org.uk, also cubbc.soc.srcf.net), linked from its SU profile and the 2026-27 Sports Club Guide, currently returns a WordPress critical error (HTTP 500). Quote: \"The Cambridge University Basketball Club strives to promote basketball throughout Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-graduate-law-society-cambridge",
+      "url": "https://www.law.cam.ac.uk/aboutsocieties/cambridge-university-graduate-law-society-cugls",
+      "why": "This is the society's own page on the Faculty of Law site, linked from the Faculty's societies page. Quote: \"The Graduate Law Society of the University of Cambridge (CUGLS or GLS) is a student-run society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-rackets-club",
+      "url": "https://www.sport.cam.ac.uk/university-sports-clubs-0/rackets-club",
+      "why": "Its own club page in the University of Cambridge Sport clubs directory (linked from /university-sports-clubs-0). Quote: \"Cambridge University Rackets Club (CURC) is a traditional, long running sports club in Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-churchill-college-mcr",
+      "url": "https://www.chu.cam.ac.uk/about/organisation-and-governance/jcr-mcr-scr",
+      "why": "This is the MCR's own section (#mcr) on the Churchill College site and lists its officers. Search results also give a dedicated site at mcr.chu.cam.ac.uk, but that host does not resolve in DNS today, so it could not be checked. Quote: \"The MCR Committee are in charge of organising and administrating much that goes on within the MCR.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-churchill-college-jcr",
+      "url": "https://www.chu.cam.ac.uk/about/organisation-and-governance/jcr-mcr-scr",
+      "why": "This is the JCR's own section (#jcr) on the Churchill College site. That page links the JCR site at jcr.chu.cam.ac.uk, which does not resolve in DNS today. Quote: \"The JCR committee is elected each year in Lent Term and is made up of 20 officers, each with specific roles.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-selwyn-college-mcr",
+      "url": "https://www.sel.cam.ac.uk/current-members/information-students/graduate-student-guide/3-support-and-advice/36-middle",
+      "why": "This is the MCR's own page (section 3.6, \"The MCR\") in the graduate guide on the Selwyn College site. Its \"Further information ... found here\" has no working link. Quote: \"Selwyn MCR (Middle Combination Room) is the body which represents the postgraduates in Selwyn and the University.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-touch-rugby-club",
+      "url": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/touch-rugby-club",
+      "why": "This is the club's own first-person page on the University Sport site. The SU profile also links an SRCF site (cutrc.soc.srcf.net), but it returned HTTP 500 every time I tried it. Quote: \"Cambridge University Touch Rugby Club offers a fun and fast mixed-gender team sport.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-surf-society",
+      "url": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/surf-society",
+      "why": "The society's own first-person page on the University Sport club directory, titled Surf Society. The SU profile lists no website. Quote: \"A fun and friendly society for surfers of all abilities!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-baseball-and-softball-society",
+      "url": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/baseball-club",
+      "why": "The club's own page on the University Sport club directory, titled Baseball & Softball Society. The SU profile lists no other website. Quote: \"Cambridge University Baseball Society , known as the Cubs, brings together ball players from all across the globe\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-filipino-society",
+      "url": "https://cambridgefilsoc.wixsite.com/cufs",
+      "why": "The society's SU profile links cambridgefilsoc.wixsite.com. The site root returns 404 and the site loads at /cufs. The content looks old: the footer reads ©2020 and the newest committee page is for 2020-21. Quote: \"We are the Cambridge University Filipino Society, a group of undergraduate and postgraduate students of Filipino heritage.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-180-degrees-consulting-cambridge",
+      "url": "https://www.180dc.org/branches/Cambridge",
+      "why": "This is the branch's own page on the 180DC site. The SU profile links its older address (180dc.org/branch/cambridge/), and it gives the branch's own contact address. The branch domain it links, 180cambridge.org, no longer resolves. Quote: \"Welcome to the Cambridge Branch of 180 Degrees Consulting!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-digital-art-society",
+      "url": "https://digitalart.soc.srcf.net/",
+      "why": "SRCF society site whose follow links match the SU profile's Discord invite and Instagram handle. Its title is CU Digital Art Society (CUDAS). Quote: \"Cambridge University Digital Art Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-christs-college-mcr",
+      "url": "http://www.christsmcr.co.uk/",
+      "why": "Existing known website; the header names Christ's MCR. Quote: \"The Graduate Society for Christ's College Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-gonville-and-caius-student-union",
+      "url": "https://jcr.cai.cam.ac.uk/",
+      "why": "Existing known website; the site name in its metadata and page text names GCSU. Quote: \"Gonville & Caius Students' Union (GCSU)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-caius-boat-club",
+      "url": "https://caiusboatclub.org/",
+      "why": "Existing known website; the club's own domain names it throughout. Quote: \"Caius Boat Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-wolfson-college-boat-club",
+      "url": "https://www.wolfson.cam.ac.uk/current-students/sport/wolfson-college-boat-club",
+      "why": "Existing known website; the club's own page on the college site. Quote: \"Wolfson College Boat Club (WCBC)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-st-johns-college-samuel-butler-room",
+      "url": "https://sites.google.com/cam.ac.uk/sbr/",
+      "why": "Given as the society's known website. It is a Google Site on the cam.ac.uk domain and names the society. Quote: \"The Samuel Butler Room (SBR) is the postgraduate students' society at St John's College, University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-downing-college-boat-club",
+      "url": "https://downingboatclub.co.uk/",
+      "why": "Given as the club's known website. It is the club's own domain and names the club. Quote: \"Welcome to DCBC, the home of rowing at Downing College, Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-darwin-college-boat-club",
+      "url": "https://dcbcrowing.wordpress.com/",
+      "why": "Given as the club's known website. It redirects to dcbcrowing.wpcomstaging.com, the same club WordPress site, which names the club. Quote: \"Darwin College Boat Club (DCBC) was founded in 1969\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-corpus-christi-college-boat-club",
+      "url": "https://cccbc1828.org/",
+      "why": "Given as the club's known website. It is the club's own domain and names the club. Quote: \"Corpus Christi College Boat Club has been a vibrant part of Cambridge rowing since 1828\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-business-school-club",
+      "url": "https://www.jbs.cam.ac.uk/recruiters-organisations/special-interest-groups-and-societies/cambridge-business-school-club-cbsc/",
+      "why": "The club's own page on the Cambridge Judge Business School site (department page), already on record. Quote: \"Established and run by MBA and MFin students, the Cambridge Business School Club (CBSC)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-hughes-hall-mcr",
+      "url": "https://www.hughes.cam.ac.uk/student-centre/hughes-hall-mcr/",
+      "why": "The MCR's own section of the Hughes Hall college site, already on record. It has committee, calendar, sports and societies, and resources pages. Quote: \"MCR resources, forms and documents\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-downing-jcr",
+      "url": "https://downingjcr.org.uk",
+      "why": "The JCR's own domain, already on record, with committee, welfare, constitution and news pages. Quote: \"© Downing College JCR 2026. All rights reserved.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-kings-graduate-society",
+      "url": "https://www.kcgu.org/",
+      "why": "The union's own domain (King's College Graduate Union, KCGU), already on record. It is a JavaScript site, so I read it in a browser. Quote: \"The home for graduate students at King's College, Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-peterhouse-jcr",
+      "url": "https://www.peterhousejcr.co.uk/",
+      "why": "The JCR's own domain, already on record. Its title and committee section name the Peterhouse JCR. It is a JavaScript site, so I read it in a browser. Quote: \"Peterhouse JCR\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-edtech-society",
+      "url": "https://cambridge-edtech-society.org/index.html",
+      "why": "This is the stored website. Its footer gives the society's cambridgesu.co.uk role address, and the site describes CETS events at Homerton College. Quote: \"Cambridge EdTech Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-muay-thai-society",
+      "url": "https://aminmartialarts.com/cambridge-university-muay-thai-society/",
+      "why": "This is the stored website: a dedicated page for the society on the site of the gym that runs its classes. It gives the society's cambridgesu.co.uk role address and says the society's own website is 'coming soon'. Quote: \"Cambridge University Muay Thai Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-schola-cantorum",
+      "url": "https://www.cambridgeschola.com/",
+      "why": "This is the stored website. The footer names the society, and it links to the society's own Facebook, Instagram and YouTube accounts. Quote: \"This website and all its content © 2026 by Cambridge University Schola Cantorum.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-chabad-jewish-society",
+      "url": "https://www.cuchabad.org/",
+      "why": "This is the society's known website. Its About Us page names the society as part of Chabad of Cambridge. Quote: \"Our programme includes The Cambridge University Chabad Jewish Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-varsity-trip",
+      "url": "https://www.varsitytrip.com/",
+      "why": "This is the society's known website; the trip's own homepage describes it. Quote: \"Varsity Trip is the annual ski and snowboard trip organised by, and for, Oxbridge students.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sidney-sussex-boat-club",
+      "url": "https://ssbc.org.uk/",
+      "why": "Given as the club's website; the home page is headed with the club name and links the club's Instagram and Facebook accounts. Quote: \"Sidney Sussex Boat Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-selwyn-college-boat-club",
+      "url": "https://www.sel.cam.ac.uk/selwyncollegeboatclub",
+      "why": "Given as the club's website; this is the club's own page on the Selwyn College site. Quote: \"Welcome to Selwyn College Boat Club! We are the largest sports society at Selwyn College\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-real-tennis-club",
+      "url": "https://www.curtc.net/",
+      "why": "Given as the club's website; the site's own contact and membership pages name the club. Quote: \"Membership of the Cambridge University Real Tennis Club is open to all\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-veterinary-society",
+      "url": "https://cambridgevetsoc.wordpress.com/",
+      "why": "Given as the society's website; the home page names the society and links its Facebook and Instagram accounts. Quote: \"Cambridge University Veterinary Society is the student-run society representing all Cambridge vet students\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-hackbridge",
+      "url": "https://github.com/hackbridge",
+      "why": "Hackbridge's own GitHub organisation, already recorded as its website. Its own domain, hackbridge.io, now redirects to an unrelated, spam-like site. Quote: \"Kindling Tech Entrepreneurship at Cambridge University\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-students-for-life",
+      "url": "https://website.camstudentsforlife.workers.dev/",
+      "why": "The society's old WordPress site says \"Cambridge Students for Life has a new website\" and links to this address. Quote: \"A student-run society at the University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sidney-sussex-college-students-union",
+      "url": "http://www.sscsu.org.uk/",
+      "why": "This is the website already recorded for the union. It names itself on the home page. Quote: \"Sidney Sussex College Students' Union (SSCSU for short\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-magdalene-mcr",
+      "url": "https://www.mcr.magd.cam.ac.uk/",
+      "why": "This is the website already recorded for the MCR, on the college's domain. Quote: \"Magdalene MCR is the postgraduate community of Magdalene College Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-chinese-entrepreneurial-organisation",
+      "url": "http://cambridgeceo.org",
+      "why": "This is the society's own domain from our record. The site names the society and calls itself a registered non-profit at the University of Cambridge. Quote: \"Cambridge CEO (Chinese Entrepreneurs Organisation)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-society-for-social-and-economic-development",
+      "url": "https://camsed.wordpress.com/about/",
+      "why": "This is the society's own WordPress site from our record. The newest dated item on it is from April 2021. Quote: \"Welcome to the Cambridge Society for Social and Economic Development.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-photography-society",
+      "url": "http://www.cups.cam/",
+      "why": "This is the society's own domain from our record. The site names the society, and its content file links its SU organisation page. Quote: \"CUPS — Cambridge University Photography Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-first-responder-society",
+      "url": "http://www.camresponders.co.uk",
+      "why": "This is the society's own domain from our record, and the society's Linktree links it as Website. Quote: \"Cambridge First Responder Society. All rights reserved.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-the-phoenix-music-society",
+      "url": "https://www.thephoenixmusicsociety.com/",
+      "why": "Known website of the society; its pages carry the title 'The Phoenix Music Society' and '© 2026 by The Phoenix Music Society'. Quote: \"nurturing the composition, performance and promotion of new music\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-eco-racing-cu",
+      "url": "https://cuer.uk/",
+      "why": "Known website of the society; the home page heading reads 'Cambridge University Eco Racing'. Quote: \"CUER is a student-led engineering project at the Cambridge University Engineering Department\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-early-music-consort-cambridge",
+      "url": "https://cambridgeearlymusicconsort.org/",
+      "why": "Known website of the society; the home page names the ensemble. Quote: \"THE CAMBRIDGE EARLY MUSIC CONSORT (CEMC) was founded in 2022\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sikh-society",
+      "url": "https://www.cusikhsociety.org/home",
+      "why": "Known website of the society; the Google Sites page is titled CUSS and embeds the CUSikhSoc Michaelmas Term Calendar. Quote: \"our CUSIKHSOC Term Google Calendar (add this to your google calendar)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-squash-and-racquets-club",
+      "url": "https://www.cusquash.co.uk/",
+      "why": "Known club website (www.cusquash.co.uk); pages carry the CUSRC name and link the club's Facebook and Instagram accounts. Quote: \"CUSRC - Training\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-competitive-programming-society",
+      "url": "https://uccps.github.io/",
+      "why": "Known society website; uccps.soc.srcf.net redirects to it. Quote: \"University of Cambridge Competitive Programming Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-the-hawks-club",
+      "url": "https://www.hawksclub.co.uk/",
+      "why": "Known club website; the about page describes the club and its Portugal Place clubhouse. Quote: \"The Hawks’ Club has been in existence since 1872\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-ultimate-club",
+      "url": "https://www.strangeblue.org/",
+      "why": "Known club website; strangeblue.org redirects to the www site. Its pages name the club and link its socials. Quote: \"Strange Blue Cambridge University Ultimate Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cambridge-data-science-society-camdata",
+      "url": "https://www.camdata.org/",
+      "why": "This is the society website already on record, on its own domain. Quote: \"camData, the Cambridge Data Science Society, is a gathering place for anyone in Cambridge who works with data, or wants to.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-lacrosse-club-women",
+      "url": "https://www.cuwlc.co.uk",
+      "why": "This is the club's own website already on record. Quote: \"Welcome to Cambridge University Women’s Lacrosse Club (CUWLC).\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-scrub-the-stigma",
+      "url": "https://www.scrubthestigma.com/universityofcambridge",
+      "why": "This is the branch's own page on the parent charity's site, already on record. Quote: \"Our University of Cambridge Scrub the Stigma branch brings together students who are passionate about transforming women's health\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-japanese-society-cambridge-university",
+      "url": "https://www.tix-mo.com/cujsoc/",
+      "why": "Listed as the Homepage on the society's own Linktree and linked from its socials Quote: \"Cambridge University Japanese Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-african-caribbean-society-acs",
+      "url": "https://www.cambridgeacs.org/",
+      "why": "Known society website; its own domain links the society's Facebook and Instagram Quote: \"Welcome to the Cambridge University African-Caribbean Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-romanian-society",
+      "url": "https://sites.google.com/view/cam-rosoc/home",
+      "why": "The society's own Google Site, which links its Facebook page Quote: \"Cambridge Romanian Society is a young society, founded with the intention of uniting Romanian students in Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cruising-club",
+      "url": "https://www.cucrc.org/",
+      "why": "Website already on record for the society; its Introduction page names the club and it links the club's Facebook page. Quote: \"The Cambridge University Cruising Club is a normal university club that offers sailing and board sports of all kinds for Cambridge students.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-the-cambridge-student-tcs",
+      "url": "https://www.thecambridgestudent.co.uk/",
+      "why": "Website already on record. Its About us page describes the paper, and it links the paper's Facebook page. Quote: \"Established in 1999, we are a student newspaper based in Cambridge aimed at providing an alternative voice in student journalism.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-strathspey-and-reel-club",
+      "url": "https://cusarc.wixsite.com/cusarc",
+      "why": "Website already on record. The home page names the club and links its Facebook group and lists.cam.ac.uk mailing list. Quote: \"Cambridge University Strathspey & Reel Club! We are a Scottish country dancing society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cambridge-ai-for-science-society",
+      "url": "https://cambridgeai4s.org/",
+      "why": "Website already on record. It is the society's own site, with About, Join and Contact sections. Quote: \"A student society for AI in the sciences at Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-materials-society",
+      "url": "https://camunimatsoc.org/",
+      "why": "Given as the society's known website; the site carries its committee, constitution, events and membership pages. Quote: \"Sign up to our newsletter to be the first to hear about new events!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-geopolitical-risk-society",
+      "url": "https://www.cugris.com",
+      "why": "Given as the society's known website, and the society's Linktree links it. Quote: \"Regular events with practitioners, academics and policymakers\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-coalition-against-sexual-exploitation-case",
+      "url": "https://www.thecase.org.uk/",
+      "why": "Given as the society's known website; it describes CASE as a student-led movement and links Instagram case.cambridge. Quote: \"began when a group of students in Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-paediatrics-society",
+      "url": "https://paedsoc.soc.srcf.net/",
+      "why": "The known society website on SRCF. It loads and names the society in its header, but its content dates from 2015-16. Quote: \"University of Cambridge Paediatric Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-law-society",
+      "url": "https://www.culs.org.uk/",
+      "why": "The known society domain. Its home page names the society and links its Facebook and Instagram. Quote: \"The Cambridge University Law Society is one of the oldest (founded 1901) and largest student run societies\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-hong-kong-and-china-affairs-society",
+      "url": "https://cuhkcas.wixsite.com/cuhkcas",
+      "why": "The known society Wix site. It names the society and links its Instagram and Facebook. Quote: \"Cambridge University Hong Kong and China Affairs Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-hindu-cultural-society",
+      "url": "https://cambridgehindusoc.com/",
+      "why": "The old SRCF site says 'We have relocated!' and links to cambridgehindusoc.com. The society's Linktree also links its site. Quote: \"We are Cambridge University Hindu Cultural Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-venture-capital-and-private-equity-society",
+      "url": "https://www.cuvcpe.com/",
+      "why": "The site's copyright line names the society. It is the listed website and links the society's Instagram. Quote: \"Cambridge Venture Capital & Private Equity Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-underwater-exploration-group-scuba",
+      "url": "http://cuueg.org.uk",
+      "why": "This text is on the society's listed website. Quote: \"CUUEG is the Cambridge University Scuba Diving Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-thai-society",
+      "url": "https://camthaisoc.com/",
+      "why": "Supplied website; links to the society's Instagram (camthaisoc) and Facebook (CamThaiSoc) accounts Quote: \"Thank you for visiting CUTS!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-caribbean-students-association",
+      "url": "https://sites.google.com/view/cambridgecaribbeansociety/home",
+      "why": "Supplied website; its Contact Us page links the society's Instagram (cucaribbeansa) and its Cambridge SU organisation page Quote: \"CUCSA x Steel Pan Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-colombian-society-cambridge-university",
+      "url": "https://cucolombiansociety.wixsite.com/home",
+      "why": "Supplied website; links to the society's Facebook (CUColombianSociety) and Instagram (cucolombiansociety) accounts Quote: \"© 2026 Cambridge University Colombian Society (CUCOL). All rights reserved.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-women-in-law-society-cambridge",
+      "url": "https://www.cambridgewomeninlaw.org/",
+      "why": "Society website given in input; its about page names the society and lists the society's SU role address. Quote: \"Cambridge Women in Law Society (CWLS) is a student-led society at the University of Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-energy-network-society",
+      "url": "https://www.cuen.uk/",
+      "why": "Society website given in input; home page names the society. Quote: \"The Cambridge University Energy Network (CUEN) is a student-led special interest group.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-coaching-society",
+      "url": "https://cambridgecoachingsociety.org/",
+      "why": "Society website given in input; home page names the society and lists its SU role address. Quote: \"The Cambridge Coaching Society at the University of Cambridge aims to foster awareness of the Coaching profession\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-punjabi-society",
+      "url": "https://www.cambridgeunipunjabisociety.com/",
+      "why": "Society website given in input; home page names the society and links its Instagram and YouTube. Quote: \"WELCOME TO THE CAMBRIDGE UNIVERSITY PUNJABI SOCIETY\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-canoe-club",
+      "url": "https://cucc.myclubhouse.co.uk/",
+      "why": "The listed website www.cucanoe.co.uk redirects (301) to this ClubHouse site, which names the club. Quote: \"Cambridge University Canoe Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-bowmen-archery",
+      "url": "https://cubowmen.com",
+      "why": "This is the society's known website, and it names the club on its pages. Quote: \"Cambridge University Bowmen Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-athletic-club",
+      "url": "http://www.cuac.org.uk",
+      "why": "This is the society's known website. It links to the club's Instagram and to its soc-athletic list. Quote: \"CUAC\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-philharmonic-orchestra",
+      "url": "https://ucpo.weebly.com/",
+      "why": "This is the society's known website, and its About Us page names the orchestra. The content appears not to have been updated since 2020. Quote: \"The orchestra we now know as the University of Cambridge Philharmonic Orchestra\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-powerlifting-club",
+      "url": "https://cuplc.co.uk/",
+      "why": "Known club website (www.cuplc.co.uk redirects here); links the club's Facebook, Instagram and YouTube Quote: \"Welcome to Cambridge University Powerlifting!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-korfball-club",
+      "url": "https://cukorfball.wordpress.com/",
+      "why": "Known club website; it links the club's Facebook, Instagram and SU page Quote: \"Official website for the Cambridge University Korfball Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-judo-club",
+      "url": "https://cujc.org.uk/",
+      "why": "The known SRCF site cujc.soc.srcf.net redirects here, and the club's Linktree links it as 'CUJC Website' Quote: \"Cambridge University Judo Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cricket-club",
+      "url": "http://cucc.net/",
+      "why": "Known club website; it links the club's Facebook and Twitter Quote: \"Cambridge University Cricket Club is the original Blues sport\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-ai-safety-hub-cambridge",
+      "url": "https://caish.org/",
+      "why": "The known website www.cambridgeaisafety.org permanently redirects (301) to caish.org, which names the society. Quote: \"Cambridge AI Safety Hub brings together students and professionals to reduce existential risks from advanced AI systems\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-spanish-society",
+      "url": "https://spanishsoc.com/",
+      "why": "The listed site (spanishsocmembership.getqpay.com) now redirects to the generic Rubric homepage. spanishsoc.com is linked as 'Spanish Society (CU)' on the Proctors' registered societies list (proctors.cam.ac.uk/clubsandsocs/registered-societies), as found in a page already saved in this workflow. It links to the cuspanishsoc Instagram. Quote: \"Welcome to the Cambridge University Spanish Society.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-ballet-club",
+      "url": "https://cambridgeballetclub.co.uk/",
+      "why": "Known website for the club; its home page names the club. Quote: \"Cambridge University Ballet Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-anglo-saxon-norse-and-celtic-society",
+      "url": "https://asnacsoc.wordpress.com/",
+      "why": "Known website for the society; it names the society and lists a 2026-27 committee. Quote: \"ASNaC Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-malaysia-and-singapore-association",
+      "url": "https://cumsa.org/",
+      "why": "Given as the society's website and linked from its Linktree (linktr.ee/cumsa_). Quote: \"Welcome to the Cambridge University Malaysia and Singapore Association (CUMSA).\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-jewish-society",
+      "url": "http://cujs.soc.srcf.net/",
+      "why": "Given as the society's website; it is an SRCF society site titled with the society's name. Quote: \"Cambridge University Jewish Society | CUJS\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cu-jazz-orchestra",
+      "url": "https://www.cambridgeuniversityjazzorchestra.co.uk/",
+      "why": "Given as the society's website; it links the society's Facebook, Instagram and YouTube accounts. Quote: \"The Cambridge University Jazz Orchestra (CUJO) is Cambridge's premier vehicle for promoting and performing jazz in the University and beyond.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-travel-society",
+      "url": "http://travelsociety.cam",
+      "why": "Society's own domain, already on record; the footer names the society. Quote: \"© 2025 Cambridge Travel Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-st-margarets-music-society-of-queens-college",
+      "url": "https://magsoc403735773.wordpress.com/",
+      "why": "magsoc.net, the recorded site, redirects here. The society's Linktree also links it as 'Visit Our Website!'. Quote: \"St Margaret's Music Society of Queens' College (MagSoc for short)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-3d-printing-society",
+      "url": "https://sites.google.com/view/wwwcu3dsoccom",
+      "why": "The society's own Google Site, already on record. It links the society's Facebook and Instagram. Quote: \"Welcome to CU3D!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-black-medics-society-cbms-cambridge",
+      "url": "https://www.cambridgeblackmedics.org",
+      "why": "The society's own domain, already on record. It links the society's Instagram and Facebook. Quote: \"Cambridge Black Medics Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-digital-gaming-society",
+      "url": "https://cudgs.org",
+      "why": "The society's own domain, already on record. It links the society's Instagram. Quote: \"Cambridge University Digital Gaming Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-energy-technology-society",
+      "url": "https://www.cuets.co.uk/",
+      "why": "Known society website; its LinkedIn page and newsletter (soc-cuets list) link from it under that name. Quote: \"Cambridge University Energy Technology Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-climate-society-cambridge",
+      "url": "https://cambridgeclimatesociety.com/",
+      "why": "Known society website. It links the society's Facebook and Instagram and calls itself a University of Cambridge society. Quote: \"Copyright © Cambridge Climate Society 2026\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-turkish-society",
+      "url": "https://cuturkishsociety.co.uk/",
+      "why": "Known society website. It links the society's Instagram and LinkedIn. Quote: \"Cambridge University Turkish Society brings together students from across the University\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-hands-on-science-cambridge",
+      "url": "https://www.chaosscience.org.uk/",
+      "why": "The known website for the society. Quote: \"We are Cambridge Hands-On Science, better known as CHaOS!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-film-association",
+      "url": "https://www.cufa.uk",
+      "why": "The known website, also linked from the society's Linktree. Quote: \"Cambridge University Film Association\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-brazilian-jiu-jitsu",
+      "url": "http://cambridgeuniversitybjj.github.io",
+      "why": "Known website for the club; home page names the club and links its Instagram and SU role address. Quote: \"The Cambridge University Brazilian Jiu Jitsu Club is a student-run organization dedicated to the practice and promotion of Brazilian Jiu-Jitsu (BJJ).\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-per-capita-media",
+      "url": "https://per-capita.co.uk/",
+      "why": "The society's known website; it is also linked from its SU profile. Quote: \"As of January 2024, CU PCM is a Registered Club & Society with the Junior Proctor's Office of the University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-computing-and-technology-society",
+      "url": "https://cucats.org/",
+      "why": "The society's known own-domain website. Quote: \"Cambridge University Computing and Technology Society ( CUCaTS ) is the primary student-run computing society at Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-sociology-society",
+      "url": "https://www.sociology.cam.ac.uk/socsoc",
+      "why": "The society's own page on the Department of Sociology site, also linked as 'OUR WEBSITE' from its Linktree. Quote: \"Cambridge University Sociology Society (SocSoc)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-law-and-geopolitics-society",
+      "url": "https://www.culgs.org/",
+      "why": "Given as the society's website; the site's own header and pages name the society and link its Instagram. Quote: \"Cambridge University Law & Geopolitics Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-fur-soc",
+      "url": "https://fursoc.carrd.co/",
+      "why": "Given as the society's website: a one-page Carrd site run by the society. Quote: \"Fursoc in Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-society-of-women",
+      "url": "https://cusocietyofwomen.com/",
+      "why": "Given as the society's website; the Squarespace site is titled The Cambridge University Society of Women and links its Instagram. Quote: \"Welcome to CUSW! Encouraging women to speak freely since 2025.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-ai-builder-club",
+      "url": "https://cambridge-ai-build-club.github.io/",
+      "why": "Given as the society's website; the GitHub Pages site is titled Cambridge AI Builder Club. Quote: \"A student-led Cambridge community, in collaboration with Claude.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-left-society",
+      "url": "https://ucls.uk/",
+      "why": "Given as the society's website; the site is titled The University of Cambridge Left Society and links its Instagram. Quote: \"The new home for left student politics at Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-polo-club",
+      "url": "https://www.cupoloclub.com/",
+      "why": "Known website of the club; the page footer and header name the club. Quote: \"© Cambridge University Polo Club 2024\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-gliding-club",
+      "url": "http://www.cugc.org.uk",
+      "why": "Known website of the club; the home page names the club. Quote: \"Cambridge University Gliding Club We are a student-run society at the University of Cambridge that flies gliders\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cheerleading-society",
+      "url": "https://www.cambridgeunicheerleading.com/",
+      "why": "Known website of the society; the home page names it in its contact section. Quote: \"Cambridge University Cheerleading Society, c/o Cambridge University Students' Union\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-fitzwilliam-museum-society",
+      "url": "https://fitzmuseumsoc.co.uk/",
+      "why": "Known society website, linked from its Linktree (linktr.ee/FitzMuseumSoc) as 'Website' Quote: \"Join Us | Fitzwilliam Museum Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-women-in-business-society",
+      "url": "https://www.camwib.com/",
+      "why": "Known society website, which links the society's Facebook (CAMWIB) and Instagram Quote: \"Membership to CAMWIB is free. Join our mailing list to learn more about our speaker events, networking socials and upskilling workshop.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-wine-society",
+      "url": "https://cuws.org.uk/",
+      "why": "Known society website (cuws.org.uk). It links the soc-wine mailing list and the society's Instagram account cuwinesoc Quote: \"Upcoming tastings\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    },
+    {
+      "orgKey": "org-tolkien-society-cambridge",
+      "url": "http://tolkien.soc.ucam.org",
+      "why": "Known society website on a soc.ucam.org address. It links the society's Facebook group CamTolkSoc Quote: \"Termcards & Events | Cambridge Tolkien Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-tamil-society",
+      "url": "https://www.cutsoc.uk/",
+      "why": "This newer own-domain site appears in the society's Linktree (the cutsoc.uk links for TGT tickets and performer sign-ups). It shows the same Instagram handle and was updated for 2026. The listed SRCF site (cutamilsoc.soc.srcf.net) is still up but dated 2024-25. Quote: \"Cambridge University Tamil Society A home for Tamil students at Cambridge, and anyone curious about Tamil culture.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "url": "https://cuus.uk/",
+      "why": "Already the society's known website; also linked from its Linktree. Quote: \"Cambridge University Ukrainian Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script)."
+    }
+  ],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "mailingList",
+      "note": "The SU profile has only a description and a society contact address, with no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "chatChannels",
+      "note": "The SU profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by email only ([address withheld]), with no web form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "membership",
+      "note": "The profile has an SU login-gated join button but states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "accessibilityNote",
+      "note": "The profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "sessions",
+      "note": "The profile mentions roundtable conversations but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-leaders-society",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28754/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "mailingList",
+      "note": "The SU profile has only a one-line description and a contact address, with no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "chatChannels",
+      "note": "The profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by email only ([address withheld]), with no web form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "membership",
+      "note": "The profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "accessibilityNote",
+      "note": "The profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "sessions",
+      "note": "The profile mentions regular social events but gives no day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-greens-society",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28427/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "mailingList",
+      "note": "The SU profile offers no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "chatChannels",
+      "note": "The profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by email only ([address withheld]), with no web form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "membership",
+      "note": "The profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "trials",
+      "note": "The profile describes a MotoStudent motorcycle team but gives no recruitment, application or try-out process.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "accessibilityNote",
+      "note": "The profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "sessions",
+      "note": "The profile mentions workshops and engineering events but gives no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-cambridge-azura-motorsport-society",
+      "item": "sport.kitCostNote",
+      "note": "Nothing is said about kit or equipment costs.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28161/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "mailingList",
+      "note": "The profile shows only a contact address ([address withheld]), with no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "chatChannels",
+      "note": "The profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "contactFormUrl",
+      "note": "Contact is by email only, with no web form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "membership",
+      "note": "The profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "accessibilityNote",
+      "note": "The profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "sessions",
+      "note": "No regular sessions are listed.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-harp-and-lyre-society",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28052/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "mailingList",
+      "note": "The profile shows only a contact address ([address withheld]), with no mailing-list signup.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "chatChannels",
+      "note": "The profile advertises no group chat.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "contactFormUrl",
+      "note": "Contact is by email only, with no web form.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "membership",
+      "note": "The profile states no membership terms or fee.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "accessibilityNote",
+      "note": "The profile makes no accessibility statement.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "sessions",
+      "note": "No regular sessions are listed.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-defence-and-security-association",
+      "item": "termcardUrl",
+      "note": "No term card or events list is published.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27918/"
+    },
+    {
+      "orgKey": "org-cambridge-university-japanese-interdisciplinary-forum",
+      "item": "website",
+      "note": "The University societies directory links this society only to its Facebook page. Two searches (by name and by 'Toirokai') found no own website.",
+      "evidenceUrl": "https://www.societies.cam.ac.uk"
+    },
+    {
+      "orgKey": "org-cambridge-university-critical-care-society",
+      "item": "website",
+      "note": "The University directory links this society only to its Instagram account (camcriticalcare). Two searches found no own website.",
+      "evidenceUrl": "https://www.societies.cam.ac.uk"
+    },
+    {
+      "orgKey": "org-cambridge-university-anatomy-society",
+      "item": "website",
+      "note": "The University directory links this society only to its Facebook page. Two searches found only its directory and Proctors listings, with no own site.",
+      "evidenceUrl": "https://www.societies.cam.ac.uk"
+    },
+    {
+      "orgKey": "org-cambridge-university-anaesthetics-society",
+      "item": "website",
+      "note": "The University directory links this society only to its Facebook page. Two searches found only societies at other universities, with no own site.",
+      "evidenceUrl": "https://www.societies.cam.ac.uk"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "mailingList",
+      "note": "SU profile has only a short aims statement, no mailing list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "chatChannels",
+      "note": "No group chat advertised on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "contactFormUrl",
+      "note": "No contact form on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "membership",
+      "note": "No membership terms or fee on the SU profile; joining requires SU login.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "sessions",
+      "note": "Profile mentions social and cultural events in general terms but no regular day or time.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-westcountry-society",
+      "item": "termcardUrl",
+      "note": "No term card or event list on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/28602/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "mailingList",
+      "note": "SU profile has a one-line description only, no mailing list.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "chatChannels",
+      "note": "No group chat advertised on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "contactFormUrl",
+      "note": "No contact form on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "membership",
+      "note": "No membership terms or fee on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "sessions",
+      "note": "No regular sessions listed on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-cambridge-theatre-technicians-society",
+      "item": "termcardUrl",
+      "note": "No term card or event list on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27652/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "mailingList",
+      "note": "No mailing list on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "chatChannels",
+      "note": "No group chat advertised on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "contactFormUrl",
+      "note": "No contact form on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "membership",
+      "note": "No membership terms or fee on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-maths-reading-society-cambridge",
+      "item": "termcardUrl",
+      "note": "No term card or event list on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/27581/"
+    },
+    {
+      "orgKey": "org-british-red-cross-society",
+      "item": "contactFormUrl",
+      "note": "No contact form on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25913/"
+    },
+    {
+      "orgKey": "org-british-red-cross-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25913/"
+    },
+    {
+      "orgKey": "org-british-red-cross-society",
+      "item": "sessions",
+      "note": "No regular sessions with day or time on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25913/"
+    },
+    {
+      "orgKey": "org-british-red-cross-society",
+      "item": "termcardUrl",
+      "note": "No term card or event list on the SU profile.",
+      "evidenceUrl": "https://www.cambridgesu.co.uk/organisation/25913/"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "facebook",
+      "note": "The club page links only Instagram (@cucroquet). Two searches found no club Facebook page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "mailingList",
+      "note": "The page has no club mailing-list signup. The only newsletter link is the Sport Service's general one.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "contactFormUrl",
+      "note": "There is no contact form. Contact is by email only.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "membership",
+      "note": "No membership terms or fee are stated.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "trials",
+      "note": "No trials are mentioned. The page invites people to 'come along and give it a go'.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "sessions",
+      "note": "No regular session days or times are given on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "termcardUrl",
+      "note": "No club term card or calendar is published. Only the generic Give It a Go timetable link appears.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-croquet-club",
+      "item": "sport.kitCostNote",
+      "note": "The page does not say whether mallets or other equipment are provided, or what they cost.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/university-sports-clubs-0/croquet-club"
+    },
+    {
+      "orgKey": "org-gaelic-athletic-club",
+      "item": "mailingList",
+      "note": "No mailing list signup is on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/gaelic-athletic-club"
+    },
+    {
+      "orgKey": "org-gaelic-athletic-club",
+      "item": "chatChannels",
+      "note": "No group chat is advertised on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/gaelic-athletic-club"
+    },
+    {
+      "orgKey": "org-gaelic-athletic-club",
+      "item": "contactFormUrl",
+      "note": "No contact form is on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/gaelic-athletic-club"
+    },
+    {
+      "orgKey": "org-gaelic-athletic-club",
+      "item": "membership",
+      "note": "No membership fee or terms are stated on the club page.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/gaelic-athletic-club"
+    },
+    {
+      "orgKey": "org-gaelic-athletic-club",
+      "item": "trials",
+      "note": "No trials are mentioned. The page says players of any experience, including beginners, are welcome.",
+      "evidenceUrl": "https://www.sport.cam.ac.uk/student-sport/university-sports-clubs/gaelic-athletic-club"
+    }
+  ]
+}
