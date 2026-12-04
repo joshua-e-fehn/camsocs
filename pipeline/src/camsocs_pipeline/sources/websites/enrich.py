@@ -104,6 +104,7 @@ from camsocs_pipeline.claims import (
     parser_field,
 )
 from camsocs_pipeline.extract.ai_gate import AiGate
+from camsocs_pipeline.extract.dating import page_dating
 from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
@@ -199,7 +200,7 @@ from camsocs_pipeline.sources.websites.site import (
     host_of,
     when,
 )
-from camsocs_pipeline.sources.websites.term_listing import is_term_listing
+from camsocs_pipeline.sources.websites.term_listing import is_term_listing, programme_line
 
 logger = logging.getLogger(__name__)
 
@@ -1663,6 +1664,18 @@ def _termcard_on_pages(
             return TermcardHit(item.url, item.url, "termcard_page", False)
     for item in ordered:
         assert item.page is not None
+        # A line naming this term's programme ("Events for 2026-27") is the
+        # page's own on a page about something else too (a membership page
+        # that lists them), never on a past or archive page or one post.
+        path = urlsplit(item.url).path
+        if (
+            item.kind != "home"
+            and not _POST_PATH.search(path)
+            and not _PAST_PATH.search(path)
+            and page_dating(item.page.text, today).stale is None
+            and programme_line(item.page.text, today) is not None
+        ):
+            return TermcardHit(item.url, item.url, "termcard_listing", True)
         if item.kind not in _LISTING_KINDS or not _listing_path(item.url):
             continue
         redirected = item.result.final_url and item.result.final_url != item.result.url
