@@ -1,0 +1,67 @@
+{
+  "file": "pipeline/research/2026-12-04-gaps-b14.json",
+  "websites": [],
+  "claims": [],
+  "absences": [
+    {
+      "orgKey": "org-women-in-business-society",
+      "item": "accessibilityNote",
+      "note": "There is no accessibility statement beyond the Wix menu keyboard hint.",
+      "evidenceUrl": "https://www.camwib.com/about"
+    },
+    {
+      "orgKey": "org-wine-society",
+      "item": "chatChannels",
+      "note": "The home, contact, tastings, membership and policies pages mention no group chat. Only Instagram and the mailing list are linked.",
+      "evidenceUrl": "https://cuws.org.uk/contact/"
+    },
+    {
+      "orgKey": "org-wine-society",
+      "item": "accessibilityNote",
+      "note": "The Policies page covers refunds, data and photography but has no accessibility statement. None appears on the other pages checked.",
+      "evidenceUrl": "https://cuws.org.uk/policies/"
+    },
+    {
+      "orgKey": "org-wine-society",
+      "item": "sessions",
+      "note": "Tastings are listed one by one. Most fall on Tuesdays and Thursdays in Michaelmas 2026, but the site states no regular day or time.",
+      "evidenceUrl": "https://cuws.org.uk/past-tastings/"
+    },
+    {
+      "orgKey": "org-tolkien-society-cambridge",
+      "item": "contactFormUrl",
+      "note": "Contact is by emailing the committee. No web form was found on the home, about, membership or events pages.",
+      "evidenceUrl": "http://tolkien.soc.ucam.org/events"
+    },
+    {
+      "orgKey": "org-tolkien-society-cambridge",
+      "item": "accessibilityNote",
+      "note": "There is no accessibility statement on the home, about, membership or events pages, or on the Easter 2026 termcard.",
+      "evidenceUrl": "http://tolkien.soc.ucam.org/about"
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "item": "chatChannels",
+      "note": "Contact page points to a mailing list and two Facebook pages/groups; no WhatsApp, Telegram or Discord chat on the website, Linktree or SU profile.",
+      "evidenceUrl": "https://cuus.uk/contact/"
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "item": "accessibilityNote",
+      "note": "No accessibility statement on the website pages, Linktree or SU profile.",
+      "evidenceUrl": "https://cuus.uk/about/"
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "item": "sessions",
+      "note": "No regular sessions with a day and time are published; the SU profile mentions weekly protests but gives no day or time.",
+      "evidenceUrl": "https://cuus.uk/about/"
+    },
+    {
+      "orgKey": "org-ukrainian-society",
+      "item": "termcardUrl",
+      "note": "The news page's latest post is from 2022 and there is no term card or events calendar; the Linktree only links individual one-off event forms.",
+      "evidenceUrl": "https://cuus.uk/updates/"
+    }
+  ]
+}
