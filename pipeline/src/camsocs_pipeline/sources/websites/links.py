@@ -8,8 +8,11 @@ rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
   talks.cam list ids (stored as ids only: talks.cam content is never fetched
   here, §6), Camdram society slugs, ticketing organiser pages (Fixr, Ticket
   Tailor, Eventbrite, Dice, TicketSource, Youni, Skiddle — links only, §15).
-- **Mailing lists** (`mailing_list_of`): Sympa (``lists.cam.ac.uk``), Mailchimp,
-  Google Groups sign-up pages.
+- **Mailing lists** (`mailing_list_of`): Sympa (``lists.cam.ac.uk``, and its
+  old Mailman pages by list name), other Mailman servers (SRCF), Mailchimp,
+  Google Groups and newsletter services' sign-up pages; a hosted form the
+  anchor (or, for a "here" anchor, its sentence) calls a mailing-list
+  sign-up (`mailing_list_form`); a Ghost site's ``#/portal`` sign-up.
 - **Join and termcard links** by what the anchor (or a term card's URL:
   ``MT26_term-card.png``) says; a blog's tag or archive page is no card.
 - **Chat channels** (`chat_invite`): invite links only (WhatsApp group or
@@ -29,6 +32,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit
+
+from camsocs_pipeline.sources.sympa import is_public_name
 
 
 def _host(url: str) -> str:
@@ -160,15 +165,91 @@ def feed_of(url: str) -> Feed | None:
     return None
 
 
+#: Mailman list pages: ``/mailman/listinfo|subscribe/<list>`` (Mailman 2) and
+#: ``/mailman3/lists/<list>`` or ``/postorius/lists/<list>`` (Mailman 3).
+_MAILMAN = re.compile(
+    r"^/(?:mailman/(?:listinfo|subscribe)|mailman3/lists|postorius/lists)/([A-Za-z0-9][\w.@+-]*)/?$"
+)
+#: Hosts that exist to collect newsletter sign-ups, with the paths that are a
+#: sign-up page (``""`` = the publication's root). Platform ``other``.
+_NEWSLETTER_HOSTS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("eo.page", re.compile(r"^/[\w-]+")),  # EmailOctopus landing pages
+    ("emailoctopus.com", re.compile(r"^/lists/[\w-]+")),
+    ("sender.net", re.compile(r"^/forms/[\w-]+")),
+    ("sibforms.com", re.compile(r"^/serve/[\w-]+")),  # Brevo
+    ("landing.mailerlite.com", re.compile(r"^/webforms/[\w-]+")),
+    ("preview.mailerlite.io", re.compile(r"^/forms/[\w-]+")),
+    ("mailerpage.com", re.compile(r"^/?")),
+    ("buttondown.email", re.compile(r"^/[\w-]+")),
+    ("buttondown.com", re.compile(r"^/[\w-]+")),
+    ("beehiiv.com", re.compile(r"^/?(subscribe/?)?$")),
+    ("substack.com", re.compile(r"^/?(subscribe/?)?$")),
+)
+#: Of those, hosts where anyone's newsletter lives (a member's own blog, a
+#: national body's), so a link names the society's only when it says so.
+_SHARED_NEWSLETTER_HOSTS = ("substack.com", "beehiiv.com", "buttondown.email", "buttondown.com")
+#: List names that are not a public sign-up (a committee's, the alumni's).
+_NOT_PUBLIC_LIST = re.compile(
+    r"(?:^|[-_.])(committee|comm|exec|execs|officers?|admin|owners?|test|internal|staff|"
+    r"council|alumn(?:i|ae|us|a)|treasurer|president|secretary)(?:[-_.]|$)",
+    re.I,
+)
+
+
+def _newsletter_page(url: str) -> str | None:
+    """The sign-up page `url` is on a newsletter host, or None."""
+    host = _host(url)
+    path = urlsplit(url).path
+    for domain, paths in _NEWSLETTER_HOSTS:
+        if host == domain or host.endswith("." + domain):
+            if domain in ("substack.com", "beehiiv.com") and host in (domain, "www." + domain):
+                # substack.com/@handle is a person's or publication's profile.
+                if domain == "substack.com" and re.match(r"^/@[\w.-]+/?$", path):
+                    return _clean(url)
+                return None
+            return _clean(url) if paths.match(path) else None
+    return None
+
+
 def mailing_list_of(url: str) -> tuple[dict[str, str], str | None] | None:
-    """``({platform, signupUrl}, sympa list name or None)`` for a sign-up link."""
+    """``({platform, signupUrl}, sympa list name or None)`` for a sign-up link.
+
+    - Sympa on ``lists.cam.ac.uk``: ``/sympa/subscribe|info|subrequest/<list>``.
+    - The University's old Mailman pages, ``lists.cam.ac.uk/mailman/listinfo/
+      <list>``: the lists moved to Sympa under the same name, and the old page
+      now redirects to Sympa's home page, so it is no sign-up page. The value
+      is ``{platform: sympa}`` without a URL, and the name is returned for the
+      caller to check against the public list search (`sources.sympa`): only
+      a listed public list is kept, with the search's own link.
+    - Any other Mailman list page (SRCF's ``lists.srcf.net``, a society's own
+      server): ``other``, the page as linked. Such a host carries many groups'
+      lists, so the caller checks that the link is the society's
+      (`shared_list_host`). Never fetched (SRCF's pages sit behind its login).
+    - Mailchimp, Google Groups, and newsletter services (EmailOctopus,
+      Substack, Sender, Brevo, MailerLite, Buttondown, beehiiv).
+    """
     host = _host(url)
     segments = _segments(url)
+    path = urlsplit(url).path
     if host == "lists.cam.ac.uk" and "sympa" in segments:
         index = segments.index("sympa")
         if len(segments) > index + 2 and segments[index + 1] in ("subscribe", "info", "subrequest"):
             name = segments[index + 2]
             return {"platform": "sympa", "signupUrl": _clean(url)}, name
+        return None
+    mailman = _MAILMAN.match(path)
+    if mailman:
+        name = mailman.group(1).lower()
+        if host == "lists.cam.ac.uk":
+            if is_public_name(name):
+                return {"platform": "sympa"}, name
+            return None
+        if _NOT_PUBLIC_LIST.search(name):
+            return None
+        # As linked, only without its fragment: a society's own Mailman
+        # server may answer on http only.
+        return {"platform": "other", "signupUrl": url.split("#", 1)[0]}, None
+    if host == "lists.cam.ac.uk":
         return None
     if host.endswith("list-manage.com") and "subscribe" in urlsplit(url).path:
         return {"platform": "mailchimp", "signupUrl": url.split("#", 1)[0]}, None
@@ -176,7 +257,142 @@ def mailing_list_of(url: str) -> tuple[dict[str, str], str | None] | None:
         return {"platform": "mailchimp", "signupUrl": _clean(url)}, None
     if host == "groups.google.com" and segments[:1] == ["g"] and len(segments) > 1:
         return {"platform": "google_group", "signupUrl": _clean(url)}, None
+    page = _newsletter_page(url)
+    if page is not None:
+        return {"platform": "other", "signupUrl": page}, None
     return None
+
+
+def shared_list_host(url: str) -> bool:
+    """A sign-up link on a host that carries anyone's lists or newsletters (a
+    Mailman server other than the University's, Substack, beehiiv,
+    Buttondown): it is the society's only when its anchor says it is a
+    mailing list or its name is the society's (`enrich`)."""
+    host = _host(url)
+    if host != "lists.cam.ac.uk" and _MAILMAN.match(urlsplit(url).path):
+        return True
+    return any(host == d or host.endswith("." + d) for d in _SHARED_NEWSLETTER_HOSTS)
+
+
+def list_name_of(url: str) -> str:
+    """The list or publication name a sign-up link carries (the Mailman list,
+    the Substack subdomain), lower case, for matching the society's name."""
+    match = _MAILMAN.match(urlsplit(url).path)
+    if match:
+        return match.group(1).lower()
+    host = _host(url)
+    segments = _segments(url)
+    if segments and host.split(".")[0] in ("substack", "buttondown"):
+        return segments[0].lstrip("@").lower()
+    return host.split(".")[0]
+
+
+#: Anchor or nearby text that says a link or form is for a mailing list.
+MAILING_TEXT = re.compile(
+    r"\b(mailing[ -]?lists?|e-?mail(ing)?[ -]lists?|mail ?lists?|newsletters?|"
+    r"e-?mail (bulletin|updates)|weekly (e-?mail|bulletin))\b",
+    re.I,
+)
+#: `MAILING_TEXT` or "subscribe": enough on a hosted form or a list's own page,
+#: never alone on an ordinary link (a YouTube or calendar "subscribe").
+_SIGNUP_TEXT = re.compile(MAILING_TEXT.pattern + r"|\bsubscri(be|ption)\b", re.I)
+#: A list that is not the public's: alumni, committee, parents, volunteers,
+#: applications.
+_NOT_PUBLIC_TEXT = re.compile(
+    r"\b(alumn(i|ae|us|a)|committee|parents?|volunteers?|applications?|apply|exec)\b", re.I
+)
+#: An anchor that says nothing of its own ("here", "click here", "this form",
+#: "the link", a bare URL): then the sentence around it is what says what the
+#: link is (`page.link_context`). One predicate for every reader of
+#: `Link.context` (mailing lists, contact forms); `is_generic_anchor` adds
+#: the empty anchor and a URL written without its scheme.
+GENERIC_ANCHOR = re.compile(
+    r"^\W*((click|tap) )?(here|this( google)?( form| link)?|(the )?link|"
+    r"(the |google |sign[ -]?up )?form|sign[ -]?up|subscribe|(https?://|www\.)\S*)?\W*$",
+    re.I,
+)
+#: A sentence about joining the society itself, not only its list.
+_MEMBERSHIP_TEXT = re.compile(
+    r"\b(member(ship)?|become a member|join (the|our) (society|club|team))\b", re.I
+)
+
+
+#: A list name for members, seniors or the current squad only
+#: (``ncbc-members``, ``larp-members``): no public sign-up.
+_MEMBERS_LIST = re.compile(r"(?:^|[-_.])(members?|seniors?|current)(?:[-_.]|$)", re.I)
+#: Words that say a list is for members only ("the NCBC seniors' mailing
+#: list", "a mailing list … to which members can post", "members only").
+_MEMBERS_TEXT = re.compile(
+    r"\b((members|seniors)['\u2019]? ((e-?)?mail(ing)? )?list|members[ -]only|"
+    r"(current|existing|paid[ -]up) members|to which (our )?members|for (our )?members)\b",
+    re.I,
+)
+
+
+def members_only(name: str, text: str = "", context: str = "") -> bool:
+    """Whether a list is for members only by its name or by what its anchor
+    or sentence says (`enrich` ranks such a list below a public sign-up)."""
+    if name and _MEMBERS_LIST.search(name):
+        return True
+    return bool(_MEMBERS_TEXT.search(f"{text} {context}"))
+
+
+def is_generic_anchor(url: str, text: str) -> bool:
+    """An anchor that does not say what the link is: empty, the URL itself,
+    or "here" / "click here" / "this form"."""
+    stripped = text.strip()
+    if not stripped:
+        return True
+    bare = re.sub(r"^https?://(www\.)?", "", stripped.rstrip("/"), flags=re.I)
+    if bare and bare.lower() in url.lower():
+        return True
+    return bool(GENERIC_ANCHOR.match(stripped))
+
+
+def mailing_list_form(url: str, text: str, context: str = "") -> dict[str, str] | None:
+    """``{platform: other, signupUrl}`` for a hosted form (Google Forms,
+    Microsoft Forms, Jotform, Typeform, Tally) that is a mailing-list sign-up:
+    its anchor says mailing list, newsletter or subscribe ("Join our mailing
+    list!", "MAILING LIST"); or the anchor says nothing ("here", "this form")
+    and the sentence holding it says mailing list ("Click here to sign up for
+    our mailing list"), and that sentence is not about membership. Never an
+    alumni, committee or volunteers' list, nor an application form."""
+    if not is_form_service(url):
+        return None
+    if _SIGNUP_TEXT.search(text):
+        said = text
+    elif context and is_generic_anchor(url, text):
+        if not MAILING_TEXT.search(context) or _MEMBERSHIP_TEXT.search(context):
+            return None
+        said = context
+    else:
+        return None
+    if _NOT_PUBLIC_TEXT.search(said):
+        return None
+    return {"platform": "other", "signupUrl": url.split("#", 1)[0]}
+
+
+def says_mailing_list(text: str, context: str = "", url: str = "") -> bool:
+    """The anchor says it is a mailing-list or newsletter sign-up, or the
+    anchor says nothing and the sentence around it does (and is not about an
+    alumni or committee list)."""
+    if _SIGNUP_TEXT.search(text):
+        return not _NOT_PUBLIC_TEXT.search(text)
+    if context and is_generic_anchor(url, text):
+        return bool(MAILING_TEXT.search(context)) and not _NOT_PUBLIC_TEXT.search(context)
+    return False
+
+
+def ghost_portal_signup(url: str, text: str, site_host: str) -> dict[str, str] | None:
+    """A Ghost site's member and newsletter sign-up: a link on the site's own
+    host to ``#/portal`` (Ghost's sign-up overlay) whose anchor says subscribe
+    or sign up. The link is stored as given."""
+    parts = urlsplit(url)
+    if _host(url) != site_host.removeprefix("www.") or not parts.fragment.startswith("/portal"):
+        return None
+    if not re.search(r"\b(subscribe|sign ?up)\b", text, re.I):
+        return None
+    return {"platform": "other", "signupUrl": url}
 
 
 _JOIN_TEXT = re.compile(
@@ -250,19 +466,16 @@ _ADDRESSED = re.compile(
     r"(send|give|tell) us|to us)\b",
     re.I,
 )
-#: An anchor that says nothing of its own ("click here", "this form", a bare
-#: URL): what the link is for is read from its sentence (`Link.context`).
-GENERIC_ANCHOR = re.compile(
-    r"^\s*(click )?(here|this|link|this link|the link|form|this form|the form|"
-    r"(https?://|www\.)\S*)?\s*[.!:]?\s*$",
-    re.I,
-)
 
 
 def is_join_link(url: str, text: str) -> bool:
     """A link whose anchor says "join" / "membership" and that leads to a form
-    or the SU's membership shop."""
+    or the SU's membership shop. A form whose anchor says it is for the
+    mailing list ("Sign up to our mailing list!") is the list's sign-up
+    (`mailing_list_form`), unless the anchor also speaks of membership."""
     if not _JOIN_TEXT.search(text):
+        return False
+    if MAILING_TEXT.search(text) and not _MEMBERSHIP_TEXT.search(text):
         return False
     host = _host(url)
     path = urlsplit(url).path.lower()
@@ -303,7 +516,9 @@ def contact_form_rank(
     if not is_form_service(url):
         return None
     words = text.strip()
-    in_sentence = not words or bool(GENERIC_ANCHOR.match(words))
+    if _SIGNUP_TEXT.search(words) or _NOT_CONTACT_FORM.search(words):
+        return None  # "Sign up", "Subscribe": the anchor says what the form is
+    in_sentence = is_generic_anchor(url, words)
     if in_sentence:
         words = context.strip()
         if not words:
@@ -409,16 +624,24 @@ __all__ = [
     "CONTACT_TEXT",
     "FEEDBACK_TEXT",
     "GENERIC_ANCHOR",
+    "MAILING_TEXT",
     "NOT_SOCIETY_HANDLES",
     "TICKETING_HOSTS",
     "Feed",
     "chat_invite",
     "contact_form_rank",
     "feed_of",
+    "ghost_portal_signup",
     "is_contact_form_link",
     "is_form_service",
+    "is_generic_anchor",
     "is_join_link",
     "is_site_root",
     "is_termcard_link",
+    "list_name_of",
+    "mailing_list_form",
     "mailing_list_of",
+    "members_only",
+    "says_mailing_list",
+    "shared_list_host",
 ]
