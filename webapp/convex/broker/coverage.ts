@@ -1,9 +1,12 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server"
 import { type Infer, v } from "convex/values"
 import {
+  CALENDAR_SOURCES,
   COVERAGE_ITEM_IDS,
   COVERAGE_STATES,
+  calendarWindow,
   coverageVerdicts,
+  fromOwnFeed,
   isQuietCamdramOnly,
   itemLabel,
   type SearchedReason,
@@ -85,14 +88,69 @@ const SESSION_CAP = 5
 /** Upcoming organiser links read per organisation at most. */
 const EVENT_CAP = 20
 
+/** Events of this and next term read per organisation at most, looking for
+ * one from its calendar feed (the term card item), and only while it has no
+ * `termcardUrl`. */
+const CALENDAR_CAP = 5
+
 /** What the coverage row needs beyond the organisation document. */
 export type CoverageExtras = {
   confirmations: readonly Doc<"coverageConfirmations">[]
   sessionCount: number
   upcomingEvents: number
+  /** 1 when an event of this or next term comes from its calendar feed. */
+  calendarEvents: number
 }
 
-async function extrasOf(ctx: QueryCtx, orgKey: string, now: number): Promise<CoverageExtras> {
+type OrganiserLink = Doc<"eventOrganisers">
+
+/** An event the organisation hosts that a reader may see. */
+const hostsVisibly = (link: OrganiserLink) =>
+  link.role !== "sponsor" &&
+  link.hosting !== "takes_part" &&
+  link.visibility !== "members_only" &&
+  !link.cancelled &&
+  !link.superseded
+
+/** 1 when one of the organisation's events this or next term (`calendarWindow`)
+ * was read from a public calendar feed (`CALENDAR_SOURCES`) that is one of
+ * its own captured feeds (`orgInternal`, `fromOwnFeed`), else 0. */
+async function calendarEventsOf(ctx: QueryCtx, orgKey: string, now: number): Promise<number> {
+  const feeds = await ctx.db
+    .query("orgInternal")
+    .withIndex("by_orgKey", (q) => q.eq("orgKey", orgKey))
+    .first()
+  if (
+    !feeds ||
+    feeds.icsUrls.length + feeds.lumaCalendarIds.length + feeds.googleCalendarIds.length === 0
+  ) {
+    return 0
+  }
+  const [start, end] = calendarWindow(now)
+  const links = await ctx.db
+    .query("eventOrganisers")
+    .withIndex("by_org_startsAt", (q) =>
+      q.eq("orgKey", orgKey).gte("startsAt", start).lte("startsAt", end),
+    )
+    .take(CALENDAR_CAP)
+  for (const link of links.filter(hostsVisibly)) {
+    const event = await ctx.db
+      .query("events")
+      .withIndex("by_key", (q) => q.eq("key", link.eventKey))
+      .first()
+    if (event && CALENDAR_SOURCES.has(event.source) && fromOwnFeed(event.sourceUrl, feeds)) {
+      return 1
+    }
+  }
+  return 0
+}
+
+async function extrasOf(
+  ctx: QueryCtx,
+  org: Doc<"organisations">,
+  now: number,
+): Promise<CoverageExtras> {
+  const orgKey = org.key
   const sessions = await ctx.db
     .query("sessions")
     .withIndex("by_orgKey", (q) => q.eq("orgKey", orgKey))
@@ -101,18 +159,12 @@ async function extrasOf(ctx: QueryCtx, orgKey: string, now: number): Promise<Cov
     .query("eventOrganisers")
     .withIndex("by_org_startsAt", (q) => q.eq("orgKey", orgKey).gte("startsAt", now))
     .take(EVENT_CAP)
-  const upcoming = links.filter(
-    (link) =>
-      link.role !== "sponsor" &&
-      link.hosting !== "takes_part" &&
-      link.visibility !== "members_only" &&
-      !link.cancelled &&
-      !link.superseded,
-  )
+  const upcoming = links.filter(hostsVisibly)
   return {
     confirmations: await confirmationsOf(ctx, orgKey),
     sessionCount: sessions.length,
     upcomingEvents: new Set(upcoming.map((link) => link.eventKey)).size,
+    calendarEvents: org.termcardUrl === undefined ? await calendarEventsOf(ctx, orgKey, now) : 0,
   }
 }
 
@@ -148,6 +200,7 @@ export function coverageRow(
       notApplicable: inapplicableFields(org),
       sessionCount: extras.sessionCount,
       upcomingEvents: extras.upcomingEvents,
+      calendarEvents: extras.calendarEvents,
     },
     confirmations,
     today,
@@ -202,7 +255,7 @@ export const page = query({
     const from = Date.parse(`${today}T00:00:00Z`)
     const page = []
     for (const org of result.page) {
-      page.push(coverageRow(org, await extrasOf(ctx, org.key, from), today))
+      page.push(coverageRow(org, await extrasOf(ctx, org, from), today))
     }
     return { ...result, page }
   },

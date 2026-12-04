@@ -244,11 +244,12 @@ export const orgPublicValidator = v.object({
   emailType: v.optional(literalUnion(EMAIL_TYPES)),
   roleEmails: v.array(roleEmailValidator),
   contactFormUrl: v.optional(v.string()),
-  /** Sign-up only; the list address is not shown. */
+  /** Sign-up (a link, or how to ask to be added) only; the list address is not shown. */
   mailingList: v.optional(
     v.object({
       platform: v.optional(literalUnion(MAILING_LIST_PLATFORMS)),
       signupUrl: v.optional(v.string()),
+      howToJoin: v.optional(v.string()),
     }),
   ),
   socials: v.array(socialValidator),
@@ -310,8 +311,13 @@ export async function orgPublic(ctx: QueryCtx, org: Doc<"organisations">): Promi
     roleEmails: org.roleEmails.filter((entry) => !isPersonalEmail(entry.email)),
     contactFormUrl: org.contactFormUrl,
     mailingList:
-      org.mailingList && (org.mailingList.platform || org.mailingList.signupUrl)
-        ? { platform: org.mailingList.platform, signupUrl: org.mailingList.signupUrl }
+      org.mailingList &&
+      (org.mailingList.platform || org.mailingList.signupUrl || org.mailingList.howToJoin)
+        ? {
+            platform: org.mailingList.platform,
+            signupUrl: org.mailingList.signupUrl,
+            howToJoin: org.mailingList.howToJoin,
+          }
         : undefined,
     socials: org.socials,
     chatChannels: org.chatChannels,

@@ -24,21 +24,39 @@ website and/or a Linktree:
 3. **Deterministically**: JSON-LD ``sameAs`` and links → socials; ``mailto:``
    and written addresses → role emails / the general email (never personal
    addresses, never decoded obfuscation); ICS / Google Calendar / Luma /
-   talks.cam / ticketing links → ``orgInternal`` feeds; mailing-list
-   sign-up links; join and termcard links; chat invites → ``chatChannels``
+   talks.cam / ticketing links and calendars a page embeds → ``orgInternal``
+   feeds; the mailing-list sign-up (`Enricher._mailing_list`: list hosts'
+   links, an old University Mailman link or a ``soc-`` name the public Sympa
+   search confirms, a hosted form or on-page form the page calls a
+   mailing-list sign-up); join links; this term's programme →
+   ``termcardUrl`` (a current "term card" link, never a tag or archive page;
+   else a term card file a page shows, a page headed as its term card, or a
+   page listing this term's dated programme: `_termcard_on_pages`,
+   `term_listing`); chat invites → ``chatChannels``
    (platform only, never the invite); a contact page's message form or a
    "contact us" form link → ``contactFormUrl``; the final URL → ``website``; HTTP
-   status and platform → ``orgInternal.websiteHealth``.
-4. **LLM** (bulk model, prompt ``org_v1``) over the cleaned text of those
-   pages (≤ 12k characters) → `extract.org.OrgExtraction`. Every value's
-   quote is checked against the page text (`extract.evidence`) and the value
-   is attributed to the page that holds it; without a verbatim quote it is
-   ``inferred``. Sessions, people and partners — which create rows — are kept
-   only with a verified quote. An AI opt-out (the host's robots.txt blocks
+   status and platform → ``orgInternal.websiteHealth``. A dead stated website
+   (404/410, a login wall, a name that does not resolve) gets a ``missing``
+   ``website`` claim; a failure that may pass (a 5xx, a timeout: `_transient`)
+   only once it has lasted `TRANSIENT_GRACE`, and never while its shared host
+   is down for several sites at once (`HOST_OUTAGE_SITES`).
+4. **LLM** (bulk model, prompt ``org_v2``) over the cleaned text of those
+   pages (≤ `extract.org.TEXT_BUDGET`, 20k characters) →
+   `extract.org.OrgExtraction`. Every value's quote is checked against the
+   page text (`extract.evidence`) and the value is attributed to the page
+   that holds it; without a verbatim quote it is ``inferred``. Sessions,
+   people and partners — which create rows — are kept only with a verified
+   quote. An AI opt-out (the host's robots.txt blocks
    AI crawlers or says ``Content-Signal: ai-input=no``, or the page says
    ``noai``) is overridden for a society's own pages (D3), and the page's
    `sources` row says ``ai_optout_override:society``. talks.cam and tbc.xyz
    never reach the model.
+   The society's SU profile text (short and long description, as the SU
+   harvest staged it) is read in a call of its own when it has a cue
+   (`SU_CUES`) and the SU's AI opt-outs allow it, never beside the site's
+   pages (the model judges a site on the site alone; `SU_PAGE_CONTEXT`).
+   Its values are the SU profile's (``su_profile``, ``secondary``;
+   `mapping.SU_FIELDS`), staged as such.
 5. Committee members (name + role, from committee / contact / about pages, or
    a home page that lists the committee) → private broker ``people``; named
    sponsors / partners → ``sponsors`` / ``partner_of`` relationships to
@@ -66,15 +84,16 @@ from __future__ import annotations
 import functools
 import logging
 import re
+import threading
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta
 from html import unescape as html_unescape
 from io import BytesIO
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from PIL import Image
 
@@ -82,12 +101,15 @@ from camsocs_pipeline.claims import (
     missing_field,
     parser_field,
 )
+from camsocs_pipeline.extract.ai_gate import AiGate
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
+    PROMPT_VERSION,
     PromptPage,
     extract_org,
     render_prompt,
 )
+from camsocs_pipeline.extract.when import london_date
 from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
     Observation,
@@ -96,7 +118,13 @@ from camsocs_pipeline.resolve.families import COUNTERPART_TYPES
 from camsocs_pipeline.resolve.names import site_identity, tokens
 from camsocs_pipeline.resolve.resolver import priority_of
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
-from camsocs_pipeline.sources.links import account_of, classify_email, social_key, social_link
+from camsocs_pipeline.sources.links import (
+    account_of,
+    classify_email,
+    social_key,
+    social_link,
+    without_tracking,
+)
 from camsocs_pipeline.sources.policy import (
     AI_OVERRIDE_NOTE,
     NATIONAL_DOMAINS,
@@ -105,27 +133,46 @@ from camsocs_pipeline.sources.policy import (
     FetchPurpose,
     is_cam_main_site,
 )
-from camsocs_pipeline.sources.websites.discover import choose_pages, in_scope
+from camsocs_pipeline.sources.sympa import fetch_soc_lists, info_url, is_public_name
+from camsocs_pipeline.sources.termcards import (
+    current_term_named,
+    original_url,
+    stale_reason,
+    term_card_files,
+    term_card_heading,
+)
+from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
     chat_invite,
+    contact_form_rank,
     feed_of,
+    ghost_portal_signup,
     is_contact_form_link,
     is_form_service,
     is_join_link,
+    is_site_root,
     is_termcard_link,
+    list_name_of,
+    mailing_list_form,
     mailing_list_of,
+    members_only,
+    says_mailing_list,
+    shared_list_host,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
-from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
+from camsocs_pipeline.sources.websites.mapping import SU_FIELDS, ExtractionMapper
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
+    SU_EVIDENCE,
+    SU_PROFILE,
     Fetched,
     PartnerMention,
     SiteRecords,
     Stats,
+    SuText,
     Target,
     TargetResult,
     ai_reading,
@@ -133,13 +180,53 @@ from camsocs_pipeline.sources.websites.site import (
     host_of,
     when,
 )
+from camsocs_pipeline.sources.websites.term_listing import is_term_listing
 
 logger = logging.getLogger(__name__)
+
+#: A University list name written in a page's text (``soc-cuws-interested``,
+#: also inside its address); kept only when the public search lists it.
+_SYMPA_NAME = re.compile(r"(?<![\w.-])(soc-[a-z0-9][a-z0-9._-]*[a-z0-9])\b")
+
+
+#: The rank of a list for members, seniors or the current squad only
+#: (`links.members_only`): below every public sign-up, kept when nothing
+#: else is found.
+MEMBERS_RANK = 5
+
+
+@dataclass(frozen=True)
+class MailingListReading:
+    """A mailing-list sign-up read off a site (`Enricher._mailing_list`)."""
+
+    #: Lower is better evidence (`Enricher._mailing_list`).
+    rank: int
+    value: dict[str, str]
+    #: The page that gives it.
+    page_url: str
+    #: The extractor's name after ``website.``.
+    method: str
+    #: The Sympa list, for ``orgInternal.sympaList``.
+    sympa: str | None = None
+    #: The value's URL is the page's own link (not one built from a list
+    #: name); between equal ranks a linked value wins.
+    linked: bool = True
+
+    def key(self) -> tuple[int, bool]:
+        return (self.rank, not self.linked)
+
 
 #: A cached page younger than this is not fetched again.
 FRESH_FOR = timedelta(days=3)
 #: Further stated websites read when the first answers dead.
 MAX_FALLBACKS = 2
+#: A stated website failing in a way that may pass (`_transient`) is recorded
+#: dead only once it has failed this long without answering in between.
+TRANSIENT_GRACE = timedelta(days=14)
+#: This many sites of one host group failing that way in one run is an outage
+#: of the shared host (every ``*.soc.srcf.net`` site answering 500), not of
+#: any one society's site: none of them is recorded dead.
+HOST_OUTAGE_SITES = 3
 PARSER = "website"
 #: Hosts never fetched as a society's website: networks (links only, AGENTS.md),
 #: directories with their own harvesters, and talks.cam (§6).
@@ -192,10 +279,11 @@ def targets_from(
     confirmed: Mapping[str, str] | None = None,
 ) -> tuple[list[Target], list[str]]:
     """Organisations worth enriching from resolved observations: those with
-    a website or Linktree a register states, skipping counterparts and sites
-    claimed by several organisations (whose site would it be?). `seeds`: a
-    hand-verified website by organisation key (`websites.seeds`), read after
-    any a register states."""
+    a website or Linktree a register states, or an SU profile text the model
+    may read (`su_text`), skipping counterparts and sites claimed by several
+    organisations (whose site would it be?). `seeds`: a hand-verified website
+    by organisation key (`websites.seeds`), read after any a register
+    states."""
     by_key: dict[str, list[Observation]] = defaultdict(list)
     for record in records:
         if (
@@ -235,15 +323,21 @@ def targets_from(
                 (o.identity.instagram_handle for o in observations if o.identity.instagram_handle),
                 None,
             ),
+            su=su_text(observations),
         )
         # A website the broker confirmed on a listing request (ENG-158) is
         # read first: it outranks what a register states, as its claim does.
         sites = [confirmed[key]] if confirmed and key in confirmed else []
         sites += [v for v in values.get("website", []) if isinstance(v, str)]
+        # A domain hint names a site only on a host that is its own: a bare
+        # shared host ("srcf.ucam.org", "sites.google.com") lost the path
+        # that made it a society's.
         sites += [
             o.identity.website_domain
             for o in observations
-            if o.identity.website_domain and "." in o.identity.website_domain
+            if o.identity.website_domain
+            and "." in o.identity.website_domain
+            and site_identity(o.identity.website_domain) is not None
         ]
         if seeds and key in seeds:
             sites.append(seeds[key])
@@ -267,7 +361,7 @@ def targets_from(
         for url in socials:
             if isinstance(url, str) and target.linktree is None:
                 target.linktree = url
-        if target.website or target.linktree:
+        if target.website or target.linktree or target.su:
             targets.append(target)
 
     notes: list[str] = []
@@ -282,7 +376,59 @@ def targets_from(
             )
             for target in sharing:
                 target.website = None
-    return [t for t in targets if t.website or t.linktree], notes
+    return [t for t in targets if t.website or t.linktree or t.su], notes
+
+
+#: Words that show an SU text states something the model reads for: a price,
+#: membership, a weekly slot or a time, sessions, trials. A text without any
+#: of them is not sent (a few hundred calls instead of every profile).
+SU_CUES = re.compile(
+    r"£\s?\d|\bfree\b|member|subscri|\bevery\s+(mon|tue|wed|thu|fri|sat|sun)"
+    r"|\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b|weekly|fortnightly|bi-?weekly"
+    r"|\b\d{1,2}([:.]\d{2})?\s?(am|pm)\b|\b\d{1,2}[:.]\d{2}\b|term ?card|rehears|training"
+    r"|session|trials?\b|audition|try ?outs?\b",
+    re.IGNORECASE,
+)
+
+
+#: Told to the model when it reads the SU text (page kind ``su_profile``):
+#: what the page is, so rule 5 of `org_v2` (not "this organisation's own
+#: website") is judged on whether the listing is this organisation's.
+SU_PAGE_CONTEXT = (
+    "The page below (kind su_profile) is not a website: it is the organisation's own listing "
+    "on the Cambridge Students' Union website, written by the organisation. Treat it as the "
+    "organisation's own page; set is_about_organisation to false only if the listing is about "
+    "a different group."
+)
+
+
+def su_text(observations: Iterable[Observation]) -> SuText | None:
+    """The SU profile's own words (short and long description as the
+    `su_profile` harvest staged them), for the model to read in a call of
+    its own; None when the profile publishes neither."""
+    for observation in observations:
+        if observation.source_type != SU_PROFILE:
+            continue
+        parts = [
+            obs.value.strip()
+            for obs in observation.fields
+            if obs.field in ("shortDescription", "description")
+            and obs.method == "parser"
+            and isinstance(obs.value, str)
+            and obs.value.strip()
+        ]
+        if not parts:
+            continue
+        # The short description often opens the long one: read it once.
+        if len(parts) == 2 and " ".join(parts[0].split()) in " ".join(parts[1].split()):
+            parts = parts[1:]
+        return SuText(
+            url=observation.source_url,
+            text="\n\n".join(parts),
+            retrieved_at=observation.retrieved_at,
+            content_sha256=observation.content_sha256,
+        )
+    return None
 
 
 # --- whose site -------------------------------------------------------------------------------
@@ -437,6 +583,14 @@ class Enricher:
         self.client = client
         self.llm = llm
         self.cache_dir = cache_dir
+        #: The public ``soc-`` Sympa lists, read once a run when first needed
+        #: (`_public_lists`); None when the search could not be read.
+        self._sympa_lock = threading.Lock()
+        self._sympa_read = False
+        self._sympa_names: frozenset[str] | None = None
+        #: Whether an SU profile's text may reach the model (its host's AI
+        #: opt-outs hold: the SU is no society class, D3).
+        self.gate = AiGate(client)
 
     # -- one organisation ------------------------------------------------------------------
 
@@ -464,13 +618,58 @@ class Enricher:
             except Exception as error:
                 logger.exception("Linktree of %s failed", target.key)
                 result.notes.append(f"{target.key}: Linktree failed ({type(error).__name__})")
-        for record in [*result.website, *result.linktree]:
+        if target.su:
+            # The SU text is read in a call of its own, never beside the
+            # site's pages: the model judges whether a site is the society's
+            # on the site alone (an SU text always names the society, so it
+            # would vouch for a parked or another group's site), and the
+            # site's prompt, and its cached reading, stay the same.
+            try:
+                self._su(target, result)
+            except Exception as error:
+                logger.exception("SU text of %s failed", target.key)
+                result.notes.append(f"{target.key}: SU text failed ({type(error).__name__})")
+        result.su_profile = [r for r in result.su_profile if r.fields]
+        for record in [*result.website, *result.linktree, *result.su_profile]:
             for obs in record.fields:
                 count_field(result.stats, obs)
         return result
 
+    def _su(self, target: Target, result: TargetResult) -> None:
+        """The model reads the SU profile's text on its own, when there is a
+        model, the text states something it reads for (`SU_CUES`) and the
+        SU's AI opt-outs let it (`extract.ai_gate`). A text that now states
+        none of it is read by rule: every `SU_FIELDS` value an earlier reading
+        took from it is restated as not found (a society that deletes its
+        price line keeps no old price). Without a model, or where the gate
+        refuses, nothing is restated: the text was not read."""
+        su = target.su
+        if su is None or self.llm is None:
+            return
+        if not SU_CUES.search(su.text):
+            buckets = SiteRecords(target, SU_PROFILE)
+            buckets.su_page(su)
+            record = buckets.by_url[su.url]
+            for name in SU_FIELDS:
+                absent = missing_field(
+                    name, "not_found", extractor=self.llm.model_for("bulk"),
+                    evidence=SU_EVIDENCE, method="llm",
+                )  # fmt: skip
+                absent.prompt_version = PROMPT_VERSION
+                record.fields.append(absent)
+            result.su_profile += buckets.records
+            return
+        if not self.gate.allows(su.url, SU_PROFILE):
+            return
+        buckets = SiteRecords(target, SU_PROFILE)
+        page = buckets.su_page(su)
+        result.su_read = self._llm(
+            target, [page], buckets, set(), result, extra_context=[SU_PAGE_CONTEXT]
+        )
+        result.su_profile += buckets.records
+
     def _health(self, home: Fetched, platform: str | None) -> dict[str, Any]:
-        status = home.result.status
+        status = home.result.status or _server_error(home.result)
         health: dict[str, Any] = {
             "last_status": status if status is not None else 0,
             "checked_at": int(when(home.result).timestamp() * 1000),
@@ -483,6 +682,7 @@ class Enricher:
         assert target.website is not None
         buckets = SiteRecords(target, "society_website")
         home = _fetch(self.client, "home", target.website)
+        result.home_answered = home.result.ok and home.result.detail != "fresh in cache"
         home_record = buckets.page(home)
         result.website = buckets.records
         outcome = home.result.outcome
@@ -494,7 +694,9 @@ class Enricher:
             home_record.fetch = None
             result.website = []
             return
-        if outcome == "disallowed_by_robots" and "unreachable" not in (home.result.detail or ""):
+        if outcome == "disallowed_by_robots" and not (
+            "unreachable" in (home.result.detail or "") or _server_error(home.result) is not None
+        ):
             result.stats.disallowed += 1
             result.notes.append(f"{target.key}: robots.txt disallows {target.website}")
             return
@@ -508,15 +710,30 @@ class Enricher:
             result.notes.append(f"{target.key}: {target.website} → {what} {status}".rstrip())
             dead = _dead_reason(home.result)
             result.website_dead = dead is not None
+            lasting = False
+            if dead is not None and _transient(home.result):
+                # A server error or a timeout may pass (a host's outage): the
+                # site is recorded dead only once it has failed for weeks.
+                result.transient_failure = True
+                since = self._failing_since(target.website)
+                lasting = since is not None and when(home.result) - since >= TRANSIENT_GRACE
+                if not lasting:
+                    result.notes.append(
+                        f"{target.key}: {target.website} failing since "
+                        f"{(since or when(home.result)).date()} — not recorded dead yet"
+                    )
+                    return
             if dead is not None:
                 # The stated website itself answered dead: say so from that
                 # URL (primary), so a register's stale link is not shown as a
                 # working site (AGENTS.md: a 404 is recorded as not_found).
                 at = self._stated_url_record(target, home, buckets)
-                buckets.add(
-                    at,
-                    missing_field("website", dead, extractor=f"{PARSER}.health", evidence=EVIDENCE),
+                claim = missing_field(
+                    "website", dead, extractor=f"{PARSER}.health", evidence=EVIDENCE
                 )
+                buckets.add(at, claim)
+                if lasting:
+                    result.lasting_failures.append((at, claim))
             return
         page = home.page
         if "noindex" in page.robots or "none" in page.robots:
@@ -539,13 +756,24 @@ class Enricher:
         fetched = [home]
         unread: set[str] = set()  # kinds of page chosen but not read
         nofollow = "nofollow" in page.robots
-        for kind, url in choose_pages(home.url, page.links, nofollow=nofollow).items():
-            other = _fetch(self.client, kind, url)
-            if other.page is not None and not ({"noindex", "none"} & other.page.robots):
-                fetched.append(other)
-                buckets.page(other)
-            elif other.page is None:
-                unread.add(kind)
+        chosen = choose_pages(home.url, page.links, nofollow=nofollow)
+        self._read_pages(chosen, fetched, buckets, unread)
+        if not nofollow:
+            # One link further for the kinds the home page did not lead to:
+            # a "Mailing lists" page under "Join", an FAQ under "About".
+            further = [
+                link
+                for item in fetched[1:]
+                if item.page is not None and "nofollow" not in item.page.robots
+                for link in item.page.links
+            ]
+            more = choose_second_hop(
+                home.url,
+                further,
+                found={item.kind for item in fetched} | unread,
+                read={home.url, *chosen.values()},
+            )
+            self._read_pages(more, fetched, buckets, unread)
         result.stats.pages += len(fetched)
 
         website = parser_field(
@@ -585,6 +813,28 @@ class Enricher:
                 "read without the LLM"
             )
         self._llm(target, ai_pages, buckets, found, result)
+
+    def _failing_since(self, url: str) -> datetime | None:
+        """When the client's cache says `url` began failing (None if unknown)."""
+        failing_since = getattr(self.client, "failing_since", None)
+        return failing_since(url) if callable(failing_since) else None
+
+    def _read_pages(
+        self,
+        chosen: Mapping[str, str],
+        fetched: list[Fetched],
+        buckets: SiteRecords,
+        unread: set[str],
+    ) -> None:
+        """Fetch the `chosen` pages (kind → URL); a page that loads and may be
+        indexed is read, one that does not load is noted as `unread`."""
+        for kind, url in chosen.items():
+            other = _fetch(self.client, kind, url)
+            if other.page is not None and not ({"noindex", "none"} & other.page.robots):
+                fetched.append(other)
+                buckets.page(other)
+            elif other.page is None:
+                unread.add(kind)
 
     @staticmethod
     def _stated_url_record(target: Target, home: Fetched, buckets: SiteRecords) -> str:
@@ -651,7 +901,11 @@ class Enricher:
         # A "website" that is a page of a bigger site (a club's page on its
         # parent club's or the RAF's site): the header, navigation and footer
         # belong to that site, so only the page's own content counts.
-        sub_page = urlsplit(fetched[0].url).path.strip("/") != ""
+        # A free site builder's root (``<user>.wixsite.com/<site>``, an SRCF
+        # society host) is one owner's whole site, not a page of another's.
+        # On github.io or notion.site only when the host or repository is
+        # named after the society (a person's or a college's otherwise).
+        sub_page = _sub_page(fetched[0].url, target)
 
         # Socials: links and JSON-LD sameAs, one choice per platform.
         # Candidates are counted per account however a page wrote the link
@@ -662,9 +916,7 @@ class Enricher:
         # On a host that is not named after the society (a gym's or a
         # parent club's site), an account counts only when it is named after
         # the society: the host's own accounts sit in its pages' content too.
-        foreign_host = sub_page and not any(
-            word in host_of(fetched[0].url) for word in _name_words(target)
-        )
+        foreign_host = _foreign_host(fetched[0].url, target)
         for item in pages:
             assert item.page is not None
             urls = [link.url for link in item.page.links if not sub_page or link.region == "main"]
@@ -704,7 +956,7 @@ class Enricher:
         # host that is not named after the society an invite names nobody, so
         # it could be the host's own. A college's student union lists its
         # societies' and residents' chats, so none is read off its site.
-        if not foreign_host and target.org_type not in STUDENT_UNION_TYPES:
+        if chats_readable(fetched[0].url, target):
             chats: dict[str, str] = {}
             for item in pages:
                 assert item.page is not None
@@ -802,27 +1054,21 @@ class Enricher:
 
         # Feeds, mailing lists, join and termcard links.
         feeds: dict[str, list[str]] = defaultdict(list)
+        read_on = london_date(when(fetched[0].result))
         for item in pages:
             assert item.page is not None
-            for link in item.page.links:
-                feed = feed_of(link.url)
+            # A calendar the page embeds (an <iframe>) is as much its own as
+            # one it links, on a society's own site. A sub-page of a bigger
+            # site (a JCR's societies roster) embeds the site's calendar, not
+            # the society's, and only its main content's links are read.
+            for frame in () if sub_page else item.page.embedded_forms:
+                feed = feed_of(frame)
                 if feed and feed.value not in feeds[feed.kind]:
                     feeds[feed.kind].append(feed.value)
-                listing = mailing_list_of(link.url)
-                if listing and "mailingList" not in found:
-                    value, sympa = listing
-                    buckets.add(
-                        item.url,
-                        parser_field(
-                            "mailingList",
-                            value,
-                            extractor=f"{PARSER}.mailing_list",
-                            evidence=EVIDENCE,
-                        ),
-                    )
-                    found.add("mailingList")
-                    if sympa:
-                        home_record.internal["sympa_list"] = sympa
+            for link in item.page.links:
+                feed = None if sub_page and link.region != "main" else feed_of(link.url)
+                if feed and feed.value not in feeds[feed.kind]:
+                    feeds[feed.kind].append(feed.value)
                 if "joinUrl" not in found and is_join_link(link.url, link.text):
                     buckets.add(
                         item.url,
@@ -831,7 +1077,12 @@ class Enricher:
                         ),
                     )
                     found.add("joinUrl")
-                if "termcardUrl" not in found and is_termcard_link(link.url, link.text):
+                if (
+                    "termcardUrl" not in found
+                    and is_termcard_link(link.url, link.text)
+                    and stale_reason(f"{link.text} {link.url}", read_on) is None
+                    and current_term_named(f"{link.text} {link.url}", read_on) is not False
+                ):
                     buckets.add(
                         item.url,
                         parser_field(
@@ -842,6 +1093,41 @@ class Enricher:
                         ),
                     )
                     found.add("termcardUrl")
+        if "termcardUrl" not in found:
+            termcard = _termcard_on_pages(pages, read_on, lambda url: not _sub_page(url, target))
+            if termcard is not None:
+                buckets.add(
+                    termcard.at,
+                    parser_field(
+                        "termcardUrl",
+                        termcard.url,
+                        extractor=f"{PARSER}.{termcard.rule}",
+                        evidence=EVIDENCE,
+                        inferred=termcard.inferred,
+                    ),
+                )
+                found.add("termcardUrl")
+        listing = self._mailing_list(
+            target,
+            pages,
+            sub_page=sub_page,
+            # A Wix or SRCF sub-page named by the society's initials
+            # (cambridgecubiss.wixsite.com/cubiss) is its own site.
+            foreign_host=foreign_host and not _list_named(host_of(fetched[0].url), target),
+        )
+        if listing is not None:
+            buckets.add(
+                listing.page_url,
+                parser_field(
+                    "mailingList",
+                    listing.value,
+                    extractor=f"{PARSER}.{listing.method}",
+                    evidence=EVIDENCE,
+                ),
+            )
+            found.add("mailingList")
+            if listing.sympa:
+                home_record.internal["sympa_list"] = listing.sympa
         for kind, values in feeds.items():
             # A Camdram link on a site may be a co-production's company; the
             # Camdram harvester owns the society's own slug.
@@ -880,6 +1166,158 @@ class Enricher:
             )
         return found
 
+    # -- the mailing list ----------------------------------------------------------------------
+
+    def _public_lists(self) -> frozenset[str] | None:
+        """The names of the public ``soc-`` lists on the University's Sympa
+        search (source-research §20; `sources.sympa`), fetched at most once a
+        run and only when a page names a list; None when unreadable."""
+        with self._sympa_lock:
+            if not self._sympa_read:
+                self._sympa_read = True
+                try:
+                    lists = fetch_soc_lists(self.client)
+                except Exception as error:  # unreadable today: no list is confirmed
+                    logger.info("public Sympa lists not read: %s", error)
+                else:
+                    self._sympa_names = frozenset(item.name for item in lists if item.public)
+            return self._sympa_names
+
+    def _listed(self, name: str) -> bool:
+        names = self._public_lists()
+        return names is not None and name.lower() in names
+
+    def _mailing_list(
+        self, target: Target, pages: list[Fetched], *, sub_page: bool, foreign_host: bool
+    ) -> MailingListReading | None:
+        """The society's mailing-list sign-up, best evidence first (each in
+        page order, the home page first):
+
+        0. a list or newsletter host's sign-up link (`mailing_list_of`): Sympa,
+           Mailchimp, Google Groups, a newsletter service; an old
+           ``lists.cam.ac.uk/mailman/listinfo/<list>`` link only when the
+           public Sympa search lists that name, with the search's own link;
+        1. a list page on a host anyone's lists live on (SRCF Mailman,
+           Substack…), when the anchor or its sentence says mailing list or
+           the list is named after the society (`shared_list_host`);
+        2. a hosted form the anchor (or the sentence of a "here" anchor) calls
+           a mailing-list sign-up (`mailing_list_form`), or a Ghost site's
+           ``#/portal`` sign-up;
+        3. a sign-up form on one of the society's pages (`Page.signup_forms`):
+           the page holding it is the sign-up URL, never the form's endpoint
+           (a hosted form embedded under mailing-list words is its own URL);
+        4. a public Sympa list named in a page's text (``soc-…``), listed by
+           the search and named after the society: its list and the search's
+           link, never its address.
+
+        A list for members or seniors only (`members_only`) ranks
+        `MEMBERS_RANK`, below all of these. Between equal ranks a link the
+        page gives beats a URL built from a list name. On a site that is a
+        page of somebody else's, only the page's own content counts, and on
+        a host not named after the society a list link counts only when its
+        list, host or path slug is (`_list_names`), and nothing of 2–4 (its
+        forms are the host's)."""
+        best: MailingListReading | None = None
+
+        def offer(reading: MailingListReading) -> None:
+            nonlocal best
+            if best is None or reading.key() < best.key():
+                best = reading
+
+        site_host = host_of(pages[0].url) if pages else ""
+        for item in pages:
+            assert item.page is not None
+            for link in item.page.links:
+                listing = mailing_list_of(link.url)
+                own = not sub_page or link.region == "main"
+                if not own:
+                    continue  # the host's header, footer or sidebar
+                if listing is not None:
+                    value, sympa = listing
+                    name = sympa or list_name_of(link.url)
+                    if foreign_host and not any(
+                        _list_named(part, target) for part in _list_names(link.url, name)
+                    ):
+                        continue  # the host's own list
+                    members = members_only(name, link.text, link.context)
+                    if "signupUrl" not in value:
+                        # An old Mailman page of a University list: the
+                        # search's link, below a list link the page gives.
+                        if sympa and self._listed(sympa):
+                            value = {"platform": "sympa", "signupUrl": info_url(sympa)}
+                            rank = MEMBERS_RANK if members else 0
+                            offer(
+                                MailingListReading(
+                                    rank, value, item.url, "mailing_list", sympa, linked=False
+                                )
+                            )
+                        continue
+                    if not shared_list_host(link.url):
+                        rank = MEMBERS_RANK if members else 0
+                        offer(MailingListReading(rank, value, item.url, "mailing_list", sympa))
+                        continue
+                    if says_mailing_list(link.text, link.context, link.url) or _list_named(
+                        list_name_of(link.url), target
+                    ):
+                        rank = MEMBERS_RANK if members else 1
+                        offer(MailingListReading(rank, value, item.url, "mailing_list", None))
+                    continue
+                if foreign_host:
+                    continue
+                form = mailing_list_form(
+                    link.url,
+                    link.text,
+                    link.context,
+                    page=f"{item.page.title} {urlsplit(item.url).path}",
+                )
+                if form is not None:
+                    offer(MailingListReading(2, form, item.url, "mailing_list_form", None))
+                    continue
+                portal = ghost_portal_signup(link.url, link.text, site_host)
+                if portal is not None:
+                    offer(MailingListReading(2, portal, item.url, "ghost_portal", None))
+        if best is not None and best.rank <= 2:
+            return best
+        if foreign_host:
+            return best
+        for item in pages:
+            assert item.page is not None
+            for form in item.page.signup_forms:
+                if sub_page and form.region != "main":
+                    continue
+                if form.action and is_form_service(form.action):
+                    value = {"platform": "other", "signupUrl": form.action.split("#", 1)[0]}
+                    offer(MailingListReading(3, value, item.url, "signup_form", None))
+                    break
+                listing = mailing_list_of(form.action) if form.action else None
+                if listing is not None and listing[0].get("platform") == "sympa":
+                    value, sympa = listing
+                    if "signupUrl" not in value:
+                        if not (sympa and self._listed(sympa)):
+                            continue
+                        value = {"platform": "sympa", "signupUrl": info_url(sympa)}
+                    offer(MailingListReading(3, value, item.url, "signup_form", sympa))
+                    break
+                if listing is not None:
+                    platform = listing[0].get("platform", "other")
+                else:
+                    platform = "mailchimp" if form.mailchimp else "other"
+                value = {"platform": platform, "signupUrl": without_tracking(item.url)}
+                offer(MailingListReading(3, value, item.url, "signup_form", None))
+                break
+            if best is not None and best.rank <= 3:
+                return best
+        for item in pages:
+            assert item.page is not None
+            for name in dict.fromkeys(_SYMPA_NAME.findall(item.page.text.lower())):
+                society = name.split("-")[1] if name.count("-") else ""
+                if not is_public_name(name) or not _list_named(society, target):
+                    continue
+                if self._listed(name):
+                    value = {"platform": "sympa", "signupUrl": info_url(name)}
+                    return MailingListReading(4, value, item.url, "sympa_name", name)
+        return best
+
     # -- the LLM ---------------------------------------------------------------------------------
 
     def _llm(
@@ -889,12 +1327,18 @@ class Enricher:
         buckets: SiteRecords,
         found: set[str],
         result: TargetResult,
-    ) -> None:
+        *,
+        extra_context: Sequence[str] = (),
+    ) -> bool:
+        """The model's reading of `fetched` mapped onto their records;
+        whether it was (False: the call failed or the pages are not about
+        the organisation). `extra_context` is added to the organisation's
+        context lines (`SU_PAGE_CONTEXT` for the SU text)."""
         assert self.llm is not None
         pages = [f for f in fetched if f.page is not None]
         prompt_pages = [PromptPage(f.kind, f.url, f.page.text) for f in pages if f.page]
         links = _prompt_links(pages)
-        context = _context(target)
+        context = [*_context(target), *extra_context]
         prompt = render_prompt(
             name=target.name,
             context=context,
@@ -908,7 +1352,7 @@ class Enricher:
         except Exception as error:  # validation failure or transport exhaustion
             result.stats.llm_failed += 1
             result.notes.append(f"{target.key}: LLM extraction failed ({type(error).__name__})")
-            return
+            return False
         if call.cached:
             result.stats.llm_cached += 1
         else:
@@ -929,10 +1373,19 @@ class Enricher:
             result.notes.append(
                 f"{target.key}: the LLM says {fetched[0].url} is not this organisation's site"
             )
-            return
+            return False
         ExtractionMapper(
-            target, pages, buckets, call, found, links, result, sporty=is_sporty(target)
+            target,
+            pages,
+            buckets,
+            call,
+            found,
+            links,
+            result,
+            sporty=is_sporty(target),
+            chats=chats_readable(pages[0].url, target),
         ).map(extraction)
+        return True
 
     # -- Linktree ------------------------------------------------------------------------------
 
@@ -986,18 +1439,40 @@ class Enricher:
                 ),
             )
         feeds: dict[str, list[str]] = defaultdict(list)
+        #: The best mailing-list sign-up: a list host's link, else a form
+        #: the anchor calls a mailing-list sign-up.
+        mailing: tuple[int, dict[str, str]] | None = None
         for link in links:
             feed = feed_of(link.url)
             if feed and feed.kind != "camdram_slug" and feed.value not in feeds[feed.kind]:
                 feeds[feed.kind].append(feed.value)
             listing = mailing_list_of(link.url)
-            if listing:
-                buckets.add(
-                    fetched.url,
-                    parser_field(
-                        "mailingList", listing[0], extractor="linktree.links", evidence=EVIDENCE
-                    ),
+            if listing is not None and "signupUrl" not in listing[0]:
+                # An old University Mailman page: kept as its Sympa list when
+                # the public search lists it (`_mailing_list`).
+                name = listing[1]
+                listing = (
+                    ({"platform": "sympa", "signupUrl": info_url(name)}, name)
+                    if name and self._listed(name)
+                    else None
                 )
+            if (
+                listing is not None
+                and shared_list_host(link.url)
+                and not says_mailing_list(link.text)
+                and not _list_named(list_name_of(link.url), target)
+            ):
+                listing = None
+            form = None if listing else mailing_list_form(link.url, link.text)
+            if listing is not None or form is not None:
+                value = listing[0] if listing is not None else form
+                rank = 0 if listing is not None else 1
+                if listing is not None and members_only(
+                    listing[1] or list_name_of(link.url), link.text
+                ):
+                    rank = 2  # a members' list, below a public sign-up
+                if mailing is None or rank < mailing[0]:
+                    mailing = (rank, value)
             if is_join_link(link.url, link.text):
                 buckets.add(
                     fetched.url,
@@ -1014,6 +1489,13 @@ class Enricher:
                         "website", link.url, extractor="linktree.website_link", evidence=EVIDENCE
                     ),
                 )
+        if mailing is not None:
+            buckets.add(
+                fetched.url,
+                parser_field(
+                    "mailingList", mailing[1], extractor="linktree.links", evidence=EVIDENCE
+                ),
+            )
         record.internal.update(feeds)
         result.stats.pages += 1
 
@@ -1024,16 +1506,129 @@ class Enricher:
 # --- helpers -----------------------------------------------------------------------------------
 
 
+#: Hosts that no longer resolve, by the host that still answers for them.
+#: ``srcf.ucam.org`` (SRCF's old name) has no address any more; its ``www.``
+#: name still redirects ``/<society>/`` to the society's site, as SRCF set it
+#: up (checked 2026-12-04: ``/curiding`` → curiding.soc.srcf.net, ``/ebc/`` →
+#: emmabc.org). The redirect's target gets every check a stated site gets.
+_RENAMED_HOSTS = {"srcf.ucam.org": "www.srcf.ucam.org"}
+
+#: The order pages are searched for a term card: a term card page, an events
+#: page, the home page, then the others.
+_TERMCARD_KINDS = {"termcard": 0, "events": 1, "home": 2}
+#: Pages whose own text may be the term's programme (`term_listing`).
+_LISTING_KINDS = frozenset(_TERMCARD_KINDS)
+#: A card a page calls a term card (else a term and a schedule word chose it).
+_TERM_CARD_WORDS = re.compile(r"term[\s_-]?cards?|termcards?", re.I)
+#: A path of past events or old posts: never this term's listing.
+_PAST_PATH = re.compile(
+    r"(?<![a-z])(?:past|previous|archives?|old|tags?|category|history|event-?history)(?![a-z])",
+    re.I,
+)
+#: One post or one event's page (``/blog/<slug>``, ``/posts/<slug>``,
+#: ``/event/<slug>``): a link to a listing that redirects there is no listing.
+_POST_PATH = re.compile(r"/(?:blog|posts?|news|articles?|event)/[^/]+/?$", re.I)
+#: A page about something other than the programme: joining, sponsors,
+#: training ("/membership/", "/supporters-affiliates/", "/training/").
+_OTHER_PATH = re.compile(
+    r"(?<![a-z])(?:membership|join|sponsors?|sponsorship|supporters?|affiliates?|partners?|"
+    r"training|apply|applications?|shop|store)(?![a-z])",
+    re.I,
+)
+
+
+#: Words of a listing's own slug ("key-dates-2026-27", "upcoming-ents").
+_LISTING_SLUG = re.compile(
+    r"(?<![a-z])(?:dates|events?|ents|calendar|fixtures|programme|term-?card|whats-on|diary|"
+    r"schedule|seminars?)(?![a-z])",
+    re.I,
+)
+
+
+def _listing_path(url: str) -> bool:
+    """Whether a page's path can be a listing: never past events or old posts
+    (`_PAST_PATH`), never a page about joining, sponsors, training or a shop
+    (`_OTHER_PATH`), never one post or event, whose last segment is a slug of
+    four or more words ("guide-to-blind-wine-tasting-3") that names no
+    listing."""
+    path = urlsplit(url).path
+    if _PAST_PATH.search(path) or _OTHER_PATH.search(path):
+        return False
+    last = unquote(path.rstrip("/").rsplit("/", 1)[-1])
+    return len(re.split(r"[-_]+", last)) < 4 or bool(_LISTING_SLUG.search(last))
+
+
+@dataclass(frozen=True)
+class TermcardHit:
+    """Where a society publishes this term's programme on its own pages."""
+
+    url: str
+    #: The page the value was read on.
+    at: str
+    #: `termcard_file`, `termcard_page` or `termcard_listing`.
+    rule: str
+    inferred: bool
+
+
+def _termcard_on_pages(
+    pages: list[Fetched], today: date, site_root: Callable[[str], bool] = is_site_root
+) -> TermcardHit | None:
+    """This term's programme on the pages read, after the "term card" links
+    (source-research §21): first a term card file a page shows or links
+    (`termcards.term_card_files`: the file), then a page whose heading
+    announces its term card as text (`termcards.term_card_heading`), then a
+    term card, events or home page that lists this term's dated programme
+    (`term_listing.is_term_listing`: the page, inferred). Only the current or
+    a coming term's, never an archive or a past year's, nor one post a link
+    redirected to. `site_root`: whether a home page is a whole site's root
+    (`_sub_page`'s predicate), which then needs the home page's stricter
+    rules."""
+    ordered = sorted(pages, key=lambda item: _TERMCARD_KINDS.get(item.kind, 3))
+    for item in ordered:
+        files = term_card_files(item.result.text, item.url, today)
+        if files:
+            card = files[0]
+            named = bool(_TERM_CARD_WORDS.search(f"{card.words} {card.url} {card.heading}"))
+            return TermcardHit(original_url(card.url), item.url, "termcard_file", not named)
+    for item in ordered:
+        assert item.page is not None
+        if term_card_heading(item.page.text, today) is not None:
+            return TermcardHit(item.url, item.url, "termcard_page", False)
+    for item in ordered:
+        assert item.page is not None
+        if item.kind not in _LISTING_KINDS or not _listing_path(item.url):
+            continue
+        redirected = item.result.final_url and item.result.final_url != item.result.url
+        if redirected and _POST_PATH.search(urlsplit(item.url).path):
+            continue
+        # A "website" that is one page of a bigger site (a faculty's page for
+        # its society) is that society's own page, not a home page of news; a
+        # free builder's root (``<user>.wixsite.com/<site>``) is a home page.
+        home = item.kind == "home" and site_root(item.url)
+        if is_term_listing(item.page.text, today, home=home):
+            return TermcardHit(item.url, item.url, "termcard_listing", True)
+    return None
+
+
 def _clean_url(url: str) -> str:
     """A stated website without click-tracking parameters (and with ``&amp;``
-    decoded, as some directories leave it)."""
+    decoded, as some directories leave it), on a host that still answers
+    (`_RENAMED_HOSTS`)."""
     parts = urlsplit(html_unescape(url.strip()))
     query = "&".join(
-        pair
-        for pair in parts.query.split("&")
-        if pair and not _TRACKING.match(pair.split("=", 1)[0])
+        pair for pair in parts.query.split("&") if pair and not _TRACKING.match(_param_name(pair))
     )
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+    netloc = parts.netloc
+    host = netloc.lower()
+    if host in _RENAMED_HOSTS:
+        netloc = _RENAMED_HOSTS[host]
+    return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
+
+
+def _param_name(pair: str) -> str:
+    """A query pair's name as written, without the stray ``%20`` / ``amp;``
+    a pasted link carries (``?%20utm_source=ig&%20amp;fbclid=…``)."""
+    return re.sub(r"^\s*(amp;)?", "", unquote(pair.split("=", 1)[0]))
 
 
 def _dead_reason(result: FetchResult) -> str | None:
@@ -1052,6 +1647,62 @@ def _dead_reason(result: FetchResult) -> str | None:
     if result.outcome == "http_error" and (result.status or 0) >= 500:
         return "unreachable"
     return None
+
+
+#: A retried status that outlasted the retries ("HTTP 503"), or a 5xx.
+_SERVER_ERROR = re.compile(r"\bHTTP (5\d\d|429)\b|\banswered (5\d\d|429)\b")
+#: Transport failures that say nothing lasting about the site.
+_PASSING_TRANSPORT = re.compile(
+    r"timeout|timed out|connection reset|remoteprotocolerror|server disconnected", re.I
+)
+
+
+def _server_error(result: FetchResult) -> int | None:
+    """The 5xx (or 429) a failed fetch ended on, also when the retries ran out
+    and the client recorded it as ``unreachable`` ("HTTP 500")."""
+    if result.outcome == "http_error" and (result.status or 0) >= 500:
+        return result.status
+    match = _SERVER_ERROR.search(result.detail or "")
+    if match and result.outcome in ("unreachable", "disallowed_by_robots"):
+        return int(match.group(1) or match.group(2))
+    return None
+
+
+def _transient(result: FetchResult) -> bool:
+    """Whether a failed fetch may pass by itself: a server error, rate limit,
+    timeout or dropped connection (of the page or of its robots.txt). A name
+    that does not resolve, a refused connection, a 404 or a login wall are
+    verdicts on the site and are not."""
+    if _server_error(result) is not None:
+        return True
+    if result.outcome == "unreachable" or (
+        result.outcome == "disallowed_by_robots" and "unreachable" in (result.detail or "")
+    ):
+        return bool(_PASSING_TRANSPORT.search(result.detail or ""))
+    return False
+
+
+def _host_outage(results: list[TargetResult]) -> None:
+    """Sites of one host group failing transiently together are the shared
+    host's outage: their dead-site claims are lifted. Together means at least
+    `HOST_OUTAGE_SITES` of them and at least as many as the group's sites
+    that answered in the same run, so a few sites broken for good on a big
+    shared host (``*.soc.srcf.net``) do not excuse each other while the rest
+    of it answers."""
+    failing = [result for result in results if result.transient_failure]
+    answered = sum(1 for result in results if result.home_answered)
+    if len(failing) < HOST_OUTAGE_SITES or len(failing) < answered:
+        return
+    for result in failing:
+        for record, claim in result.lasting_failures:
+            if claim in record.fields:
+                record.fields.remove(claim)
+        if result.lasting_failures:
+            result.notes.append(
+                f"{result.target.key}: {len(failing)} sites of its host fail — "
+                "a host outage, not recorded dead"
+            )
+        result.lasting_failures = []
 
 
 def _note_access(record: Observation, note: str) -> None:
@@ -1092,40 +1743,89 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
 
     In order: the contact page holding a message form or an embedded hosted
     form (its own URL); the home page holding a message form where it speaks
-    of contacting (a one-page site); a hosted form linked as "contact us" from
-    the home or contact page. On a site that is a sub-page of somebody else's
-    (a college's page for its society) the page's forms may be the host's, so
-    only a form link in the page's own content counts there."""
-    by_kind = {item.kind: item for item in pages if item.page is not None}
+    of contacting or marks the form as its contact form (a one-page site);
+    any other page read whose message form is marked as the contact form
+    (`Page.contact_form_marked`: ``form#contact-form``, a "Contact us"
+    heading; home, contact and about first, never an events page); a
+    hosted form linked from the home, contact, feedback or about page, else
+    from any other page read, as "contact us" first, else for questions,
+    suggestions, feedback or complaints (`contact_form_rank`); last, a
+    marked form on a sponsors' or partners' page (`Page.partner_page`). On
+    a site that is a sub-page of somebody else's (a college's page for its
+    society) the page's forms may be the host's, so only a form link in the
+    page's own content counts there."""
+    read = [item for item in pages if item.page is not None]
+    by_kind = {item.kind: item for item in read}
+    partner: Fetched | None = None
     if not sub_page:
-        contact = by_kind.get("contact")
-        if (
-            contact is not None
-            and contact.page is not None
-            and (
-                contact.page.message_form
-                or any(is_form_service(f) for f in contact.page.embedded_forms)
-            )
-        ):
-            return contact.url, contact.url
+        # A feedback / suggestions page's form is a message to the society too.
+        for kind in ("contact", "feedback"):
+            contact = by_kind.get(kind)
+            if (
+                contact is not None
+                and contact.page is not None
+                and (
+                    contact.page.message_form
+                    or any(is_form_service(f) for f in contact.page.embedded_forms)
+                )
+            ):
+                return contact.url, contact.url
         home = by_kind.get("home")
         if (
             home is not None
             and home.page is not None
             and home.page.message_form
-            and CONTACT_TEXT.search(home.page.text)
+            and (home.page.contact_form_marked or CONTACT_TEXT.search(home.page.text))
         ):
             return home.url, home.url
-    for kind in ("home", "contact"):
-        item = by_kind.get(kind)
-        if item is None or item.page is None:
-            continue
-        for link in item.page.links:
-            if sub_page and link.region != "main":
-                continue
-            if is_contact_form_link(link.url, link.text):
-                return link.url, item.url
+        # A marked form on the society's own pages (home, contact, about
+        # first), never on an events page (a form there is for one event, a
+        # registration). One on a sponsors' or partners' page is for
+        # would-be partners first: it counts only when nothing else does.
+        marked = [
+            item
+            for item in read
+            if item.page is not None and item.page.contact_form_marked and item.kind != "events"
+        ]
+        marked.sort(key=lambda item: _MARKED_FORM_ORDER.get(item.kind, len(_MARKED_FORM_ORDER)))
+        own = [item for item in marked if not _partner_page(item)]
+        if own:
+            return own[0].url, own[0].url
+        partner = next(iter(marked), None)
+    # Form links: the society's own pages about itself (home, contact,
+    # feedback, about) first, and any link there (even one for feedback)
+    # beats a "contact us" link on another page (events, kit, novices).
+    first = [by_kind[k] for k in ("home", "contact", "feedback", "about") if k in by_kind]
+    rest = [item for item in read if item not in first]
+    for group in (first, rest):
+        best: tuple[int, str, str] | None = None
+        for item in group:
+            assert item.page is not None
+            for link in item.page.links:
+                if sub_page and link.region != "main":
+                    continue
+                rank = contact_form_rank(
+                    link.url,
+                    link.text,
+                    link.context,
+                    on_contact_page=item.kind in ("contact", "feedback"),
+                )
+                if rank is not None and (best is None or rank < best[0]):
+                    best = (rank, link.url, item.url)
+        if best is not None:
+            return best[1], best[2]
+    if not sub_page and partner is not None:
+        return partner.url, partner.url
     return None
+
+
+def _partner_page(item: Fetched) -> bool:
+    """A sponsors' or partners' page: its form is for would-be partners."""
+    return item.kind == "sponsors" or (item.page is not None and item.page.partner_page)
+
+
+#: The pages a marked contact form is taken from first (`_contact_form`).
+_MARKED_FORM_ORDER = {"home": 0, "contact": 1, "about": 2, "feedback": 3}
 
 
 def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]:
@@ -1220,12 +1920,73 @@ def _named_for(address: str, target: Target) -> bool:
     return any(token in compact for token in _name_words(target) | target.words if len(token) >= 4)
 
 
+def _initialisms(target: Target) -> set[str]:
+    """The society's "CU…" initials ("cuds" for the Drone Society, "cuws" for
+    the Wireless Society), at least four letters, as `own_site` reads them."""
+    found: set[str] = set()
+    for name in (target.name, *target.aliases):
+        words = [
+            w
+            for w in re.findall(r"[a-z0-9]+", name.lower())
+            if w not in ("the", "of", "and", "cambridge", "university", "cu")
+        ]
+        if len(words) >= 2:
+            found.add("cu" + "".join(w[0] for w in words))
+    return {token for token in found if len(token) >= 4}
+
+
+def _list_names(url: str, name: str) -> list[str]:
+    """The names a sign-up link carries: the list's (`name`), the host, and
+    the path's word slugs (``mailchi.mp/<account>/psychedelics``); a path
+    part with capitals or digits is an id, not a name."""
+    slugs = [part for part in urlsplit(url).path.split("/") if re.fullmatch(r"[a-z][a-z-]+", part)]
+    return [name, host_of(url), *slugs]
+
+
+def _list_named(name: str, target: Target) -> bool:
+    """Whether a list's, newsletter's or host's name carries the society's
+    words, acronym or "CU…" initials (`_name_words`, `_initialisms`). A word
+    or initials of four letters or more may sit inside the name
+    ("cambridgecubiss"); a shorter acronym must be a whole part of it
+    (``soc-mac``, ``mac.example.org``), never letters inside another word
+    (``lists.cam.ac.uk`` holds no "mac")."""
+    lowered = name.lower()
+    compact = re.sub(r"[^a-z0-9]", "", lowered)
+    parts = set(re.split(r"[^a-z0-9]+", lowered))
+    tokens = (_name_words(target) | {t for t in target.words if len(t) >= 3}) - _COMMON_WORDS
+    tokens |= _initialisms(target)
+    return any(token in compact if len(token) >= 4 else token in parts for token in tokens)
+
+
 def _named_after(account: str, target: Target) -> bool:
     """Whether a social account's name carries the society's own words or
     acronym ("cumuaythai", not the gym's "ama.cambridge")."""
     compact = re.sub(r"[^a-z0-9]", "", account.lower())
     tokens = _name_words(target) | {t for t in target.words if len(t) >= 3}
     return any(token in compact for token in tokens - _COMMON_WORDS)
+
+
+def _sub_page(home: str, target: Target) -> bool:
+    """Whether the site read is a page of a bigger site, not a whole site of
+    its own (`links.is_site_root`: a free site builder's root is one owner's
+    site; on github.io or notion.site only when named after the society)."""
+    return not is_site_root(home, named=lambda name: _named_after(name, target))
+
+
+def _foreign_host(home: str, target: Target) -> bool:
+    """Whether the site read is a page (`_sub_page`) of a host not named
+    after the society (a gym's or a parent club's site): that host's own
+    accounts, chats and forms sit in the page's content too."""
+    return _sub_page(home, target) and not any(
+        word in host_of(home) for word in _name_words(target)
+    )
+
+
+def chats_readable(home: str, target: Target) -> bool:
+    """Whether group chats may be read off the site at `home`, by links or by
+    the LLM: not on a foreign host (`_foreign_host`), and not on a college
+    student union's site, which lists its societies' and residents' chats."""
+    return not _foreign_host(home, target) and target.org_type not in STUDENT_UNION_TYPES
 
 
 def _prompt_links(pages: list[Fetched]) -> list[Link]:
@@ -1302,15 +2063,16 @@ def enrich_all(
     """Enrich every target: host groups in parallel, each group in order."""
     groups: dict[str, list[Target]] = defaultdict(list)
     for target in targets:
-        groups[host_group(target.website or target.linktree or "")].append(target)
+        site = target.website or target.linktree
+        # A target with only its SU text fetches nothing: its own group.
+        groups[host_group(site) if site else f"su:{target.key}"].append(target)
 
     def run_group(members: list[Target]) -> list[TargetResult]:
-        out = []
-        for target in members:
-            done = enricher.enrich(target)
-            if on_done:
+        out = [enricher.enrich(target) for target in members]
+        _host_outage(out)
+        if on_done:
+            for done in out:
                 on_done(done)
-            out.append(done)
         return out
 
     results: list[TargetResult] = []

@@ -419,6 +419,7 @@
       "sourceType": "society_website",
       "url": "https://www.cuats.co.uk/",
       "yielded": [
+       "contactFormUrl",
        "email",
        "mailingList",
        "roleEmails",
@@ -5214,6 +5215,20 @@
         "url": "https://x.com/cuats_algos"
        }
       ]
+     },
+     {
+      "contentSha256": "27a95f40e697d4ff0eb29c0fb1e28c6c62f242ff5bfa245d329ea0620ba91242",
+      "entityKey": "org-cambridge-university-algorithmic-trading-society",
+      "entityType": "organisation",
+      "evidence": "primary",
+      "extractor": "website.contact_form",
+      "field": "contactFormUrl",
+      "method": "parser",
+      "retrievedAt": 1791374400000,
+      "sourceKey": "src-9ea8b8ca28b33e8c82c8eee8e2e793b12f25ba27",
+      "sourceType": "society_website",
+      "sourceUrl": "https://www.cuats.co.uk/",
+      "value": "https://www.cuats.co.uk/"
      },
      {
       "contentSha256": "27a95f40e697d4ff0eb29c0fb1e28c6c62f242ff5bfa245d329ea0620ba91242",

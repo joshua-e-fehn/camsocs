@@ -1,4 +1,4 @@
-"""The org_v1 extraction model and prompt: tolerant of vocabulary slips,
+"""The org_v2 extraction model and prompt: tolerant of vocabulary slips,
 budgeted text, and a loaded-merge of the broker profiles it produces."""
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def test_the_prompt_carries_pages_links_and_the_su_hint() -> None:
     assert "$notavariable" in prompt
     assert "- [Join us](https://forms.gle/x)" in prompt
     assert 'The Cambridge SU files it under "Cultural & Faith"' in prompt
-    assert PROMPT_VERSION == "org_v1"
+    assert PROMPT_VERSION == "org_v2"
 
 
 def test_one_broker_profile_per_organisation_reaches_the_server() -> None:

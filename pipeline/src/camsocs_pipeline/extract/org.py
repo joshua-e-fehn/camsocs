@@ -1,5 +1,5 @@
 """LLM extraction of an organisation's practical information from its own
-website (T5), prompt ``org_v1`` (`prompts/org_v1.md`).
+website (T5), prompt ``org_v2`` (`prompts/org_v2.md`).
 
 The model returns an `OrgExtraction`: every value with an
 ``evidence_quote``. Nothing here decides what is true — the enrichment stage
@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +37,7 @@ from camsocs_pipeline.models.vocab import (
     ACTIVITY_TYPES,
     AUDIENCES,
     CATEGORIES,
+    CHAT_PLATFORMS,
     GENDER_CATEGORIES,
     MEMBERSHIP_PERIODS,
     NEED_OFFER_ITEMS,
@@ -44,20 +46,35 @@ from camsocs_pipeline.models.vocab import (
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "org_v1"
+#: org_v2 (2026-12-04): how_to_join no longer covers mailing lists or chats,
+#: which have fields of their own; eligibility, team trials and tasters are
+#: read. Claims under org_v1 meant the older semantics; the reply cache is
+#: keyed on the version, so the first run after the bump is a full re-read.
+PROMPT_VERSION = "org_v2"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 
 #: Characters of page text the model reads per organisation (all pages together).
-TEXT_BUDGET = 12_000
-#: Share of the budget per page kind before redistribution.
+TEXT_BUDGET = 20_000
+#: Share of the budget per page kind before redistribution; what short pages
+#: leave over goes to the longer ones (`budget_pages`).
 PAGE_SHARE = {
     "home": 3_200,
     "about": 2_400,
-    "join": 1_800,
-    "committee": 1_500,
+    "join": 2_000,
+    "committee": 1_200,
     "contact": 800,
     "events": 1_300,
-    "sponsors": 1_000,
+    "sponsors": 800,
+    "membership": 1_600,
+    "faq": 2_000,
+    "novices": 1_600,
+    "termcard": 1_000,
+    "lists": 600,
+    "access": 1_200,
+    "kit": 800,
+    "regular": 1_200,
+    "constitution": 1_200,
+    "feedback": 500,
 }
 MAX_LINKS = 40
 
@@ -106,14 +123,46 @@ class Membership(_Model):
     tiers: list[Tier] = Field(default_factory=list)
     bursary_note: str | None = None
     college_reimbursable: bool | None = None
+    #: Who may be (or is) a member, as the pages state it.
+    eligibility: str | None = None
+    #: True only when the pages say all of a group ARE members (a JCR made
+    #: up of all its college's undergraduates); never for "all welcome".
+    automatic: bool | None = None
+    #: A fee stated without an amount, or that membership is not needed.
+    fee_note: str | None = None
     evidence_quote: str = ""
 
 
 class Trials(_Model):
-    required: bool
+    #: None when the model gives none: the reading is then dropped, never
+    #: assumed either way.
+    required: bool | None = None
+    #: The team or squad the trials select for, when not the whole group.
+    applies_to: str | None = None
     dates: list[str] = Field(default_factory=list)
     note: str | None = None
     evidence_quote: str = ""
+
+
+class MailingListMention(_Model):
+    """How anyone gets onto the group's mailing list or newsletter."""
+
+    how_to_join: str | None = None
+    signup_url: str | None = None
+    evidence_quote: str = ""
+
+
+class ChatMention(_Model):
+    """A group chat the organisation itself runs; never an invite link."""
+
+    platform: Literal[CHAT_PLATFORMS]
+    how_to_join: str | None = None
+    evidence_quote: str = ""
+
+    @field_validator("platform", mode="before")
+    @classmethod
+    def _platform(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 def _in_vocab(items: Any, values: tuple[str, ...]) -> list[Any]:
@@ -243,6 +292,8 @@ class OrgExtraction(_Model):
     offers: list[NeedOffer] = Field(default_factory=list)
     committee: list[Person] = Field(default_factory=list)
     sponsors_partners: list[Partner] = Field(default_factory=list)
+    mailing_list: MailingListMention | None = None
+    chat_channels: list[ChatMention] = Field(default_factory=list)
     #: Only in the sports-club prompt; None in every other reading.
     sport: SportFacts | None = None
 
@@ -267,6 +318,17 @@ class OrgExtraction(_Model):
         if not isinstance(value, list):
             return []
         return [v for v in value if isinstance(v, dict) and v.get("item") in NEED_OFFER_ITEMS]
+
+    @field_validator("chat_channels", mode="before")
+    @classmethod
+    def _chats(cls, value: Any) -> Any:
+        if not isinstance(value, list):
+            return []
+        return [
+            v
+            for v in value
+            if isinstance(v, dict) and str(v.get("platform", "")).lower() in CHAT_PLATFORMS
+        ]
 
     @field_validator("tags", mode="before")
     @classmethod
@@ -300,10 +362,105 @@ SU_CATEGORY_HINTS: dict[str, tuple[str, ...]] = {
 }
 
 
+#: A page kind's share when its URL says it is about the group's past: a
+#: long history page must not crowd out training and membership pages.
+HISTORY_SHARE = 600
+_HISTORY_URL = re.compile(r"histor|heritage|alumni|archive", re.I)
+
+#: Consecutive non-empty lines that, seen again, are the site's chrome (a
+#: navigation menu, a footer) rather than page content. Four, so that a table
+#: whose rows share a value or two ("Tu&Th 17:30-19:30") keeps every row.
+CHROME_RUN = 4
+#: Within one page a repeat is chrome only when it is this long (a menu shown
+#: twice): shorter repeats are items alike ("19:45 / 21:15 / Google Calendar"
+#: under each event) and stay.
+IN_PAGE_RUN = 8
+#: Lines that are consent or platform boilerplate, never a fact about the group.
+_BOILERPLATE = re.compile(
+    r"^\s*(skip to (main )?content|report abuse|powered by\b.{0,40}|accept( all)? cookies"
+    r"|essential (cookies )?only|reject( all)? cookies|cookie (settings|preferences|policy)"
+    r"|privacy policy|this site is protected by recaptcha.*|manage (cookies|consent))\s*$"
+    r"|\bcookies?\b.{0,300}\b(consent|continuing to browse|brows(er|ers|ing)|web ?site|this site"
+    r"|analytics|third[- ]party|personalise|tracking)\b",
+    re.I,
+)
+#: Lines worth keeping from the part of a long page past its head: the facts
+#: the fields ask for (prices, days and times, joining, trials, kit, access,
+#: chats, mailing lists).
+FACT_LINE = re.compile(
+    r"£\s?\d|\b\d{1,2}([:.]\d{2})?\s?(am|pm)\b|\b([01]?\d|2[0-3])[:.][0-5]\d\b"
+    r"|\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b"
+    r"|\b(members?(hip)?|fees?|subscriptions?|free|join(ing)?|tasters?|trials?|auditions?"
+    r"|try[- ]?outs?|selection|pre-?season|training|sessions?|practices?|rehearsals?"
+    r"|kit|equipment|borrow|lend|hire|provided?|accessib\w*|disab\w*|wheelchair|step[- ]free"
+    r"|neurodiver\w*|whats ?app|discord|telegram|slack|groupme|mailing ?list|newsletter)\b",
+    re.I,
+)
+#: Share of a long page's allowance kept as its head before fact lines.
+HEAD_SHARE = 0.5
+#: Marks text left out between kept parts of a page; never inside a quote.
+GAP = "[…]"
+
+
+def _norm_line(line: str) -> str:
+    return " ".join(line.split()).casefold()
+
+
+def strip_site_chrome(pages: list[PromptPage]) -> list[PromptPage]:
+    """Each page without what the site repeats around its content: a run of
+    `CHROME_RUN` lines already seen on an earlier page is dropped, and so is
+    a run of at least `IN_PAGE_RUN` lines repeated within one page (only its
+    first showing stays); consent or platform boilerplate lines are dropped.
+    Shorter repeats within a page (an event's times under every event) stay.
+    Every line kept is the page's own text, so quotes stay verifiable
+    against the full page."""
+    earlier: set[tuple[str, ...]] = set()
+    out: list[PromptPage] = []
+    for page in pages:
+        lines = page.text.split("\n")
+        content = [i for i, line in enumerate(lines) if line.strip()]
+        drop: set[int] = set()
+        here: set[tuple[str, ...]] = set()
+        #: Starts of runs repeated within this page, to be dropped when their
+        #: overlapping runs together cover `IN_PAGE_RUN` lines.
+        repeats: list[int] = []
+        for start in range(len(content) - CHROME_RUN + 1):
+            run_at = content[start : start + CHROME_RUN]
+            run = tuple(_norm_line(lines[i]) for i in run_at)
+            if run in earlier:
+                drop.update(run_at)
+            elif run in here:
+                repeats.append(start)
+            here.add(run)
+        for first, last in _spans(repeats):
+            if last - first + CHROME_RUN >= IN_PAGE_RUN:
+                drop.update(content[first : last + CHROME_RUN])
+        earlier |= here
+        drop.update(i for i in content if _BOILERPLATE.search(lines[i]))
+        kept = [line for i, line in enumerate(lines) if i not in drop]
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+        out.append(PromptPage(page.kind, page.url, text))
+    return out
+
+
+def _spans(starts: list[int]) -> list[tuple[int, int]]:
+    """Consecutive runs of `starts` as (first, last) pairs."""
+    spans: list[tuple[int, int]] = []
+    for start in starts:
+        if spans and start == spans[-1][1] + 1:
+            spans[-1] = (spans[-1][0], start)
+        else:
+            spans.append((start, start))
+    return spans
+
+
 def budget_pages(pages: list[PromptPage], budget: int = TEXT_BUDGET) -> list[PromptPage]:
     """Cut each page's text to its share of `budget`, giving what short pages
-    leave over to the longer ones."""
-    shares = {i: PAGE_SHARE.get(page.kind, 1_000) for i, page in enumerate(pages)}
+    leave over to the longer ones. The site's repeated chrome is removed
+    first (`strip_site_chrome`), and a page still too long keeps its head and
+    then the lines that hold facts the fields ask for (`_cut`)."""
+    pages = strip_site_chrome(pages)
+    shares = {i: _share(page) for i, page in enumerate(pages)}
     total = sum(shares.values()) or 1
     allowance = {i: budget * share / total for i, share in shares.items()}
     spare = sum(max(0.0, allowance[i] - len(page.text)) for i, page in enumerate(pages))
@@ -315,7 +472,14 @@ def budget_pages(pages: list[PromptPage], budget: int = TEXT_BUDGET) -> list[Pro
     return out
 
 
-def _cut(text: str, limit: int) -> str:
+def _share(page: PromptPage) -> int:
+    share = PAGE_SHARE.get(page.kind, 1_000)
+    if page.kind == "about" and _HISTORY_URL.search(page.url):
+        return min(share, HISTORY_SHARE)
+    return share
+
+
+def _head(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     cut = text[:limit]
@@ -323,6 +487,40 @@ def _cut(text: str, limit: int) -> str:
     if space < limit * 0.8:
         space = cut.rfind(" ")
     return cut[: space if space > limit * 0.5 else limit].rstrip()
+
+
+def _cut(text: str, limit: int) -> str:
+    """`text` within `limit`: whole when it fits; else its head (`HEAD_SHARE`
+    of the limit), then, in page order, the later lines matching `FACT_LINE`
+    with the line before each (its heading), runs separated by `GAP`. Every
+    kept line is verbatim page text."""
+    if len(text) <= limit:
+        return text
+    head = _head(text, int(limit * HEAD_SHARE))
+    lines = text[len(head) :].split("\n")
+    # The first line may be the rest of one the head cut mid-way.
+    if not text[len(head) : len(head) + 1].startswith("\n") and lines:
+        lines[0] = ""
+    room = limit - len(head)
+    picked: list[int] = []
+    for i, line in enumerate(lines):
+        if not line.strip() or not FACT_LINE.search(line):
+            continue
+        want = [j for j in (i - 1, i) if j >= 0 and lines[j].strip() and j not in picked]
+        joins = bool(picked) and want[0] == picked[-1] + 1
+        cost = sum(len(lines[j]) + 1 for j in want) + (0 if joins else len(GAP) + 1)
+        if cost > room:
+            continue
+        picked.extend(want)
+        room -= cost
+    if not picked:
+        return head
+    parts = [head]
+    for n, j in enumerate(picked):
+        if n == 0 or j != picked[n - 1] + 1:
+            parts.append(GAP)
+        parts.append(lines[j].rstrip())
+    return "\n".join(parts)
 
 
 def render_prompt(
@@ -358,7 +556,7 @@ def render_prompt(
     )
 
 
-#: Appended to the field list for a sports club (prompts/org_v1_sport.md). It
+#: Appended to the field list for a sports club (prompts/org_v2_sport.md). It
 #: starts with a newline so the line it follows is unchanged when left out.
 SPORT_FIELDS = (
     "\n" + (PROMPT_PATH.parent / f"{PROMPT_VERSION}_sport.md").read_text(encoding="utf-8").rstrip()

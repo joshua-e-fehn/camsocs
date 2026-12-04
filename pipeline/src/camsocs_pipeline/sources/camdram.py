@@ -38,6 +38,22 @@ CRSids and addresses that may be a person's are dropped. The public
 ``description`` keeps only the leading prose: it stops at the first paragraph
 that lists a committee, names a role or carries an address or a Camdram
 person link, so no officer's name or CRSid reaches a public field.
+
+**Socials in the description** (`description_socials`): a social-account URL
+the description prints (plain, as a markdown link or in Camdram's ``[L:url]``
+markup) or an Instagram ``@handle`` written after the word "Instagram" joins
+``socials`` when the account is the society's own: its name carries a
+distinctive word of the society's names ("hughesplayers", "theprestonsociety"),
+or the society says so ("Follow us on Instagram @nesstcollective", on the line
+or the line before). A director's or a venue's account fails both and is
+dropped. The Instagram handle also becomes an identity hint.
+
+**Contact form** (`contact_form_url`): Camdram gives each society a message
+form (``/contact/society/<slug>``: name, email, subject, message, captcha) that
+relays to the society's Camdram admins. It becomes ``contactFormUrl`` only
+where the society's Camdram page links it (checked 2026-12-04 on four pages),
+read from that page (cached for a week) and claimed from it; a counterpart's
+page is not read.
 """
 
 from __future__ import annotations
@@ -45,6 +61,8 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import timedelta
+from urllib.parse import urljoin
 
 from camsocs_pipeline.claims import parser_field
 from camsocs_pipeline.models.observation import IdentityHints, Observation
@@ -54,14 +72,21 @@ from camsocs_pipeline.sources.links import (
     CRSID_PATTERN,
     Contacts,
     classify_email,
+    dedupe_socials,
     find_emails,
+    instagram_from_handle,
     name_tokens,
     normalise_email,
+    social_link,
 )
 from camsocs_pipeline.sources.observe import Harvest, fetch_info, retrieved_at
 
 SOCIETIES_URL = "https://www.camdram.net/societies.json"
 SOCIETY_PAGE = "https://www.camdram.net/societies/{slug}"
+#: Camdram's message form for one society, linked from its society page.
+CONTACT_FORM = "https://www.camdram.net/contact/society/{slug}"
+#: A society page younger than this is read from the cache.
+PAGE_FRESH_FOR = timedelta(days=7)
 #: How the society page renders a society's image (checked 2026-10-07).
 IMAGE_URL = "https://www.camdram.net/media/cache/thumbnail/{filename}"
 OTHER_UNIVERSITIES = frozenset({"anglia ruskin", "anglia ruskin university", "aru"})
@@ -142,6 +167,95 @@ def facebook_url(value: object) -> str | None:
         return f"https://www.facebook.com/{text}"
     if re.match(r"^https?://(www\.|m\.)?facebook\.com/[^\s]+$", text, re.IGNORECASE):
         return text
+    return None
+
+
+#: A URL in a description: plain, in a markdown link or in Camdram's
+#: ``[L:url]`` / ``[L:url;label]`` markup (the markup's brackets end it).
+_URL = re.compile(r"https?://[^\s<>\"'()\[\];]+", re.IGNORECASE)
+#: A social host printed without a scheme ("instagram.com/hughesplayers").
+_BARE_SOCIAL = re.compile(
+    r"(?<![\w./])(?:www\.)?(?:instagram\.com|tiktok\.com|facebook\.com|x\.com|"
+    r"twitter\.com|youtube\.com|linktr\.ee)/[^\s<>\"'()\[\];]+",
+    re.IGNORECASE,
+)
+#: "Instagram … @handle" on one line (at most 40 characters between).
+_INSTAGRAM_HANDLE = re.compile(r"\binstagram\b[^@\n]{0,40}@([A-Za-z0-9._]{2,30})", re.I)
+#: The society pointing at its own account.
+_OWN_ACCOUNT_CUE = re.compile(
+    r"\bfollow\s+us\b|\bfind\s+us\s+on\b|\bour\s+(instagram|tiktok|facebook|socials?|page)\b",
+    re.IGNORECASE,
+)
+#: Platform names a line of bare accounts may also hold ("Instagram: @x").
+_PLATFORM_WORDS = re.compile(
+    r"\b(instagram|insta|ig|tiktok|facebook|fb|twitter|x|youtube|linktree|socials?)\b", re.I
+)
+#: Name words too common in theatre names to tie an account to one society.
+_GENERIC_NAME_WORDS = frozenset(
+    {
+        "theatre", "theater", "players", "company", "productions", "production", "drama",
+        "dramatic", "film", "films", "music", "musical", "opera", "comedy", "dance",
+        "arts", "society", "club", "college", "cambridge", "university", "students",
+        "collective", "group", "new", "writing",
+    }
+)  # fmt: skip
+
+
+def _owned_by_name(account: str, tokens: set[str]) -> bool:
+    compact = re.sub(r"[^a-z0-9]", "", account.lower())
+    return any(token in compact for token in tokens)
+
+
+def description_socials(text: str | None, *names: str | None) -> list[dict[str, str]]:
+    """The society's own social accounts a Camdram description prints
+    (module docstring): named after the society, or introduced by it ("follow
+    us"). `names`: the society's name, short name and slug words."""
+    if not text:
+        return []
+    tokens = {
+        token
+        for token in name_tokens(*names)
+        if len(token) >= 4 and token not in _GENERIC_NAME_WORDS
+    }
+    found: list[dict[str, str]] = []
+    previous = ""
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if not line.strip():
+            continue
+        candidates: list[dict[str, str]] = []
+        rest = line
+        for match in [*_URL.finditer(line), *_BARE_SOCIAL.finditer(line)]:
+            item = social_link(match.group(0).rstrip(".,;:!?*_"))
+            if item is not None:
+                candidates.append(item)
+            rest = rest.replace(match.group(0), " ")
+        for match in _INSTAGRAM_HANDLE.finditer(line):
+            item = instagram_from_handle(match.group(1).rstrip("._"))
+            if item is not None:
+                candidates.append(item)
+            rest = rest.replace(match.group(0), " ")
+        # A cue on the line before ("Follow us:") covers this line only when
+        # it holds nothing but the accounts: "Directed by … (instagram @x)"
+        # or "Photos by instagram.com/x" is somebody else's.
+        bare = not _PLATFORM_WORDS.sub(" ", rest).strip(" \t-–—|•·:,;/()[]*_.!")
+        cued = bool(_OWN_ACCOUNT_CUE.search(line) or (bare and _OWN_ACCOUNT_CUE.search(previous)))
+        for item in candidates:
+            account = item.get("handle") or item["url"].rstrip("/").rsplit("/", 1)[-1]
+            if cued or _owned_by_name(account, tokens):
+                found.append(item)
+        previous = line
+    return dedupe_socials(found)
+
+
+_CONTACT_LINK = re.compile(r"""href\s*=\s*["']([^"']*/contact/society/[^"'?#]+)["']""", re.I)
+
+
+def contact_form_url(page_html: str, slug: str) -> str | None:
+    """Camdram's message form for `slug`, when the society page links it."""
+    expected = CONTACT_FORM.format(slug=slug)
+    for match in _CONTACT_LINK.finditer(page_html):
+        if urljoin(SOCIETY_PAGE.format(slug=slug), match.group(1)).rstrip("/") == expected:
+            return expected
     return None
 
 
@@ -323,6 +437,20 @@ def society_observation(
                 extractor=f"{extractor}.facebook_id", evidence=evidence,
             )
         )  # fmt: skip
+    socials = description_socials(
+        raw_description if isinstance(raw_description, str) else None,
+        name, short, slug.replace("-", " "),
+    )  # fmt: skip
+    if facebook:
+        socials = [s for s in socials if s["url"].rstrip("/") != facebook.rstrip("/")]
+    if socials:
+        fields.append(
+            parser_field(
+                "socials", socials, extractor=f"{extractor}.description_socials",
+                evidence=evidence,
+            )
+        )  # fmt: skip
+    instagram = next((s["handle"] for s in socials if s.get("platform") == "instagram"), None)
     image = society.get("image")
     if isinstance(image, dict) and image.get("filename"):
         fields.append(
@@ -351,11 +479,55 @@ def society_observation(
             college_hint=college or (college_text or None),
             camdram_id=camdram_id,
             camdram_slug=slug,
+            instagram_handle=instagram.lower() if instagram else None,
         ),
         relationships=college_relationships(college, result.final_url) if college else [],
         internal=internal,
         fields=fields,
     )
+
+
+def contact_form_observation(
+    society_record: Observation, client: PoliteClient
+) -> Observation | None:
+    """``contactFormUrl`` from the society's Camdram page, when it links the
+    society's message form (module docstring); None when the page is not read
+    or links none."""
+    return _contact_form(society_record, client)[0]
+
+
+def _contact_form(
+    society_record: Observation, client: PoliteClient
+) -> tuple[Observation | None, FetchResult | None]:
+    """`contact_form_observation`, with the fetch of the page (None when no
+    page was asked for), so the harvest counts only real requests."""
+    slug = society_record.identity.camdram_slug
+    if not slug:
+        return None, None
+    page = SOCIETY_PAGE.format(slug=slug)
+    result = client.fetch(page, fresh_for=PAGE_FRESH_FOR)
+    if not result.ok:
+        return None, result
+    form = contact_form_url(result.text, slug)
+    if form is None:
+        return None, result
+    return Observation(
+        source_type="camdram",
+        source_key=f"{slug}/page",
+        source_url=result.final_url,
+        retrieved_at=retrieved_at(result),
+        content_sha256=result.content_sha256,
+        fetch=fetch_info(client, result),
+        entity_type="organisation",
+        identity=society_record.identity.model_copy(),
+        internal={"camdram_slug": slug},
+        fields=[
+            parser_field(
+                "contactFormUrl", form, extractor="camdram.contact_form", evidence="secondary",
+                value_raw="Camdram's message form for the society",
+            )
+        ],
+    ), result  # fmt: skip
 
 
 def harvest(client: PoliteClient, limit: int | None = None) -> Harvest:
@@ -387,6 +559,18 @@ def harvest(client: PoliteClient, limit: int | None = None) -> Harvest:
             out.failed += 1
             continue
         out.add(observation)
+        if not any(f.field == "isCounterpart" and f.value is True for f in observation.fields):
+            form, page = _contact_form(observation, client)
+            if (
+                page is not None
+                and page.detail != "fresh in cache"
+                and page.outcome != "disallowed_by_robots"
+            ):
+                out.fetched += 1
+            if form is not None:
+                out.add(form)
+    forms = sum(1 for o in out.observations if o.source_key.endswith("/page"))
+    out.notes.append(f"{forms} contact forms linked from society pages")
     colleges = sum(1 for o in out.observations if o.relationships)
     out.notes.append(f"{colleges} placed in a college")
     return out
@@ -396,7 +580,9 @@ __all__ = [
     "SOCIETIES_URL",
     "CamdramType",
     "camdram_type",
+    "contact_form_url",
     "description_contacts",
+    "description_socials",
     "facebook_url",
     "harvest",
     "public_description",

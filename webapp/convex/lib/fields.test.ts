@@ -135,6 +135,41 @@ describe("field checks", () => {
     expect(
       check(ORGANISATION_SPECS.chatChannels, [{ platform: "discord", howToJoin: "discord.gg/x" }]),
     ).toMatch(/never stored/)
+    // A shortener can lead to an invite, in a chat's or a mailing list's text.
+    expect(
+      check(ORGANISATION_SPECS.chatChannels, [
+        { platform: "whatsapp", howToJoin: "Join via tiny.cc/cambridgechristians" },
+      ]),
+    ).toMatch(/shortener/)
+    expect(
+      check(ORGANISATION_SPECS.mailingList, { howToJoin: "Sign up at bit.ly/cuxyz-list" }),
+    ).toMatch(/shortener/)
+    expect(
+      check(ORGANISATION_SPECS.mailingList, { howToJoin: "Email the Secretary to be added." }),
+    ).toBeNull()
+  })
+
+  test("a mailing list's sign-up is never a chat link, a phone number or a shortener", () => {
+    for (const signupUrl of [
+      "https://wa.me/447700900123",
+      "https://chat.whatsapp.com/AbC",
+      "https://discord.gg/xyz",
+      "https://bit.ly/chess-list",
+      "https://www.tinyurl.com/x",
+      "https://linktr.ee/chess",
+    ]) {
+      expect(check(ORGANISATION_SPECS.mailingList, { platform: "other", signupUrl })).toMatch(
+        /no mailing-list sign-up/,
+      )
+    }
+    for (const signupUrl of [
+      "https://forms.gle/abc123",
+      "https://docs.google.com/forms/d/e/x/viewform",
+      "https://chess.example.org/newsletter",
+      "https://lists.cam.ac.uk/sympa/subscribe/soc-chess",
+    ]) {
+      expect(check(ORGANISATION_SPECS.mailingList, { platform: "other", signupUrl })).toBeNull()
+    }
   })
 
   test("an external event's page is never an invite, a form or a link shortener", () => {

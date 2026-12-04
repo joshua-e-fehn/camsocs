@@ -408,7 +408,7 @@
       "pillar": "societies",
       "campus": null,
       "lane": "engine/societies",
-      "description": "websites + Linktree → keyed enrichment observations",
+      "description": "websites + Linktree + SU text → keyed enrichment observations",
       "requires": [],
       "groups": ["full"],
       "network": true,
@@ -1271,6 +1271,11 @@
     {
       "from": "stage:cam:enrich",
       "to": "dir:cam:linktree",
+      "kind": "writes"
+    },
+    {
+      "from": "stage:cam:enrich",
+      "to": "dir:cam:su_profile",
       "kind": "writes"
     },
     {

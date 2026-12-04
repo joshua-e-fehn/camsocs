@@ -224,6 +224,111 @@ def test_trial_dates_are_kept_as_written_never_cut() -> None:
     assert claims["trials"][ABOUT].value["dates"] == [written]
 
 
+def test_trial_terms_and_whom_they_are_for_the_page_does_not_say_are_not_found() -> None:
+    text = "Trials are held at the start of the season."
+    claims = run(
+        {
+            "trials": {
+                "required": True,
+                "applies_to": "the Blues squad",
+                "dates": ["in Michaelmas"],
+                "evidence_quote": text,
+            }
+        },
+        [page("home", HOME, "Chess Club. " + text)],
+    )
+    obs = claims["trials"][HOME]
+    assert "dates" not in obs.value  # "Michaelmas" is not on the page
+    assert obs.value["appliesTo"] == "the Blues squad"
+    assert obs.status == "inferred"  # nor is "the Blues squad"
+
+
+def test_trial_terms_the_page_says_are_found() -> None:
+    text = "Trials for the Blues squad are held in Michaelmas."
+    claims = run(
+        {
+            "trials": {
+                "required": True,
+                "applies_to": "the Blues squad",
+                "dates": ["in Michaelmas"],
+                "evidence_quote": text,
+            }
+        },
+        [page("home", HOME, "Chess Club. " + text)],
+    )
+    obs = claims["trials"][HOME]
+    assert obs.value == {
+        "required": True,
+        "dates": ["in Michaelmas"],
+        "appliesTo": "the Blues squad",
+    }
+    assert obs.status is None
+
+
+def test_a_chat_how_to_join_the_page_does_not_say_is_left_out() -> None:
+    text = "Join our WhatsApp group for updates."
+    claims = run(
+        {
+            "chat_channels": [
+                {
+                    "platform": "whatsapp",
+                    "how_to_join": "Email the Secretary to be added",
+                    "evidence_quote": text,
+                }
+            ]
+        },
+        [page("home", HOME, "Chess Club. " + text)],
+    )
+    assert claims["chatChannels"][HOME].value == [{"platform": "whatsapp"}]
+
+
+def _mailing_list(html: str, signup_url: str, quote: str) -> Any:
+    from camsocs_pipeline.sources.websites.enrich import _prompt_links
+
+    home = page("home", HOME, html)
+    target = Target(key="org-chess", name="Chess Club", website=HOME)
+    buckets = SiteRecords(target, "society_website")
+    buckets.page(home)
+    reply = {
+        "is_about_organisation": True,
+        "mailing_list": {"signup_url": signup_url, "evidence_quote": quote},
+    }
+    call = OrgCall(
+        extraction=OrgExtraction.model_validate(reply),
+        model="bulk-model-1",
+        prompt_version="org_v1",
+        cached=False,
+        seconds=0.0,
+    )
+    links = _prompt_links([home])
+    assert any(link.url.rstrip("/") == signup_url.rstrip("/") for link in links)
+    ExtractionMapper(target, [home], buckets, call, set(), links, TargetResult(target)).map(
+        call.extraction
+    )
+    return next(o for r in buckets.records for o in r.fields if o.field == "mailingList")
+
+
+def test_a_persons_whatsapp_number_or_a_shortener_is_no_mailing_list_signup() -> None:
+    for url in ("https://wa.me/447700900123", "https://bit.ly/chess-list"):
+        obs = _mailing_list(
+            f'Chess Club. Our mailing list: <a href="{url}">Sign up by messaging us</a> '
+            "to get weekly updates.",
+            url,
+            "Our mailing list: Sign up by messaging us to get weekly updates.",
+        )
+        assert obs.value is None
+
+
+def test_a_mailing_list_form_or_a_page_of_the_site_is_a_signup() -> None:
+    for url in ("https://forms.gle/abc123", f"{HOME}newsletter"):
+        obs = _mailing_list(
+            f'Chess Club. Our mailing list: <a href="{url}">Sign up here</a> for weekly updates.',
+            url,
+            "Our mailing list: Sign up here for weekly updates.",
+        )
+        assert obs.value == {"platform": "other", "signupUrl": url}
+
+
 SPORT_PAGES = [
     page(
         "home",
@@ -308,7 +413,7 @@ def test_the_sport_fields_are_added_to_a_sports_clubs_prompt_only() -> None:
     sport = render_prompt(name="Hockey Club", context=[], pages=pages, links=[], sporty=True)
     assert "$sport_fields" not in plain and "gender_categories" not in plain
     assert sport == plain.replace(
-        "not the University itself.", "not the University itself." + SPORT_FIELDS, 1
+        "Never copy an invite link.", "Never copy an invite link." + SPORT_FIELDS, 1
     )
 
 
