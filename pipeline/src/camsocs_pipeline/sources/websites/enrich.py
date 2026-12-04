@@ -526,6 +526,34 @@ def _name_words(target: Target) -> set[str]:
     return words - _COMMON_WORDS
 
 
+_UNIVERSITY_WORDS = re.compile(
+    r"^(the\s+)?((cambridge\s+university|university\s+of\s+cambridge|cambridge)\s+)?", re.I
+)
+
+
+def _names_in_full(target: Target, text: str, url: str) -> bool:
+    """Whether `text` names the organisation in full, or `url` carries an
+    identifier it is known by, where its short words fail (`_mentions`):
+    its name of two or more words as a phrase ("Law Society" in "the
+    Cambridge University Law Society"), an acronym its name gives in
+    brackets ("The Cambridge Student (TCS)"), or its SU profile's slug
+    ("cu3d" for /organisation/cu3d/)."""
+    flat = " ".join(text.split())
+    for name in (target.name, *target.aliases):
+        bare = re.sub(r"\s*\([^)]*\)", "", name).strip()
+        bare = _UNIVERSITY_WORDS.sub("", bare).strip()
+        if len(bare.split()) >= 2 and re.search(rf"(?<![\w]){re.escape(bare)}(?![\w])", flat, re.I):
+            return True
+        for acronym in re.findall(r"\(([A-Z][A-Za-z0-9&]{1,9})\)", name):
+            if re.search(rf"(?<![\w]){re.escape(acronym)}(?![\w])", flat):
+                return True
+    if target.su is not None:
+        slug = urlsplit(target.su.url).path.rstrip("/").rsplit("/", 1)[-1].lower()
+        if len(slug) >= 3 and not slug.isdigit() and slug in url:
+            return True
+    return False
+
+
 def own_site(target: Target, page: Page) -> bool:
     """Whether a stated website is shown to be the Cambridge society's own
     (module docstring, step 2): never a national organisation's
@@ -926,7 +954,9 @@ class Enricher:
         if any(token.startswith(stem) for token in haystack for stem in stems):
             return True
         url = page.url.lower()
-        return any(word in url for word in words if len(word) >= 3)
+        if any(word in url for word in words if len(word) >= 3):
+            return True
+        return _names_in_full(target, f"{page.title}\n{page.text[:20_000]}", url)
 
     def _logo(self, candidates: list[str]) -> str | None:
         """The first of `candidates` (best first, at most `MAX_LOGO_PROBES`)

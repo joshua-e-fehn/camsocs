@@ -239,6 +239,11 @@ def _anchor_text(anchor: LexborNode) -> str:
     return text
 
 
+#: The least share of the body's text a lone <article> must hold to be
+#: read as the page's content.
+MIN_MAIN_SHARE = 0.3
+
+
 def parse_page(url: str, html: str) -> Page:
     """Parse `html` fetched from `url` (the final URL after redirects)."""
     page = Page(url=url)
@@ -320,6 +325,7 @@ def parse_page(url: str, html: str) -> Page:
     for node in tree.css(_DROP_FOR_TEXT):
         node.decompose()
     text = ""
+    body = _clean_text(tree.body.text(separator="", strip=False)) if tree.body else ""
     for selector in ("main", "[role=main]", "article"):
         nodes = tree.css(selector)
         # Several <article>s are a card grid or listing: the first card is
@@ -327,11 +333,14 @@ def parse_page(url: str, html: str) -> Page:
         main = nodes[0] if len(nodes) == 1 else None
         if main is not None:
             candidate = _clean_text(main.text(separator="", strip=False))
-            if len(candidate) >= MIN_MAIN_TEXT:
+            # A lone <article> holding a small part of the page (one post
+            # on a home page of welcome, sessions and contact) is not it.
+            small = selector == "article" and len(candidate) < MIN_MAIN_SHARE * len(body)
+            if len(candidate) >= MIN_MAIN_TEXT and not small:
                 text = candidate
                 break
-    if not text and tree.body is not None:
-        text = _clean_text(tree.body.text(separator="", strip=False))
+    if not text:
+        text = body
     page.text = text[:MAX_PAGE_TEXT]
     flat = " ".join(page.text.split())
     page.attributed_emails += [m.group("address") for m in _ATTRIBUTING_TEXT.finditer(flat)]

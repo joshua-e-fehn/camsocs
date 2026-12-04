@@ -123,3 +123,18 @@ def test_an_address_the_page_gives_as_the_societys_is_attributed() -> None:
         '<a href="mailto:ab123@cam.ac.uk">Alex</a></main></body></html>',
     )
     assert page.attributed_emails == ["cu.build.ai@gmail.com", "camsocsoc@gmail.com"]
+
+
+def test_a_lone_article_holding_little_of_the_page_is_not_the_page() -> None:
+    welcome = "Welcome to the Spanish Society. We hold weekly socials and talks. " * 8
+    post = "A past talk by a visiting speaker about politics and history. " * 2
+    page = parse_page(
+        HOME,
+        f"<html><body><section><p>{welcome}</p></section><article>{post}</article></body></html>",
+    )
+    assert "weekly socials" in page.text
+    # An article that is the page's content is still read alone.
+    page = parse_page(
+        HOME, f"<html><body><div>Menu</div><article><p>{welcome}</p></article></body></html>"
+    )
+    assert page.text.startswith("Welcome")

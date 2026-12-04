@@ -81,3 +81,31 @@ def test_a_whole_anchor_that_asks_to_join_is_strict() -> None:
         assert strict_join_anchor(text, words), text
     for text in ("Join our mailing list", "Join the team", "Join Oxford", "Why join?"):
         assert not strict_join_anchor(text, words), text
+
+
+def test_a_page_that_names_the_organisation_in_full_mentions_it() -> None:
+    from datetime import UTC, datetime
+
+    from camsocs_pipeline.sources.websites.enrich import Enricher
+    from camsocs_pipeline.sources.websites.site import SuText
+
+    law = Target("org-law-society", "Law Society")
+    page = Page(
+        url="https://www.culs.org.uk/",
+        title="Home",
+        text="The Cambridge University Law Society runs moots.",
+    )
+    assert Enricher._mentions(law, page)
+    other = Page(url="https://www.example.org/", title="Home", text="Moots for law students.")
+    assert not Enricher._mentions(law, other)
+    tcs = Target("org-tcs", "The Cambridge Student (TCS)")
+    assert Enricher._mentions(tcs, Page(url="https://x.org/", title="TCS", text="News."))
+    su = SuText(
+        url="https://www.cambridgesu.co.uk/organisation/cu3d/",
+        text="",
+        retrieved_at=datetime(2026, 12, 4, tzinfo=UTC),
+        content_sha256="0" * 64,
+    )
+    printing = Target("org-3d", "3D Printing Society", su=su)
+    page = Page(url="https://sites.google.com/view/cu3d/home", title="Home", text="Welcome!")
+    assert Enricher._mentions(printing, page)
