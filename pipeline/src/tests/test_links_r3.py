@@ -58,3 +58,16 @@ def test_a_hidden_link_whose_anchor_is_a_chat_platform_gives_the_platform() -> N
     # Any other link, or an anchor that says more than the platform: none.
     assert chat_anchor("https://other.org/x", "WhatsApp", same_site=False) is None
     assert chat_anchor("https://bit.ly/x1", "Message us on WhatsApp", same_site=False) is None
+
+
+def test_a_subscribe_links_base64_calendar_id_is_decoded() -> None:
+    import base64
+
+    from camsocs_pipeline.sources.websites.links import feed_of
+
+    cid = base64.b64encode(b"club123@group.calendar.google.com").decode().rstrip("=")
+    feed = feed_of(f"https://calendar.google.com/calendar/u/0?cid={cid}")
+    assert feed is not None and feed.value == "club123@group.calendar.google.com"
+    # An id that is no encoded address stays as given.
+    feed = feed_of("https://calendar.google.com/calendar/embed?src=abcdefghijklmnopqrstu")
+    assert feed is not None and feed.value == "abcdefghijklmnopqrstu"

@@ -28,6 +28,7 @@ rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
 
 from __future__ import annotations
 
+import base64
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -114,6 +115,21 @@ def _ical_path(segments: list[str]) -> bool:
     return False
 
 
+def _calendar_id(value: str) -> str:
+    """A Google Calendar id as its feed is addressed: a subscribe link's
+    ``cid=`` holds it base64-encoded ("Y2x1YkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t"
+    for ``club@group.calendar.google.com``), decoded here; any other value
+    as given."""
+    if "@" in value or not re.fullmatch(r"[A-Za-z0-9+/_-]{16,}={0,2}", value):
+        return value
+    padded = value + "=" * (-len(value) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode(padded.replace("+", "-").replace("/", "_")).decode()
+    except (ValueError, UnicodeDecodeError):
+        return value
+    return decoded if re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", decoded) else value
+
+
 def feed_of(url: str) -> Feed | None:
     parts = urlsplit(url)
     host = _host(url)
@@ -130,7 +146,7 @@ def feed_of(url: str) -> Feed | None:
             # its first "&": no calendar id.
             return None
         if source:
-            return Feed("google_calendar_ids", source[0])
+            return Feed("google_calendar_ids", _calendar_id(source[0]))
         match = re.search(r"/calendar/ical/([^/]+)/", path)
         if match:
             return Feed("google_calendar_ids", unquote(match.group(1)))
