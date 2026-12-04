@@ -158,6 +158,12 @@ class TargetResult:
     website: list[Observation] = field(default_factory=list)
     #: The website just read answered dead (404/410, a login wall, nothing).
     website_dead: bool = False
+    #: A stated website failed in a way that may pass (a 5xx, a timeout): no
+    #: dead-site claim unless it has failed for weeks (`enrich._website`).
+    transient_failure: bool = False
+    #: The dead-site claims such a failure earned after weeks, by page: lifted
+    #: again when its whole host is down (`enrich.enrich_all`).
+    lasting_failures: list[tuple[Observation, FieldObs]] = field(default_factory=list)
     linktree: list[Observation] = field(default_factory=list)
     partners: list[PartnerMention] = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)

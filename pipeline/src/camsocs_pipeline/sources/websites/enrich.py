@@ -28,7 +28,11 @@ website and/or a Linktree:
    sign-up links; join and termcard links; chat invites → ``chatChannels``
    (platform only, never the invite); a contact page's message form or a
    "contact us" form link → ``contactFormUrl``; the final URL → ``website``; HTTP
-   status and platform → ``orgInternal.websiteHealth``.
+   status and platform → ``orgInternal.websiteHealth``. A dead stated website
+   (404/410, a login wall, a name that does not resolve) gets a ``missing``
+   ``website`` claim; a failure that may pass (a 5xx, a timeout: `_transient`)
+   only once it has lasted `TRANSIENT_GRACE`, and never while its shared host
+   is down for several sites at once (`HOST_OUTAGE_SITES`).
 4. **LLM** (bulk model, prompt ``org_v1``) over the cleaned text of those
    pages (≤ 12k characters) → `extract.org.OrgExtraction`. Every value's
    quote is checked against the page text (`extract.evidence`) and the value
@@ -70,7 +74,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from html import unescape as html_unescape
 from io import BytesIO
 from typing import Any
@@ -140,6 +144,13 @@ logger = logging.getLogger(__name__)
 FRESH_FOR = timedelta(days=3)
 #: Further stated websites read when the first answers dead.
 MAX_FALLBACKS = 2
+#: A stated website failing in a way that may pass (`_transient`) is recorded
+#: dead only once it has failed this long without answering in between.
+TRANSIENT_GRACE = timedelta(days=14)
+#: This many sites of one host group failing that way in one run is an outage
+#: of the shared host (every ``*.soc.srcf.net`` site answering 500), not of
+#: any one society's site: none of them is recorded dead.
+HOST_OUTAGE_SITES = 3
 PARSER = "website"
 #: Hosts never fetched as a society's website: networks (links only, AGENTS.md),
 #: directories with their own harvesters, and talks.cam (§6).
@@ -240,10 +251,15 @@ def targets_from(
         # read first: it outranks what a register states, as its claim does.
         sites = [confirmed[key]] if confirmed and key in confirmed else []
         sites += [v for v in values.get("website", []) if isinstance(v, str)]
+        # A domain hint names a site only on a host that is its own: a bare
+        # shared host ("srcf.ucam.org", "sites.google.com") lost the path
+        # that made it a society's.
         sites += [
             o.identity.website_domain
             for o in observations
-            if o.identity.website_domain and "." in o.identity.website_domain
+            if o.identity.website_domain
+            and "." in o.identity.website_domain
+            and site_identity(o.identity.website_domain) is not None
         ]
         if seeds and key in seeds:
             sites.append(seeds[key])
@@ -470,7 +486,7 @@ class Enricher:
         return result
 
     def _health(self, home: Fetched, platform: str | None) -> dict[str, Any]:
-        status = home.result.status
+        status = home.result.status or _server_error(home.result)
         health: dict[str, Any] = {
             "last_status": status if status is not None else 0,
             "checked_at": int(when(home.result).timestamp() * 1000),
@@ -508,15 +524,30 @@ class Enricher:
             result.notes.append(f"{target.key}: {target.website} → {what} {status}".rstrip())
             dead = _dead_reason(home.result)
             result.website_dead = dead is not None
+            lasting = False
+            if dead is not None and _transient(home.result):
+                # A server error or a timeout may pass (a host's outage): the
+                # site is recorded dead only once it has failed for weeks.
+                result.transient_failure = True
+                since = self._failing_since(target.website)
+                lasting = since is not None and when(home.result) - since >= TRANSIENT_GRACE
+                if not lasting:
+                    result.notes.append(
+                        f"{target.key}: {target.website} failing since "
+                        f"{(since or when(home.result)).date()} — not recorded dead yet"
+                    )
+                    return
             if dead is not None:
                 # The stated website itself answered dead: say so from that
                 # URL (primary), so a register's stale link is not shown as a
                 # working site (AGENTS.md: a 404 is recorded as not_found).
                 at = self._stated_url_record(target, home, buckets)
-                buckets.add(
-                    at,
-                    missing_field("website", dead, extractor=f"{PARSER}.health", evidence=EVIDENCE),
+                claim = missing_field(
+                    "website", dead, extractor=f"{PARSER}.health", evidence=EVIDENCE
                 )
+                buckets.add(at, claim)
+                if lasting:
+                    result.lasting_failures.append((at, claim))
             return
         page = home.page
         if "noindex" in page.robots or "none" in page.robots:
@@ -596,6 +627,11 @@ class Enricher:
                 "read without the LLM"
             )
         self._llm(target, ai_pages, buckets, found, result)
+
+    def _failing_since(self, url: str) -> datetime | None:
+        """When the client's cache says `url` began failing (None if unknown)."""
+        failing_since = getattr(self.client, "failing_since", None)
+        return failing_since(url) if callable(failing_since) else None
 
     def _read_pages(
         self,
@@ -1052,14 +1088,27 @@ class Enricher:
 # --- helpers -----------------------------------------------------------------------------------
 
 
+#: Hosts that no longer resolve, by the host that still answers for them.
+#: ``srcf.ucam.org`` (SRCF's old name) has no address any more; its ``www.``
+#: name still redirects ``/<society>/`` to the society's site, as SRCF set it
+#: up (checked 2026-12-04: ``/curiding`` → curiding.soc.srcf.net, ``/ebc/`` →
+#: emmabc.org). The redirect's target gets every check a stated site gets.
+_RENAMED_HOSTS = {"srcf.ucam.org": "www.srcf.ucam.org"}
+
+
 def _clean_url(url: str) -> str:
     """A stated website without click-tracking parameters (and with ``&amp;``
-    decoded, as some directories leave it)."""
+    decoded, as some directories leave it), on a host that still answers
+    (`_RENAMED_HOSTS`)."""
     parts = urlsplit(html_unescape(url.strip()))
     query = "&".join(
         pair for pair in parts.query.split("&") if pair and not _TRACKING.match(_param_name(pair))
     )
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+    netloc = parts.netloc
+    host = netloc.lower()
+    if host in _RENAMED_HOSTS:
+        netloc = _RENAMED_HOSTS[host]
+    return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
 
 
 def _param_name(pair: str) -> str:
@@ -1084,6 +1133,57 @@ def _dead_reason(result: FetchResult) -> str | None:
     if result.outcome == "http_error" and (result.status or 0) >= 500:
         return "unreachable"
     return None
+
+
+#: A retried status that outlasted the retries ("HTTP 503"), or a 5xx.
+_SERVER_ERROR = re.compile(r"\bHTTP (5\d\d|429)\b|\banswered (5\d\d|429)\b")
+#: Transport failures that say nothing lasting about the site.
+_PASSING_TRANSPORT = re.compile(
+    r"timeout|timed out|connection reset|remoteprotocolerror|server disconnected", re.I
+)
+
+
+def _server_error(result: FetchResult) -> int | None:
+    """The 5xx (or 429) a failed fetch ended on, also when the retries ran out
+    and the client recorded it as ``unreachable`` ("HTTP 500")."""
+    if result.outcome == "http_error" and (result.status or 0) >= 500:
+        return result.status
+    match = _SERVER_ERROR.search(result.detail or "")
+    if match and result.outcome in ("unreachable", "disallowed_by_robots"):
+        return int(match.group(1) or match.group(2))
+    return None
+
+
+def _transient(result: FetchResult) -> bool:
+    """Whether a failed fetch may pass by itself: a server error, rate limit,
+    timeout or dropped connection (of the page or of its robots.txt). A name
+    that does not resolve, a refused connection, a 404 or a login wall are
+    verdicts on the site and are not."""
+    if _server_error(result) is not None:
+        return True
+    if result.outcome == "unreachable" or (
+        result.outcome == "disallowed_by_robots" and "unreachable" in (result.detail or "")
+    ):
+        return bool(_PASSING_TRANSPORT.search(result.detail or ""))
+    return False
+
+
+def _host_outage(results: list[TargetResult]) -> None:
+    """Sites of one host group failing transiently together (`HOST_OUTAGE_SITES`)
+    are the shared host's outage: their dead-site claims are lifted."""
+    failing = [result for result in results if result.transient_failure]
+    if len(failing) < HOST_OUTAGE_SITES:
+        return
+    for result in failing:
+        for record, claim in result.lasting_failures:
+            if claim in record.fields:
+                record.fields.remove(claim)
+        if result.lasting_failures:
+            result.notes.append(
+                f"{result.target.key}: {len(failing)} sites of its host fail — "
+                "a host outage, not recorded dead"
+            )
+        result.lasting_failures = []
 
 
 def _note_access(record: Observation, note: str) -> None:
@@ -1339,12 +1439,11 @@ def enrich_all(
         groups[host_group(target.website or target.linktree or "")].append(target)
 
     def run_group(members: list[Target]) -> list[TargetResult]:
-        out = []
-        for target in members:
-            done = enricher.enrich(target)
-            if on_done:
+        out = [enricher.enrich(target) for target in members]
+        _host_outage(out)
+        if on_done:
+            for done in out:
                 on_done(done)
-            out.append(done)
         return out
 
     results: list[TargetResult] = []

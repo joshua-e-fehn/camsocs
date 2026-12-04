@@ -871,6 +871,7 @@ class PoliteClient:
                 override=override,
                 last_modified=response.headers.get("last-modified") or meta.get("last_modified"),
             )
+            self._note_recovered(url)
             if override != meta.get("override"):
                 self._write_cache(
                     url,
@@ -920,6 +921,7 @@ class PoliteClient:
                 etag=response.headers.get("etag"),
                 last_modified=response.headers.get("last-modified"),
             )
+            self._note_recovered(url)
         return result
 
     def _result(
@@ -1020,13 +1022,59 @@ class PoliteClient:
             "status": result.status,
             "fetched_at": result.fetched_at,
             "detail": result.detail,
+            # When this run of failures began: carried over until a success
+            # (`_note_recovered`), so a reader can tell a day's outage from a
+            # site that has been failing for weeks (`failing_since`).
+            "first_failed_at": result.fetched_at,
         }
+        previous = _read_json(negative_path)
+        if previous is not None and not previous.get("recovered_at"):
+            started = previous.get("first_failed_at") or previous.get("fetched_at")
+            if isinstance(started, str):
+                record["first_failed_at"] = started
         if result.override:
             record["override"] = result.override
         _atomic_write(negative_path, (json.dumps(record, indent=2) + "\n").encode("utf-8"))
 
+    def _note_recovered(self, url: str) -> None:
+        """A success ends the run of failures the last-failure note records
+        (the note itself stays, so "was failing, now answers" is visible)."""
+        _body_path, meta_path = self.cache_paths(url)
+        negative_path = meta_path.with_suffix(".last-failure.json")
+        previous = _read_json(negative_path)
+        if previous is None or previous.get("recovered_at"):
+            return
+        previous["recovered_at"] = self._now().isoformat()
+        _atomic_write(negative_path, (json.dumps(previous, indent=2) + "\n").encode("utf-8"))
+
+    def failing_since(self, url: str) -> datetime | None:
+        """When the current run of failed fetches of `url` began (the first
+        failure since its last success), or None when its last fetch did not
+        fail or nothing is recorded. Reads the cache only."""
+        _body_path, meta_path = self.cache_paths(url)
+        record = _read_json(meta_path.with_suffix(".last-failure.json"))
+        if record is None or record.get("recovered_at"):
+            return None
+        started = record.get("first_failed_at") or record.get("fetched_at")
+        try:
+            moment = datetime.fromisoformat(started) if isinstance(started, str) else None
+        except ValueError:
+            return None
+        if moment is not None and moment.tzinfo is None:
+            moment = moment.replace(tzinfo=UTC)
+        return moment
+
 
 # --- helpers ------------------------------------------------------------------
+
+
+def _read_json(path: Path) -> dict | None:
+    """A small JSON note from the cache, or None if absent or unreadable."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _record(
