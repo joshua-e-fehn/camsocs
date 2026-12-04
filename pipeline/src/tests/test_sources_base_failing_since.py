@@ -84,3 +84,46 @@ def test_an_older_note_without_a_start_reads_its_own_date(tmp_path: Path) -> Non
         '"fetched_at": "2026-10-01T00:00:00+00:00", "detail": "HTTP 500"}'
     )
     assert polite.failing_since(URL) == datetime(2026, 10, 1, tzinfo=UTC)
+
+
+def test_an_older_note_ends_with_a_later_success_in_the_cache(tmp_path: Path, net) -> None:
+    # Review 2026-12-04: notes written before successes were marked carry no
+    # `recovered_at`; a 200 cached after the note still ends that run, so the
+    # next failure starts a new one (http://round.soc.srcf.net: 500 on 25 Oct,
+    # 200 on 2 Dec).
+    clock = Clock()
+    clock.at = datetime(2026, 12, 2, tzinfo=UTC)
+    polite = client(tmp_path, clock)
+    net.get("https://soc.example/robots.txt").respond(404)
+    page = net.get(URL)
+    page.respond(200, text="<html>back</html>", headers={"content-type": "text/html"})
+    _body, meta = polite.cache_paths(URL)
+    meta.parent.mkdir(parents=True)
+    note = meta.with_suffix(".last-failure.json")
+    legacy = (
+        '{"url": "https://soc.example/", "outcome": "unreachable", '
+        '"fetched_at": "2026-10-25T00:00:00+00:00", "detail": "HTTP 500"}'
+    )
+    note.write_text(legacy)
+    assert polite.fetch(URL).ok
+    # As the old code left it: a success that did not touch the note.
+    note.write_text(legacy)
+    assert polite.failing_since(URL) is None
+
+    clock.at = datetime(2026, 12, 5, tzinfo=UTC)
+    page.respond(500)
+    polite.fetch(URL)
+    assert polite.failing_since(URL) == clock.at
+
+
+def test_a_robots_txt_that_does_not_answer_starts_a_run_for_the_page(tmp_path: Path, net) -> None:
+    clock = Clock()
+    net.get("https://soc.example/robots.txt").respond(500)
+    net.get(URL).respond(500)
+    started = clock.at
+    for _week in range(5):
+        # A new client each run, as each harvest has (robots.txt is re-read).
+        result = client(tmp_path, clock).fetch(URL)
+        assert result.outcome == "disallowed_by_robots"
+        assert client(tmp_path, clock).failing_since(URL) == started
+        clock.at += timedelta(days=7)

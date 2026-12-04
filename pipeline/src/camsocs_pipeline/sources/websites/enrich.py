@@ -499,6 +499,7 @@ class Enricher:
         assert target.website is not None
         buckets = SiteRecords(target, "society_website")
         home = _fetch(self.client, "home", target.website)
+        result.home_answered = home.result.ok and home.result.detail != "fresh in cache"
         home_record = buckets.page(home)
         result.website = buckets.records
         outcome = home.result.outcome
@@ -510,7 +511,9 @@ class Enricher:
             home_record.fetch = None
             result.website = []
             return
-        if outcome == "disallowed_by_robots" and "unreachable" not in (home.result.detail or ""):
+        if outcome == "disallowed_by_robots" and not (
+            "unreachable" in (home.result.detail or "") or _server_error(home.result) is not None
+        ):
             result.stats.disallowed += 1
             result.notes.append(f"{target.key}: robots.txt disallows {target.website}")
             return
@@ -1169,10 +1172,15 @@ def _transient(result: FetchResult) -> bool:
 
 
 def _host_outage(results: list[TargetResult]) -> None:
-    """Sites of one host group failing transiently together (`HOST_OUTAGE_SITES`)
-    are the shared host's outage: their dead-site claims are lifted."""
+    """Sites of one host group failing transiently together are the shared
+    host's outage: their dead-site claims are lifted. Together means at least
+    `HOST_OUTAGE_SITES` of them and at least as many as the group's sites
+    that answered in the same run, so a few sites broken for good on a big
+    shared host (``*.soc.srcf.net``) do not excuse each other while the rest
+    of it answers."""
     failing = [result for result in results if result.transient_failure]
-    if len(failing) < HOST_OUTAGE_SITES:
+    answered = sum(1 for result in results if result.home_answered)
+    if len(failing) < HOST_OUTAGE_SITES or len(failing) < answered:
         return
     for result in failing:
         for record, claim in result.lasting_failures:

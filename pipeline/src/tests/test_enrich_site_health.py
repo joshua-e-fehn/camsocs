@@ -176,3 +176,54 @@ def test_a_domain_hint_naming_only_a_shared_host_is_no_website() -> None:
     # A society's own domain hint is still read as a fallback.
     (target,), _ = targets_from([stated("https://a.example/x", domain="quokkasoc.example")])
     assert target.fallbacks == ["https://quokkasoc.example"]
+
+
+def test_a_whole_server_down_for_weeks_robots_txt_included_is_recorded_dead(
+    tmp_path: Path, net
+) -> None:
+    # Review 2026-12-04: a robots.txt 500 used to leave no failure note, so
+    # the grace never ran out and such a site was never recorded dead.
+    net.get("https://cuquokka.soc.example/robots.txt").respond(500)
+    net.get("https://cuquokka.soc.example/").respond(500)
+    at = [datetime(2026, 11, 1, tzinfo=UTC)]
+    target = Target(
+        key="org-quokka", name="Quokka Society", website="https://cuquokka.soc.example/"
+    )
+    claims: list[list[tuple[str | None, str | None]]] = []
+    for _week in range(4):
+        client = PoliteClient(
+            user_agent=UA,
+            cache_dir=tmp_path / "cache",
+            min_interval=0.0,
+            max_retries=0,
+            sleep=lambda _s: None,
+            now=lambda: at[0],
+        )
+        result = Enricher(client, None).enrich(target)
+        assert result.transient_failure
+        claims.append([(o.field, o.missing_reason) for r in result.website for o in r.fields])
+        at[0] += timedelta(days=7)
+    # Day 0, 7, 14 (the grace has run out), 21.
+    assert claims[:2] == [[], []]
+    assert claims[2] == [("website", "unreachable")]
+    assert claims[3] == [("website", "unreachable")]
+
+
+def answered(key: str) -> TargetResult:
+    result = TargetResult(Target(key=key, name=key, website=f"https://{key}.soc.example/"))
+    result.home_answered = True
+    return result
+
+
+def test_a_few_failing_sites_on_a_host_whose_others_answer_are_no_outage() -> None:
+    # Three SRCF sites broken for good must not excuse each other while the
+    # rest of SRCF answers in the same run.
+    failing = [lasting("cultc"), lasting("cukbs"), lasting("curlfc")]
+    _host_outage([*failing, *(answered(f"ok{i}") for i in range(10))])
+    assert all(len(r.website[0].fields) == 1 for r in failing)
+
+
+def test_most_of_a_host_failing_together_is_an_outage() -> None:
+    failing = [lasting(f"down{i}") for i in range(6)]
+    _host_outage([*failing, *(answered(f"ok{i}") for i in range(4))])
+    assert all(r.website[0].fields == [] for r in failing)

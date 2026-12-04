@@ -164,6 +164,9 @@ class TargetResult:
     #: The dead-site claims such a failure earned after weeks, by page: lifted
     #: again when its whole host is down (`enrich.enrich_all`).
     lasting_failures: list[tuple[Observation, FieldObs]] = field(default_factory=list)
+    #: Its home page answered in this run (not served fresh from the cache):
+    #: counted against a host's failing sites (`enrich._host_outage`).
+    home_answered: bool = False
     linktree: list[Observation] = field(default_factory=list)
     partners: list[PartnerMention] = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)

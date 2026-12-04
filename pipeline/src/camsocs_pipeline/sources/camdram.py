@@ -482,16 +482,24 @@ def contact_form_observation(
     """``contactFormUrl`` from the society's Camdram page, when it links the
     society's message form (module docstring); None when the page is not read
     or links none."""
+    return _contact_form(society_record, client)[0]
+
+
+def _contact_form(
+    society_record: Observation, client: PoliteClient
+) -> tuple[Observation | None, FetchResult | None]:
+    """`contact_form_observation`, with the fetch of the page (None when no
+    page was asked for), so the harvest counts only real requests."""
     slug = society_record.identity.camdram_slug
     if not slug:
-        return None
+        return None, None
     page = SOCIETY_PAGE.format(slug=slug)
     result = client.fetch(page, fresh_for=PAGE_FRESH_FOR)
     if not result.ok:
-        return None
+        return None, result
     form = contact_form_url(result.text, slug)
     if form is None:
-        return None
+        return None, result
     return Observation(
         source_type="camdram",
         source_key=f"{slug}/page",
@@ -508,7 +516,7 @@ def contact_form_observation(
                 value_raw="Camdram's message form for the society",
             )
         ],
-    )  # fmt: skip
+    ), result  # fmt: skip
 
 
 def harvest(client: PoliteClient, limit: int | None = None) -> Harvest:
@@ -541,8 +549,13 @@ def harvest(client: PoliteClient, limit: int | None = None) -> Harvest:
             continue
         out.add(observation)
         if not any(f.field == "isCounterpart" and f.value is True for f in observation.fields):
-            form = contact_form_observation(observation, client)
-            out.fetched += 1
+            form, page = _contact_form(observation, client)
+            if (
+                page is not None
+                and page.detail != "fresh in cache"
+                and page.outcome != "disallowed_by_robots"
+            ):
+                out.fetched += 1
             if form is not None:
                 out.add(form)
     forms = sum(1 for o in out.observations if o.source_key.endswith("/page"))

@@ -4,6 +4,8 @@ and accounts here are fictional."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from camsocs_pipeline.sources import camdram
 from camsocs_pipeline.sources.camdram import contact_form_url, description_socials
 from tests.seedkit import FakeClient, fixture, ok
@@ -142,3 +144,15 @@ def test_description_socials_reach_the_society_observation() -> None:
         ("camdram.societies.description_socials", "https://www.instagram.com/wombatplayers/")
     ]
     assert record.identity.instagram_handle == "wombatplayers"
+
+
+def test_a_society_page_served_from_the_cache_is_not_counted_as_fetched() -> None:
+    eadc = camdram.SOCIETY_PAGE.format(slug="example-amateur-dramatic-club")
+    page = ok(eadc, PAGE.format(slug="example-amateur-dramatic-club", name="EADC"))
+    pages = {URL: ok(URL, fixture("camdram_societies.json"), ctype="application/json")}
+    live = camdram.harvest(FakeClient({**pages, eadc: page}))
+    cached = camdram.harvest(
+        FakeClient({**pages, eadc: replace(page, from_cache=True, detail="fresh in cache")})
+    )
+    # The same pages asked for; one fewer real request when one came from the cache.
+    assert cached.fetched == live.fetched - 1

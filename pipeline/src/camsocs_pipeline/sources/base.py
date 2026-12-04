@@ -538,7 +538,14 @@ class PoliteClient:
                 note = None if policy.unreachable else robots_override_note(current, purpose)
                 if note is None:
                     reason = policy.blanket_disallow or "disallowed by robots.txt"
-                    return self._result(url, current, "disallowed_by_robots", None, detail=reason)
+                    result = self._result(url, current, "disallowed_by_robots", None, detail=reason)
+                    if policy.unreachable:
+                        # Not read because its host's robots.txt did not
+                        # answer (a 5xx, a timeout): a failure of the page's
+                        # host, noted so a lasting one is told from a passing
+                        # one (`failing_since`).
+                        self._record_negative(url, result)
+                    return result
                 override = note
 
             conditional = cached if current == url else None
@@ -890,9 +897,12 @@ class PoliteClient:
             self._record_negative(url, result)
             return result
         if not 200 <= status < 300:
-            return self._result(
+            result = self._result(
                 url, final_url, "http_error", status, detail=f"HTTP {status}", override=override
             )
+            if status >= 500:
+                self._record_negative(url, result)
+            return result
 
         body = response.content
         if len(body) > MAX_BYTES:
@@ -1027,11 +1037,9 @@ class PoliteClient:
             # site that has been failing for weeks (`failing_since`).
             "first_failed_at": result.fetched_at,
         }
-        previous = _read_json(negative_path)
-        if previous is not None and not previous.get("recovered_at"):
-            started = previous.get("first_failed_at") or previous.get("fetched_at")
-            if isinstance(started, str):
-                record["first_failed_at"] = started
+        started = self._open_run_start(meta_path, _read_json(negative_path))
+        if started is not None:
+            record["first_failed_at"] = started
         if result.override:
             record["override"] = result.override
         _atomic_write(negative_path, (json.dumps(record, indent=2) + "\n").encode("utf-8"))
@@ -1052,20 +1060,46 @@ class PoliteClient:
         failure since its last success), or None when its last fetch did not
         fail or nothing is recorded. Reads the cache only."""
         _body_path, meta_path = self.cache_paths(url)
-        record = _read_json(meta_path.with_suffix(".last-failure.json"))
-        if record is None or record.get("recovered_at"):
+        started = self._open_run_start(
+            meta_path, _read_json(meta_path.with_suffix(".last-failure.json"))
+        )
+        return _moment(started) if started is not None else None
+
+    @staticmethod
+    def _open_run_start(meta_path: Path, note: dict | None) -> str | None:
+        """When the run of failures a last-failure `note` records began, or
+        None once it has ended: marked recovered (`_note_recovered`), or —
+        for a note written before success was marked — the cache meta holds a
+        successful fetch made after the note's failure."""
+        if note is None or note.get("recovered_at"):
             return None
-        started = record.get("first_failed_at") or record.get("fetched_at")
-        try:
-            moment = datetime.fromisoformat(started) if isinstance(started, str) else None
-        except ValueError:
+        started = note.get("first_failed_at") or note.get("fetched_at")
+        if not isinstance(started, str):
             return None
-        if moment is not None and moment.tzinfo is None:
-            moment = moment.replace(tzinfo=UTC)
-        return moment
+        failed = _moment(note.get("fetched_at")) or _moment(started)
+        meta = _read_json(meta_path)
+        if meta is not None and failed is not None:
+            succeeded = meta.get("outcome") in ("fetched", "unchanged") or (
+                isinstance(meta.get("status"), int) and meta["status"] < 400
+            )
+            answered = _moment(meta.get("fetched_at"))
+            if succeeded and answered is not None and answered > failed:
+                return None
+        return started
 
 
 # --- helpers ------------------------------------------------------------------
+
+
+def _moment(value: object) -> datetime | None:
+    """An ISO timestamp from a cache note (naive ones read as UTC), or None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 def _read_json(path: Path) -> dict | None:
