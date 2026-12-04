@@ -3,6 +3,7 @@ against pages recorded live on 2026-10-07 (src/tests/fixtures/su/)."""
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -344,3 +345,202 @@ def test_academic_years_turn_over_on_1_july_in_london() -> None:
     assert academic_year_of(datetime(2026, 6, 30, 22, 59, tzinfo=UTC)) == "2025-26"
     assert academic_year_of(datetime(2026, 6, 30, 23, 0, tzinfo=UTC)) == "2026-27"
     assert academic_year_of(datetime(2027, 1, 19, tzinfo=UTC)) == "2026-27"
+
+
+# --- links and lists said in words (SU text into the org reading) ---------------------------
+
+PROFILE_URL = "https://www.cambridgesu.co.uk/organisation/99999/"
+
+
+def described(long: str, short: str = "") -> dict[str, FieldObs]:
+    """The observation's fields for a profile with these descriptions."""
+    html = (
+        "<html><body><h1>Test Society</h1>"
+        f'<p class="mslwidget grp-shrt-desc">{short}</p>'
+        f'<div class="grp-lng-desc">{long}</div></body></html>'
+    )
+    entry = DirectoryEntry(
+        su_id="99999",
+        name="Test Society",
+        profile_url=PROFILE_URL,
+        su_slug=None,
+        category=None,
+        logo_url=None,
+    )
+    return fields(profile_observation(entry, parse_profile(html, PROFILE_URL), page(PROFILE_URL)))
+
+
+def test_an_invite_pasted_as_text_gives_its_platform_never_the_url() -> None:
+    observed = described(
+        "<p>Come along, and join the Discord server (https://discord.gg/abcDEF12) for updates.</p>"
+    )
+    assert observed["chatChannels"].value == [{"platform": "discord"}]
+    assert observed["chatChannels"].extractor == "su_profile.chat"
+    assert "discord.gg/abcDEF12" not in json.dumps([f.model_dump() for f in observed.values()])
+
+
+def test_a_bare_domain_in_text_is_not_read_as_a_link() -> None:
+    observed = described("<p>Our list lives at lists.cam.ac.uk/sympa/info/soc-test now.</p>")
+    assert "mailingList" not in observed
+
+
+def test_a_form_in_a_mailing_list_paragraph_is_the_list_sign_up() -> None:
+    observed = described(
+        "<p>To join our mailing list, click this link:https://forms.gle/AbCdEf123?usp=sf_link</p>"
+    )
+    assert observed["mailingList"].value == {
+        "platform": "other",
+        "signupUrl": "https://forms.gle/AbCdEf123",
+    }
+    assert observed["mailingList"].extractor == "su_profile.mailing_list.form"
+    # Read from SU wording: the list the society's own website links
+    # (primary) outranks it instead of tying with it.
+    assert observed["mailingList"].evidence == "secondary"
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        # A newsletter named in one sentence, an unrelated form in the next.
+        "<div>Read our termly newsletter on Instagram.<br>Want to run for committee? "
+        'Apply here: <a href="https://forms.gle/AbCdEf123">application form</a></div>',
+        "<p>We publish a newsletter each term. Feedback form: https://forms.gle/Feedback99</p>",
+        # Same sentence, but the form is for something else.
+        "<p>Subscribe to our newsletter and apply for the bursary here: "
+        "https://forms.gle/Bursary1</p>",
+        # List wording and a form, but no way onto the list.
+        "<p>Our mailing list goes out weekly: https://forms.gle/Order77 is for stash.</p>",
+    ],
+)
+def test_a_form_for_another_purpose_is_no_list(html: str) -> None:
+    assert "mailingList" not in described(html)
+
+
+def test_a_form_on_its_own_after_a_list_sentence_is_the_list_sign_up() -> None:
+    observed = described(
+        "<p>Sign up to our mailing list here! https://docs.google.com/forms/d/e/1FAIpQ/viewform</p>"
+    )
+    assert observed["mailingList"].value == {
+        "platform": "other",
+        "signupUrl": "https://docs.google.com/forms/d/e/1FAIpQ/viewform",
+    }
+
+
+def test_an_anchor_that_names_the_list_wins_among_several_forms() -> None:
+    observed = described(
+        '<p>Sign up to <a href="https://forms.gle/List1">our mailing list</a> or fill in '
+        '<a href="https://forms.gle/Member2">the membership form</a>.</p>'
+    )
+    assert observed["mailingList"].value["signupUrl"] == "https://forms.gle/List1"
+
+
+def test_two_unnamed_forms_beside_mailing_list_wording_are_left_alone() -> None:
+    observed = described(
+        "<p>Our mailing list and our membership form: "
+        '<a href="https://forms.gle/One1">here</a> and <a href="https://forms.gle/Two2">here</a>.</p>'
+    )
+    assert "mailingList" not in observed
+
+
+def test_a_form_outside_any_mailing_list_wording_is_no_list() -> None:
+    observed = described(
+        '<p>Sign up for the trials <a href="https://forms.gle/Trial1">here</a>.</p>'
+        "<p>We also have a newsletter.</p>"
+    )
+    assert "mailingList" not in observed
+
+
+def test_a_real_list_link_outranks_a_form_and_wording() -> None:
+    observed = described(
+        "<p>Join our mailing list: https://forms.gle/Form1</p>"
+        '<p>Or <a href="https://lists.cam.ac.uk/sympa/subscribe/soc-test">subscribe</a>.</p>'
+    )
+    assert observed["mailingList"].value == {
+        "platform": "sympa",
+        "signupUrl": "https://lists.cam.ac.uk/sympa/subscribe/soc-test",
+    }
+    assert observed["mailingList"].extractor == "su_profile.mailing_list"
+
+
+def test_the_sympa_search_page_says_the_list_is_on_sympa_without_a_url() -> None:
+    observed = described(
+        "<p>To access our mailing list, search for 'Test' at "
+        "https://lists.cam.ac.uk/sympa/search_list_request and click subscribe.</p>"
+    )
+    assert observed["mailingList"].value == {"platform": "sympa"}
+    assert observed["mailingList"].extractor == "su_profile.mailing_list.sympa_search"
+    # A URL-less Sympa reading never ties with a site's real sign-up URL.
+    assert observed["mailingList"].evidence == "secondary"
+    # Without mailing-list wording the Sympa page says nothing.
+    other = described("<p>See https://lists.cam.ac.uk/sympa/search_list_request for help.</p>")
+    assert "mailingList" not in other
+
+
+def test_the_su_membership_named_as_the_way_onto_the_list_is_a_secondary_list() -> None:
+    observed = described(
+        "<p>We volunteer locally. If you'd like to be on our mailing list, please do get a "
+        "free membership on the SU website!</p>"
+    )
+    listing = observed["mailingList"]
+    assert listing.value == {"platform": "other", "signupUrl": PROFILE_URL}
+    assert listing.evidence == "secondary"
+    assert listing.extractor == "su_profile.mailing_list.membership"
+    assert listing.value_raw.startswith("If you'd like to be on our mailing list")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Our membership is free and we encourage you to sign up to our mailing list.",
+        "Our mailing list is open to everyone, and you can also get a membership for £3 "
+        "which gives discounts.",
+        "Join our mailing list! Members who buy a membership get cheaper tickets.",
+    ],
+)
+def test_a_membership_beside_a_mailing_list_is_no_list_route(text: str) -> None:
+    assert "mailingList" not in described(f"<p>{text}</p>")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If you would like to join our mailing list, please add a membership to your basket "
+        "- it's completely free.",
+        'If you would like to sign up to our mailing list, please "buy" the Standard '
+        "Membership (£0.00) at the top of this page.",
+        "Please get a free membership to join our mailing list.",
+    ],
+)
+def test_the_membership_given_as_the_way_onto_the_list_is_read(text: str) -> None:
+    observed = described(f"<p>{text}</p>")
+    assert observed["mailingList"].extractor == "su_profile.mailing_list.membership"
+
+
+def test_a_chat_said_in_words_is_an_inferred_channel() -> None:
+    observed = described(
+        "<p>Join our Whatsapp community and follow our Instagram for event announcements.</p>"
+    )
+    chats = observed["chatChannels"]
+    assert chats.value == [{"platform": "whatsapp"}]
+    assert chats.status == "inferred"
+    assert chats.extractor == "su_profile.chat.mention"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Join the University Discord server to meet people.",
+        "Unlike other WhatsApp groups, we meet in person.",
+        "Join our mailing list. Our WhatsApp group is for members.",
+    ],
+)
+def test_a_platform_named_without_our_channel_is_no_channel(text: str) -> None:
+    assert "chatChannels" not in described(f"<p>{text}</p>")
+
+
+def test_an_invite_link_outranks_a_mention() -> None:
+    observed = described(
+        '<p>Join our WhatsApp group!</p><p><a href="https://discord.gg/xyz123">Discord</a></p>'
+    )
+    assert observed["chatChannels"].value == [{"platform": "discord"}]
+    assert observed["chatChannels"].status is None

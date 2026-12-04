@@ -135,20 +135,23 @@ class OrgProfile:
         withheld), then the registers' names. Never a value a model wrote."""
         out: list[tuple[Observation, str]] = []
         for source_type in TEXT_SOURCES:
-            record = self.record(source_type)
-            if record is None:
-                continue
-            parts = [record.identity.name]
-            for obs in record.fields:
-                if (
-                    obs.field in ("shortDescription", "description")
-                    and obs.method == "parser"
-                    and isinstance(obs.value, str)
-                ):
-                    parts.append(obs.value)
-            text = "\n".join(dict.fromkeys(part.strip() for part in parts if part.strip()))
-            if len(parts) > 1:
-                out.append((record, text[:TEXT_LIMIT]))
+            # The source's record that publishes a description: enrich's
+            # reading of the SU text is an `su_profile` record too, without one.
+            for record in self.records:
+                if record.source_type != source_type:
+                    continue
+                parts = [record.identity.name]
+                for obs in record.fields:
+                    if (
+                        obs.field in ("shortDescription", "description")
+                        and obs.method == "parser"
+                        and isinstance(obs.value, str)
+                    ):
+                        parts.append(obs.value)
+                text = "\n".join(dict.fromkeys(part.strip() for part in parts if part.strip()))
+                if len(parts) > 1:
+                    out.append((record, text[:TEXT_LIMIT]))
+                    break
         for source_type in NAME_SOURCES:
             record = self.record(source_type)
             if record is not None and all(record is not r for r, _ in out):

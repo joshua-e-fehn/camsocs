@@ -15,6 +15,15 @@ Free text the model *wrote* (a summary, a "neutral sentence") is ``inferred``
 even when its quote is verbatim: the quote supports the gist, not the words.
 Only text that is itself on the page is ``found`` (`FREE_TEXT_FIELDS`).
 
+The SU profile's text, which the model reads in a call of its own, is a
+page whose readings are the SU profile's: source type ``su_profile``,
+``secondary`` evidence (an SU description can be years old, so the
+society's own pages outrank it), and only the practical fields
+(`SU_FIELDS`) and sessions — never committee members, partners, needs,
+descriptions or facets. An SU text that names an earlier academic year
+gives no sessions or trials (`names_past_year`). Were it ever read with the
+society's pages, a quote both hold would be theirs (`locate`).
+
 Every reading of a site restates every LLM field for every page it read: a
 page that gave a value this time gets it, one that did not gets a
 ``not_found`` (``not_published`` where the value was withheld because it names
@@ -27,6 +36,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
@@ -35,10 +45,13 @@ from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
+from camsocs_pipeline.sources.su import academic_year_of
 from camsocs_pipeline.sources.websites.links import chat_invite, mailing_list_of
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
+    SU_EVIDENCE,
+    SU_PROFILE,
     Fetched,
     PartnerMention,
     SiteRecords,
@@ -71,6 +84,46 @@ LLM_FIELDS = (
     "mailingList",
     "chatChannels",
 )
+
+#: Fields a reading of the SU profile's text may claim (besides sessions),
+#: attributed to that profile (`su_profile`, secondary). Descriptions are the
+#: harvest's own; categories and the other facets are classify's.
+SU_FIELDS = (
+    "howToJoin",
+    "timeCommitment",
+    "accessibilityNote",
+    "beginnerFriendly",
+    "membership",
+    "trials",
+)
+
+#: SU-text fields that describe one year's arrangements: not read from an
+#: SU text that names an earlier academic year (`names_past_year`); nor are
+#: its sessions.
+SU_DATED_FIELDS = ("trials",)
+
+#: A year in text, unless it dates the society's history ("founded in 1998",
+#: "since 2015"), which says nothing about when the text was written.
+_YEAR = re.compile(r"\b(20[0-9]{2})\b")
+_HISTORY = re.compile(
+    r"(found|establish|since|formed|began|begun|started|created|history|anniversary|origin)"
+    r"\w*\W+(\w+\W+){0,3}$",
+    re.IGNORECASE,
+)
+
+
+def names_past_year(text: str, retrieved_at: datetime) -> bool:
+    """Whether `text` names a year before the academic year it was read in
+    ("2020" or "2025-26" read in 2026-27), other than a founding year."""
+    current = int(academic_year_of(retrieved_at)[:4])
+    for match in _YEAR.finditer(text):
+        year = int(match.group(1))
+        if year >= current or _HISTORY.search(text[max(0, match.start() - 60) : match.start()]):
+            continue
+        # "2025-26" read in 2026-27 is past; "2026-27" starts with the current year.
+        return True
+    return False
+
 
 #: Fields only the sports-club reading claims (and restates).
 SPORT_FIELDS = ("sport.genderCategories", "sport.venues", "sport.kitCostNote")
@@ -317,19 +370,51 @@ class ExtractionMapper:
         self.deterministic = frozenset(found)
         #: field → page whose value was withheld (names someone / an address).
         self.withheld: dict[str, str] = {}
+        #: The SU profile's text read with the pages (`SiteRecords.su_page`).
+        self.su_urls = {page.url for page in pages if page.kind == SU_PROFILE}
+        #: SU texts that name an earlier academic year ("Freshers' Fair 2020",
+        #: "Summer 2021"): written for a year now past, so their sessions and
+        #: trials are not read as current (nothing outranks them for an
+        #: organisation with only an SU profile).
+        self.stale_su = {
+            url
+            for url in self.su_urls
+            if names_past_year(self.texts[url], buckets.by_url[url].retrieved_at)
+        }
 
     # -- attribution ---------------------------------------------------------------------
 
     def locate(self, quote: str | None) -> tuple[str, EvidenceMatch]:
-        """The page holding `quote` (exact first), else the home page / ABSENT."""
-        best: tuple[str, EvidenceMatch] | None = None
-        for url, text in self.texts.items():
-            match = check_quote(quote, text)
-            if match is EvidenceMatch.EXACT:
-                return url, match
-            if match is EvidenceMatch.NORMALISED and best is None:
-                best = (url, match)
-        return best or (self.home, EvidenceMatch.ABSENT)
+        """The page holding `quote` (exact first), else the home page / ABSENT.
+        The society's own pages come before its SU text: a quote both hold
+        is the site's."""
+        for group in (
+            [url for url in self.texts if url not in self.su_urls],
+            [url for url in self.texts if url in self.su_urls],
+        ):
+            best: tuple[str, EvidenceMatch] | None = None
+            for url in group:
+                match = check_quote(quote, self.texts[url])
+                if match is EvidenceMatch.EXACT:
+                    return url, match
+                if match is EvidenceMatch.NORMALISED and best is None:
+                    best = (url, match)
+            if best is not None:
+                return best
+        return self.home, EvidenceMatch.ABSENT
+
+    def origin(self, url: str) -> tuple[str, str]:
+        """(source type, evidence) of what is read at `url`: the SU text's
+        readings are the SU profile's and secondary."""
+        if url in self.su_urls:
+            return SU_PROFILE, SU_EVIDENCE
+        return self.buckets.by_url[url].source_type, EVIDENCE
+
+    def allowed(self, name: str, url: str) -> bool:
+        """Whether a value of `name` read at `url` is kept (`SU_FIELDS`)."""
+        if url in self.stale_su and name in SU_DATED_FIELDS:
+            return False
+        return url not in self.su_urls or name in SU_FIELDS
 
     def put(
         self,
@@ -348,15 +433,18 @@ class ExtractionMapper:
         if value is None or name in self.found:
             return
         url, _match = self.locate(quote)
+        if not self.allowed(name, url):
+            return
+        source_type, evidence = self.origin(url)
         obs = llm_field(
             name,
             value,
             quote=quote,
             source_text=self.texts[url],
-            source_type="society_website",
+            source_type=source_type,
             model=self.call.model,
             prompt_version=self.call.prompt_version,
-            evidence=EVIDENCE,
+            evidence=evidence,
         )
         if name in FREE_TEXT_FIELDS and not _on_page(value, self.texts[url]):
             # The quote is there; these words are the model's. A summary is
@@ -385,18 +473,21 @@ class ExtractionMapper:
     def put_items(self, name: str, items: list[tuple[Any, str]], *, no_links: bool = False) -> None:
         """A list value, item by item (`llm_items_field`); ``no_links`` as in
         `put`."""
+        # Items quoted from the SU text are not this reading's to claim.
+        items = [item for item in items if self.allowed(name, self.locate(item[1])[0])]
         if not items or name in self.found:
             return
         votes = Counter(self.locate(quote)[0] for _value, quote in items)
         url = votes.most_common(1)[0][0]
+        source_type, evidence = self.origin(url)
         obs = llm_items_field(
             name,
             items,
             source_texts=list(self.texts.values()),
-            source_type="society_website",
+            source_type=source_type,
             model=self.call.model,
             prompt_version=self.call.prompt_version,
-            evidence=EVIDENCE,
+            evidence=evidence,
         )
         if no_links:
             obs.evidence_quote = _withhold_links(obs.evidence_quote)
@@ -462,7 +553,7 @@ class ExtractionMapper:
             for tag in x.tags
             if _KEBAB.match(tag.strip().lower()) and len(tag) <= 40
         ]
-        if tags and "tags" not in self.found:
+        if tags and "tags" not in self.found and self.home not in self.su_urls:
             self.buckets.add(
                 self.home,
                 llm_field(
@@ -496,7 +587,8 @@ class ExtractionMapper:
             # Who may join and what a fee note says are the model's words:
             # found only when those words are on the page, tiers or not.
             composed = tuple(value[k] for k in ("eligibility", "feeNote") if value and k in value)
-            self.put("membership", value, x.membership.evidence_quote, composed=composed)
+            if self.membership_said(value, x.membership.evidence_quote):
+                self.put("membership", value, x.membership.evidence_quote, composed=composed)
             if value is not None:
                 return
         join = x.how_to_join
@@ -507,7 +599,13 @@ class ExtractionMapper:
             return
         if eligibility := self.public_text(quote, 300, names_ok=True):
             value = {"tiers": [], "automatic": True, "eligibility": eligibility}
-            self.put("membership", value, quote)
+            if self.membership_said(value, quote):
+                self.put("membership", value, quote)
+
+    def membership_said(self, value: dict[str, Any] | None, quote: str | None) -> bool:
+        """A membership reading of the society's own pages is kept; one quoted
+        from its SU text only when it says something (`_says_membership`)."""
+        return self.locate(quote)[0] not in self.su_urls or _says_membership(value, quote)
 
     def trials(self, x: OrgExtraction) -> None:
         """Trials as the model read them. A reading that says no trials are
@@ -647,12 +745,13 @@ class ExtractionMapper:
                 continue
             for url in self.texts:
                 record = self.buckets.by_url[url]
-                if any(obs.field == name for obs in record.fields):
+                if not self.allowed(name, url) or any(obs.field == name for obs in record.fields):
                     continue
                 reason = "not_published" if self.withheld.get(name) == url else "not_found"
                 absent = missing_field(
-                    name, reason, extractor=self.call.model, evidence=EVIDENCE, method="llm"
-                )
+                    name, reason, extractor=self.call.model, evidence=self.origin(url)[1],
+                    method="llm",
+                )  # fmt: skip
                 absent.prompt_version = self.call.prompt_version
                 self.buckets.add(url, absent)
 
@@ -695,7 +794,7 @@ class ExtractionMapper:
             if not title:
                 continue
             url, match = self.locate(session.evidence_quote)
-            if match is EvidenceMatch.ABSENT:
+            if match is EvidenceMatch.ABSENT or url in self.stale_su:
                 continue
             day = DAYS.index(session.day) if session.day else None
             start = (
@@ -721,23 +820,24 @@ class ExtractionMapper:
             values["termScope"] = session.term_scope
             values["note"] = self.public_text(session.note, 500, names_ok=True)
             page = self.buckets.by_url[url]
+            source_type, evidence = self.origin(url)
             fields = [
                 llm_field(
                     name,
                     value,
                     quote=session.evidence_quote,
                     source_text=self.texts[url],
-                    source_type="society_website",
+                    source_type=source_type,
                     model=self.call.model,
                     prompt_version=self.call.prompt_version,
-                    evidence=EVIDENCE,
+                    evidence=evidence,
                 )
                 for name, value in values.items()
                 if value is not None
             ]
             self.buckets.records.append(
                 Observation(
-                    source_type="society_website",
+                    source_type=source_type,
                     source_key=f"{url}#session:{key}",
                     source_url=url,
                     retrieved_at=page.retrieved_at,
@@ -756,7 +856,7 @@ class ExtractionMapper:
             seen: set[str] = set()
             for item in items:
                 url, match = self.locate(item.evidence_quote)
-                if match is EvidenceMatch.ABSENT or item.item in seen:
+                if match is EvidenceMatch.ABSENT or item.item in seen or url in self.su_urls:
                     continue
                 seen.add(item.item)
                 entries = self.buckets.by_url[url].broker.setdefault(kind, [])
@@ -780,6 +880,7 @@ class ExtractionMapper:
             url, match = self.locate(partner.evidence_quote)
             if (
                 match is EvidenceMatch.ABSENT
+                or url in self.su_urls
                 or check_quote(name, self.texts[url]) is EvidenceMatch.ABSENT
             ):
                 continue
@@ -805,6 +906,17 @@ class ExtractionMapper:
                 PartnerMention(record, relationship, partner.evidence_quote, self.texts[url])
             )
             self.result.stats.partners += 1
+
+
+def _says_membership(value: dict[str, Any] | None, quote: str | None) -> bool:
+    """An SU text's membership reading is kept only when it says something:
+    a price or a stated period, or the quote speaks of membership (not just
+    "open to all")."""
+    if not value:
+        return False
+    tiers = value.get("tiers", [])
+    stated = any("pricePence" in tier or "period" in tier for tier in tiers)
+    return stated or bool(quote and re.search(r"\bmember", quote, re.IGNORECASE))
 
 
 def _names(name: str, text: str) -> bool:
@@ -984,4 +1096,4 @@ def _plausible_name(name: str) -> bool:
     )
 
 
-__all__ = ["FREE_TEXT_FIELDS", "LLM_FIELDS", "PEOPLE_PAGES", "ExtractionMapper"]
+__all__ = ["FREE_TEXT_FIELDS", "LLM_FIELDS", "PEOPLE_PAGES", "SU_FIELDS", "ExtractionMapper"]

@@ -3,9 +3,11 @@ Linktree (source-research §13, §14; feeds §11, ticketing §15).
 
 Reads the resolve stage's latest output (``var/staging/_resolved``), picks
 every organisation with a website or Linktree a source states
-(`sources.websites.enrich.targets_from`; ``--limit N`` takes the first N)
-or a hand-verified website of its own no register states
-(`sources.websites.seeds`),
+(`sources.websites.enrich.targets_from`; ``--limit N`` takes the first N),
+a hand-verified website of its own no register states
+(`sources.websites.seeds`), or an SU profile text (its keyed `su_profile`
+observation in ``_resolved``: the model reads it in a call of its own,
+never beside the site's pages; nothing is fetched for it),
 and enriches it (`sources.websites.enrich.Enricher`: polite fetch of a few
 key pages, deterministic links / emails / feeds / JSON-LD, LLM extraction with
 verbatim-evidence checks). Named sponsors and partners are keyed against the
@@ -23,7 +25,10 @@ Writes keyed observations, like any harvester's but already keyed:
 
 - ``var/staging/society_website/<run_key>--enrich.jsonl`` — counterparts first, then
   one observation per page read, then sessions;
-- ``var/staging/linktree/<run_key>--enrich.jsonl``.
+- ``var/staging/linktree/<run_key>--enrich.jsonl``;
+- ``var/staging/su_profile/<run_key>--enrich.jsonl`` — what the model read in
+  the SU profile's text (source type ``su_profile``, secondary evidence, so
+  the society's own site outranks it), then its sessions.
 
 `load` posts them. The LLM runs only when it is configured (`LLM_*`), in dry
 runs too (nothing is written to Convex; results are cached under
@@ -52,6 +57,7 @@ from camsocs_pipeline.sources.websites.enrich import (
     targets_from,
 )
 from camsocs_pipeline.sources.websites.seeds import confirmed_websites, seeded_websites
+from camsocs_pipeline.sources.websites.site import SU_PROFILE
 from camsocs_pipeline.staging.store import RESOLVED
 
 #: Per-organisation notes shown in the stage report; the rest are counted.
@@ -72,7 +78,7 @@ def run(ctx: StageContext) -> None:
     if ctx.limit is not None:
         targets = targets[: ctx.limit]
     ctx.report.notes.append(
-        f"{total} organisations with a website or Linktree; enriching {len(targets)}"
+        f"{total} organisations with a website, Linktree or SU text; enriching {len(targets)}"
     )
     ctx.report.notes.extend(notes[:MAX_NOTES])
     if not targets:
@@ -102,16 +108,20 @@ def run(ctx: StageContext) -> None:
 
     website = [record for result in results for record in result.website]
     linktree = [record for result in results for record in result.linktree]
+    su_text = [record for result in results for record in result.su_profile]
     part = ctx.report.name
     # Earlier runs' readings of the pages read again, restated where this
     # run no longer reads them (`restate_readings`).
-    restated_readings = restate_readings(
-        website, ctx.staging.read_part_history("society_website", part)
-    ) + restate_readings(linktree, ctx.staging.read_part_history("linktree", part))
+    restated_readings = (
+        restate_readings(website, ctx.staging.read_part_history("society_website", part))
+        + restate_readings(linktree, ctx.staging.read_part_history("linktree", part))
+        + restate_readings(su_text, ctx.staging.read_part_history(SU_PROFILE, part))
+    )
     written = ctx.staging.write(
         "society_website", ctx.run.run_key, [*counterparts, *website], part=part
     )
     written += ctx.staging.write("linktree", ctx.run.run_key, linktree, part=part)
+    written += ctx.staging.write(SU_PROFILE, ctx.run.run_key, su_text, part=part)
     if not ctx.dry_run and counterparts:
         crosswalk.save(crosswalk_path(settings.staging_dir))
 
