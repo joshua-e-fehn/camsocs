@@ -2,13 +2,16 @@
 special to a website. What a link or address *is* (socials, emails, the CRSid
 rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
 
-- **Feeds** (`feed_of`): ICS / webcal, Google Calendar ids, Luma calendars,
+- **Feeds** (`feed_of`): ICS / webcal (and a site's own ``…/ical`` feed of
+  its calendar or events listing), Google Calendar ids (also Google's older
+  ``www.google.com/calendar/…`` address), Luma calendars,
   talks.cam list ids (stored as ids only: talks.cam content is never fetched
   here, §6), Camdram society slugs, ticketing organiser pages (Fixr, Ticket
   Tailor, Eventbrite, Dice, TicketSource, Youni, Skiddle — links only, §15).
 - **Mailing lists** (`mailing_list_of`): Sympa (``lists.cam.ac.uk``), Mailchimp,
   Google Groups sign-up pages.
-- **Join and termcard links** by what the anchor says.
+- **Join and termcard links** by what the anchor (or a term card's URL:
+  ``MT26_term-card.png``) says; a blog's tag or archive page is no card.
 - **Chat channels** (`chat_invite`): invite links only (WhatsApp group or
   channel, Discord invite, Telegram, Slack, GroupMe). Only the platform is
   kept (data-model `chatChannels`); a ``wa.me/<number>`` is a person's phone.
@@ -90,6 +93,18 @@ class Feed:
     value: str
 
 
+#: The page a site's ``…/ical`` feed segment sits under: the site's calendar or
+#: events listing, not one event (Events Manager's ``/events/<event>/ical/``).
+_ICAL_PARENTS = frozenset({"calendar", "calendars", "events", "feed", "feeds"})
+
+
+def _ical_path(segments: list[str]) -> bool:
+    for index, segment in enumerate(segments):
+        if segment.lower() == "ical":
+            return index == 0 or segments[index - 1].lower() in _ICAL_PARENTS
+    return False
+
+
 def feed_of(url: str) -> Feed | None:
     parts = urlsplit(url)
     host = _host(url)
@@ -97,15 +112,24 @@ def feed_of(url: str) -> Feed | None:
     lowered = url.lower()
     if lowered.startswith("webcal://") or path.lower().endswith(".ics"):
         return Feed("ics_urls", "https://" + url.split("://", 1)[1])
-    if host == "calendar.google.com":
+    # Google's older calendar address, www.google.com/calendar/embed?src=….
+    if host == "calendar.google.com" or (host == "google.com" and path.startswith("/calendar/")):
         query = parse_qs(parts.query)
         source = query.get("src") or query.get("cid")
+        if source and "://" in source[0]:
+            # "Add to Google Calendar" around another feed's URL, cut at
+            # its first "&": no calendar id.
+            return None
         if source:
             return Feed("google_calendar_ids", source[0])
         match = re.search(r"/calendar/ical/([^/]+)/", path)
         if match:
             return Feed("google_calendar_ids", unquote(match.group(1)))
         return None
+    if host != "talks.cam.ac.uk" and _ical_path(_segments(url)):
+        # A site's own subscription feed: ``/ical/all/``, ``/calendar/ical``
+        # (talks.cam lists are kept as ids only, §6).
+        return Feed("ics_urls", "https://" + url.split("://", 1)[1])
     if host in ("lu.ma", "luma.com"):
         segments = _segments(url)
         if host == "api.lu.ma" or (segments and segments[0] == "ics"):
@@ -219,8 +243,18 @@ def chat_invite(url: str) -> str | None:
     return None
 
 
+#: A listing of old posts, not one card: a tag, a category, an archive.
+_ARCHIVE_PATH = re.compile(
+    r"/(?:tags?|categor(?:y|ies)|archives?|past[-_]?(?:events|termcards?)?|previous)(?:/|$)", re.I
+)
+
+
 def is_termcard_link(url: str, text: str) -> bool:
-    return bool(re.search(r"term ?card", f"{text} {url}", re.I))
+    """A link whose anchor or URL says term card ("Term Card", "termcard",
+    ``MT26_term-card.png``), never a blog's tag or category page of them."""
+    if _ARCHIVE_PATH.search(urlsplit(url).path):
+        return False
+    return bool(re.search(r"term[\s_-]?card", f"{text} {unquote(url)}", re.I))
 
 
 __all__ = [

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { eventKey } from "../../lib/keys"
 import { api, internal } from "../_generated/api"
 import type { ClaimInput } from "../ingest/claims"
 import { newTest, signedInAs, type TestConvex, withEnv } from "../lib/harness.testing"
@@ -112,6 +113,62 @@ describe("broker.coverage", () => {
       const row = await chessRow(broker)
       expect(row.items.website).toBe("confirmed")
       expect(row.contradicted).toEqual(["website"])
+    })
+  })
+
+  test("a calendar feed's event this term covers the term card", async () => {
+    await asBroker(async (t, broker) => {
+      expect((await chessRow(broker)).items.termcardUrl).toBe("unchecked")
+      const fromSite = eventKey("website", "chess-site")
+      const fromFeed = eventKey("google_calendar", "chess-feed")
+      const day = Date.parse("2026-11-30T19:00:00Z")
+      const own = "https://calendar.google.com/calendar/ical/chess%40example.org/public/basic.ics"
+      const jcr = "https://calendar.google.com/calendar/ical/jcr%40example.org/public/basic.ics"
+      await t.mutation(internal.ingest.orgInternal.patch, {
+        patches: [{ orgKey: "org-chess", googleCalendarIds: ["chess@example.org"] }],
+      })
+      const event = (
+        key: string,
+        title: string,
+        source: string,
+        sourceUrl = "https://example.org/e",
+      ) =>
+        Object.entries({
+          title,
+          startsAt: day,
+          visibility: "public",
+          source,
+          externalId: title,
+          sourceUrl,
+        }).map(([field, value]) => ({
+          ...claim(field, value),
+          entityType: "event" as const,
+          entityKey: key,
+        }))
+      // A page's event is no published calendar.
+      await t.mutation(internal.ingest.claims.ingest, {
+        claims: event(fromSite, "Blitz night", "website"),
+      })
+      await t.mutation(internal.ingest.relationships.setEventOrganisers, {
+        events: [{ eventKey: fromSite, organisers: [{ orgKey: "org-chess", role: "organiser" }] }],
+      })
+      expect((await chessRow(broker)).items.termcardUrl).toBe("unchecked")
+      // Another body's calendar that names it as organiser is not its own.
+      const fromJcr = eventKey("google_calendar", "jcr-feed")
+      await t.mutation(internal.ingest.claims.ingest, {
+        claims: event(fromJcr, "Societies fair", "google_calendar", jcr),
+      })
+      await t.mutation(internal.ingest.relationships.setEventOrganisers, {
+        events: [{ eventKey: fromJcr, organisers: [{ orgKey: "org-chess", role: "organiser" }] }],
+      })
+      expect((await chessRow(broker)).items.termcardUrl).toBe("unchecked")
+      await t.mutation(internal.ingest.claims.ingest, {
+        claims: event(fromFeed, "Simul", "google_calendar", own),
+      })
+      await t.mutation(internal.ingest.relationships.setEventOrganisers, {
+        events: [{ eventKey: fromFeed, organisers: [{ orgKey: "org-chess", role: "organiser" }] }],
+      })
+      expect((await chessRow(broker)).items.termcardUrl).toBe("confirmed")
     })
   })
 
