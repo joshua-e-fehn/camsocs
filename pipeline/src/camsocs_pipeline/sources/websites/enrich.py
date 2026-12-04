@@ -98,20 +98,24 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 from PIL import Image
 
 from camsocs_pipeline.claims import (
+    QUOTE_JOINER,
     missing_field,
     parser_field,
 )
 from camsocs_pipeline.extract.ai_gate import AiGate
+from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
     PROMPT_VERSION,
     PromptPage,
     extract_org,
     render_prompt,
+    same_semantics,
 )
 from camsocs_pipeline.extract.when import london_date
 from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
+    FieldObs,
     Observation,
 )
 from camsocs_pipeline.resolve.families import COUNTERPART_TYPES
@@ -170,7 +174,12 @@ from camsocs_pipeline.sources.websites.links import (
     shared_list_host,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
-from camsocs_pipeline.sources.websites.mapping import SU_FIELDS, ExtractionMapper
+from camsocs_pipeline.sources.websites.mapping import (
+    SU_DATED_FIELDS,
+    SU_FIELDS,
+    ExtractionMapper,
+    names_past_year,
+)
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
@@ -1396,7 +1405,7 @@ class Enricher:
                 f"{target.key}: the LLM says {fetched[0].url} is not this organisation's site"
             )
             return False
-        ExtractionMapper(
+        mapper = ExtractionMapper(
             target,
             pages,
             buckets,
@@ -1406,7 +1415,9 @@ class Enricher:
             result,
             sporty=is_sporty(target),
             chats=chats_readable(pages[0].url, target),
-        ).map(extraction)
+        )
+        mapper.map(extraction)
+        result.page_texts.update(mapper.texts)
         return True
 
     # -- Linktree ------------------------------------------------------------------------------
@@ -2160,12 +2171,174 @@ def _read_again(record: Observation) -> bool:
     return status is not None and 200 <= status < 300 and bool(record.fields)
 
 
-def restate_readings(current: Iterable[Observation], previous: Iterable[object]) -> int:
+#: How an earlier model reading's quote may have matched to be carried.
+_CARRIED_CHECKS = frozenset({"exact", "normalised"})
+#: A quote that says newcomers without experience are welcome.
+_BEGINNER_QUOTE = re.compile(
+    r"beginner|novice|no (previous |prior )?(experience|knowledge)|never \w+( \w+)? before"
+    r"|from scratch|first[- ]timers?|not requiring any prior|without (any )?(previous |prior )?"
+    r"experience|no \w+( \w+)? (needed|required|necessary)",
+    re.I,
+)
+#: The words a quote must use for each audience it is read as naming: the
+#: rule is "only groups the pages explicitly name".
+_AUDIENCE_WORDS = {
+    "undergraduates": r"undergrad",
+    "postgraduates": r"postgrad|graduate|ph\.?d|master'?s|mphil|doctoral",
+    "staff": r"\bstaff|fellows|employees|researchers",
+    "alumni": r"alumn",
+    "public": r"\bpublic\b|townspeople|non-?students",
+    "own_college_only": r"college",
+    "women": r"\bwomen|female|ladies|\bgirls",
+    "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
+    "mixed": r"\bmixed\b|co-?ed",
+    "lgbtq": r"lgbt|queer|\bgay\b|lesbian|\btrans\b|bisexual|non-binary",
+    "international": r"international|overseas",
+    "beginners": _BEGINNER_QUOTE.pattern,
+}
+_GENDER_WORDS = {
+    "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
+    "women": r"\bwomen|ladies|female",
+    "open": r"\bopen\b",
+    "mixed": r"\bmixed\b",
+}
+#: A time commitment states how often or how long.
+_TIME_QUOTE = re.compile(
+    r"\d|\b(once|twice|weekly|fortnightly|daily|every|hours?|per week|a week)\b", re.I
+)
+#: A venue named for one competition, not where the club is based.
+_EVENT_VENUE = re.compile(
+    r"\b(finals?|tournaments?|away|fixtures?|competitions?|match(es)?|varsity|regattas?"
+    r"|championships?)\b",
+    re.I,
+)
+
+
+def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
+    """Whether an earlier reading's quote states its value in so many words,
+    so carrying it forward repeats no judgement the model has since
+    revised: a beginner-friendly reading must speak of beginners or prior
+    experience, each audience and gender must be named, a time commitment
+    must say how often, a venue must be on the page and not a one-off
+    competition's. Fields that are a judgement (categories, descriptions,
+    membership, trials …) are never carried."""
+
+    def says(pattern: str) -> bool:
+        return re.search(pattern, quote, re.I) is not None
+
+    if field == "beginnerFriendly":
+        return value is True and _BEGINNER_QUOTE.search(quote) is not None
+    if field == "audiences":
+        return isinstance(value, list) and all(
+            isinstance(v, str) and v in _AUDIENCE_WORDS and says(_AUDIENCE_WORDS[v]) for v in value
+        )
+    if field == "sport.genderCategories":
+        return isinstance(value, list) and all(
+            isinstance(v, str) and v in _GENDER_WORDS and says(_GENDER_WORDS[v]) for v in value
+        )
+    if field == "timeCommitment":
+        return _TIME_QUOTE.search(quote) is not None
+    if field == "sport.venues":
+        return (
+            isinstance(value, list)
+            and not _EVENT_VENUE.search(quote)
+            and all(
+                isinstance(v, str) and check_quote(v, text) is not EvidenceMatch.ABSENT
+                for v in value
+            )
+        )
+    return False
+
+
+def carry_forward(
+    current: Iterable[Observation], previous: Iterable[object], texts: Mapping[str, str]
+) -> int:
+    """Keep an earlier model reading the model left out this time, instead of
+    restating it as not found, when it is still true of the page: this run's
+    reading of the page claims the field ``not_found``, no page of the same
+    entity gives the field a value this run, the earlier claim's quote was
+    verbatim then (exact or normalised) and every part of it is still on the
+    page's text as read now (`texts`), and the field means the same under the
+    prompt version it was read with as under this one
+    (`extract.org.same_semantics`), and the quote states the value in so
+    many words (`_quote_still_says`: only plain facts — beginners welcome,
+    named audiences and genders, how often, a venue — never a judgement such
+    as a category). An SU text that names a past academic
+    year carries none of its dated fields, nor any value on a quote naming
+    one. The carried claim keeps its model and prompt version; its quote is
+    checked again. Returns how many were carried."""
+    current = list(current)
+    records = [r for r in current if r.entity_key and r.source_url in texts]
+    valued: set[tuple[str, str]] = {
+        (r.entity_key or "", f.field) for r in current for f in r.fields if f.value is not None
+    }
+    earlier: dict[tuple[str, str, str], FieldObs] = {}
+    for record in previous:
+        if not isinstance(record, Observation) or not record.entity_key:
+            continue
+        for obs in record.fields:
+            if obs.method == "llm" and obs.value is not None:
+                earlier[record.entity_key, record.source_url, obs.field] = obs
+    carried = 0
+    for record in records:
+        key = record.entity_key or ""
+        text = texts[record.source_url]
+        stale_su = record.source_type == SU_PROFILE and names_past_year(text, record.retrieved_at)
+        for index, obs in enumerate(record.fields):
+            if (
+                obs.method != "llm"
+                or obs.status != "missing"
+                or obs.missing_reason != "not_found"
+                or (key, obs.field) in valued
+            ):
+                continue
+            before = earlier.get((key, record.source_url, obs.field))
+            if (
+                before is None
+                or before.quote_check not in _CARRIED_CHECKS
+                or not before.evidence_quote
+                or not same_semantics(obs.field, before.prompt_version)
+            ):
+                continue
+            if stale_su and (
+                obs.field in SU_DATED_FIELDS
+                or names_past_year(before.evidence_quote, record.retrieved_at)
+            ):
+                continue
+            if not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
+                continue
+            parts = [p for p in before.evidence_quote.split(QUOTE_JOINER.strip()) if p.strip()]
+            matches = [check_quote(part.strip(), text) for part in parts]
+            if not matches or EvidenceMatch.ABSENT in matches:
+                continue
+            check = (
+                EvidenceMatch.EXACT
+                if all(m is EvidenceMatch.EXACT for m in matches)
+                else EvidenceMatch.NORMALISED
+            )
+            record.fields[index] = before.model_copy(update={"quote_check": check.value})
+            valued.add((key, obs.field))
+            carried += 1
+    return carried
+
+
+def restate_readings(
+    current: Iterable[Observation],
+    previous: Iterable[object],
+    *,
+    texts: Mapping[str, str] | None = None,
+) -> int:
     """Append to this run's page observations a ``missing`` / ``not_found``
     claim for every value an earlier run read off the same page for the same
     entity, by the same method, that this run no longer reads there (module
-    docstring). `previous`: earlier runs' output of this stage. Returns how
-    many claims were added."""
+    docstring). `previous`: earlier runs' output of this stage. With `texts`
+    (the pages' text as the model read them this run), an earlier model
+    reading that is still true of its page is first carried forward
+    (`carry_forward`) rather than restated. Returns how many claims were
+    added or carried."""
+    current = list(current)
+    previous = list(previous)
+    carried = carry_forward(current, previous, texts) if texts else 0
     pages: dict[tuple[str, str], Observation] = {}
     for record in current:
         if record.entity_key and _read_again(record):
@@ -2197,7 +2370,7 @@ def restate_readings(current: Iterable[Observation], previous: Iterable[object])
             page.fields.append(absent)
             claimed[key].add((obs.field, obs.method))
             restated += 1
-    return restated
+    return restated + carried
 
 
 __all__ = [
@@ -2207,6 +2380,7 @@ __all__ = [
     "Stats",
     "Target",
     "TargetResult",
+    "carry_forward",
     "enrich_all",
     "host_group",
     "is_sporty",

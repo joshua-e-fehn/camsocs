@@ -112,10 +112,15 @@ def run(ctx: StageContext) -> None:
     part = ctx.report.name
     # Earlier runs' readings of the pages read again, restated where this
     # run no longer reads them (`restate_readings`).
+    # An earlier model reading still true of a page the model read again is
+    # carried forward rather than restated (`carry_forward`).
+    texts = {url: text for result in results for url, text in result.page_texts.items()}
     restated_readings = (
-        restate_readings(website, ctx.staging.read_part_history("society_website", part))
+        restate_readings(
+            website, ctx.staging.read_part_history("society_website", part), texts=texts
+        )
         + restate_readings(linktree, ctx.staging.read_part_history("linktree", part))
-        + restate_readings(su_text, ctx.staging.read_part_history(SU_PROFILE, part))
+        + restate_readings(su_text, ctx.staging.read_part_history(SU_PROFILE, part), texts=texts)
     )
     written = ctx.staging.write(
         "society_website", ctx.run.run_key, [*counterparts, *website], part=part
@@ -132,7 +137,8 @@ def run(ctx: StageContext) -> None:
     _report(ctx, stats, written, len(counterparts) - restated, restated, dropped)
     if restated_readings:
         ctx.report.notes.append(
-            f"{restated_readings} earlier readings of pages read again restated as not found"
+            f"{restated_readings} earlier readings of pages read again restated as not found "
+            "or, still on the page, carried forward"
         )
     shown = [note for result in results for note in result.notes]
     ctx.report.notes.extend(f"  {note}" for note in shown[:MAX_NOTES])

@@ -53,6 +53,38 @@ logger = logging.getLogger(__name__)
 PROMPT_VERSION = "org_v2"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 
+#: The prompt version in which each field's definition last changed (fields
+#: not listed: org_v1). A model reading made under an earlier version meant
+#: something else by the field and is never carried into a later reading
+#: (`websites.enrich.carry_forward`); bump a field here whenever its wording
+#: in the prompt changes its meaning.
+FIELD_SEMANTICS: dict[str, str] = {
+    "accessibilityNote": "org_v2",
+    "trials": "org_v2",
+    "howToJoin": "org_v2",
+    "membership": "org_v2",
+    "sport.kitCostNote": "org_v2",
+    "mailingList": "org_v2",
+    "chatChannels": "org_v2",
+}
+
+
+def _version_number(prompt_version: str | None) -> int | None:
+    match = re.fullmatch(r"org_v(\d+)", prompt_version or "")
+    return int(match.group(1)) if match else None
+
+
+def same_semantics(field: str, prompt_version: str | None) -> bool:
+    """Whether a reading of `field` made under `prompt_version` means what
+    the current prompt means by it (`FIELD_SEMANTICS`)."""
+    made = _version_number(prompt_version)
+    since = _version_number(FIELD_SEMANTICS.get(field, "org_v1"))
+    current = _version_number(PROMPT_VERSION)
+    return (
+        made is not None and since is not None and current is not None and since <= made <= current
+    )
+
+
 #: Characters of page text the model reads per organisation (all pages together).
 TEXT_BUDGET = 20_000
 #: Share of the budget per page kind before redistribution; what short pages
@@ -607,6 +639,7 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
 
 __all__ = [
     "DAYS",
+    "FIELD_SEMANTICS",
     "PROMPT_VERSION",
     "SPORT_FIELDS",
     "SU_CATEGORY_HINTS",
@@ -618,4 +651,5 @@ __all__ = [
     "budget_pages",
     "extract_org",
     "render_prompt",
+    "same_semantics",
 ]
