@@ -245,3 +245,10 @@ def test_an_address_the_page_attributes_to_the_society_is_its_general_email(
         )
     emails = [o.value for r in result.website for o in r.fields if o.field == "email" and o.value]
     assert emails == ["cambridgesocsoc@gmail.com"]
+
+
+def test_wordpress_page_ids_at_the_root_are_pages() -> None:
+    links = nav(("?page_id=58", "Contact Us"), ("?page_id=1125", "Auditions"), ("#top", "Top"))
+    assert choose_pages(HOME, links)["contact"] == f"{HOME}?page_id=58"
+    filled = fill_from_nav(HOME, links, read={HOME, f"{HOME}?page_id=58"})
+    assert filled == [f"{HOME}?page_id=1125"]

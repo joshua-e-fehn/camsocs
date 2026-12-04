@@ -368,8 +368,11 @@ def choose_pages(
         if not in_scope(link.url, home, also=also):
             continue
         target = _norm(link.url.split("#", 1)[0])
-        path = urlsplit(target).path
-        if target == home_norm or target in taken or path == "/":
+        parts = urlsplit(target)
+        path = parts.path
+        # The root again ("/", "/#about") is the home page; "/?page_id=58" is
+        # a WordPress page of its own.
+        if target == home_norm or target in taken or (path in ("", "/") and not parts.query):
             continue
         depth = len([part for part in path.split("/") if part])
         anchor = link.text.strip(" !?.:'’")
@@ -479,9 +482,12 @@ def fill_from_nav(
         if link.region not in ("nav", "header") or not in_scope(link.url, home, also=also):
             continue
         target = _norm(link.url.split("#", 1)[0])
-        path = urlsplit(target).path
+        parts = urlsplit(target)
+        path = parts.path
         depth = len([part for part in path.split("/") if part])
-        if _page_key(target) in taken or not depth or depth > 2 or _PAST.search(path):
+        if _page_key(target) in taken or depth > 2 or _PAST.search(path):
+            continue
+        if not depth and not parts.query:
             continue
         taken.add(_page_key(target))
         out.append(target)
