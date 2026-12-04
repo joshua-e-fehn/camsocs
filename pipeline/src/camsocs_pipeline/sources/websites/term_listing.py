@@ -15,7 +15,8 @@ coming term when either holds:
   it in this academic year ("Thu 3 Dec"). A written weekday that does not
   fall on the date drops it (a "Saturday 15th November" left over from
   2025). A bare "Dec 2" is never counted, however near: the page may be last
-  year's. A post's date ("Posted On December 3, 2026") and a calendar
+  year's. A post's date ("Posted On December 3, 2026", or one its byline
+follows: "19 Nov 2026 · Committee · 1 min read") and a calendar
   widget's run of day headers are no event's. A range ("October 13, 2026 -
   December 24, 2026", a shop item's sale period) counts by its start.
 - **A programme line** (`programme_line`): a short line names the current or
@@ -127,6 +128,9 @@ _RANGE_END = re.compile(rf"(?:\d|\b{_MONTH}\.?,?)\s*(?:[-–—]|to|until|till)\
 _DAY_RANGE_START = re.compile(r"(?<![\d:.])(\d{1,2})(?:st|nd|rd|th)?\s*[-–—]\s*$")
 #: A post's date, not an event's: "Posted On December 3, 2026".
 _POSTED = re.compile(r"(?:posted|published|updated|written)(?: on)?\W*$", re.I)
+#: A post's byline after its date: "Thu 19 Nov 2026 · camData Committee · 1
+#: min read" (an author, then a reading time, or the reading time alone).
+_BYLINE = re.compile(r"^\s*[·•|]\s*(?:[^·•|]{0,40}[·•|]\s*)?\d+\s*min(?:ute)?s?\s+read\b", re.I)
 _COPYRIGHT = re.compile(r"©|\(c\)|copyright|all rights reserved", re.I)
 
 
@@ -178,7 +182,7 @@ def listing_dates(text: str, today: date) -> set[date]:
     found: set[date] = set()
     for match in _DAY_MONTH.finditer(flat):
         before = flat[max(0, match.start() - 24) : match.start()]
-        if _POSTED.search(before):
+        if _POSTED.search(before) or _BYLINE.search(flat[match.end() : match.end() + 60]):
             continue
         weekday, day, month, year = match.groups()
         if _RANGE_END.search(before):
@@ -191,7 +195,8 @@ def listing_dates(text: str, today: date) -> set[date]:
             found.add(anchored)
     for match in _MONTH_DAY.finditer(flat):
         before = flat[max(0, match.start() - 24) : match.start()]
-        if _POSTED.search(before) or _RANGE_END.search(before):
+        after = flat[match.end() : match.end() + 60]
+        if _POSTED.search(before) or _BYLINE.search(after) or _RANGE_END.search(before):
             continue
         weekday, month, day, year = match.groups()
         if (anchored := _anchored(weekday, day, month, year, today)) is not None:

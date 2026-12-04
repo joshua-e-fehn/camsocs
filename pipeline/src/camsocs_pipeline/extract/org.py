@@ -1,5 +1,5 @@
 """LLM extraction of an organisation's practical information from its own
-website (T5), prompt ``org_v1`` (`prompts/org_v1.md`).
+website (T5), prompt ``org_v2`` (`prompts/org_v2.md`).
 
 The model returns an `OrgExtraction`: every value with an
 ``evidence_quote``. Nothing here decides what is true — the enrichment stage
@@ -46,7 +46,11 @@ from camsocs_pipeline.models.vocab import (
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "org_v1"
+#: org_v2 (2026-12-04): how_to_join no longer covers mailing lists or chats,
+#: which have fields of their own; eligibility, team trials and tasters are
+#: read. Claims under org_v1 meant the older semantics; the reply cache is
+#: keyed on the version, so the first run after the bump is a full re-read.
+PROMPT_VERSION = "org_v2"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 
 #: Characters of page text the model reads per organisation (all pages together).
@@ -552,7 +556,7 @@ def render_prompt(
     )
 
 
-#: Appended to the field list for a sports club (prompts/org_v1_sport.md). It
+#: Appended to the field list for a sports club (prompts/org_v2_sport.md). It
 #: starts with a newline so the line it follows is unchanged when left out.
 SPORT_FIELDS = (
     "\n" + (PROMPT_PATH.parent / f"{PROMPT_VERSION}_sport.md").read_text(encoding="utf-8").rstrip()

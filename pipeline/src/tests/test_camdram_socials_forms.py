@@ -68,6 +68,22 @@ def test_someone_elses_account_is_dropped() -> None:
     assert description_socials(text, "Wombat Players") == []
 
 
+def test_a_cue_on_the_line_before_does_not_cover_somebody_elses_account() -> None:
+    text = (
+        "Follow us on Instagram @nesstcollective\nDirected by Jane Smith (instagram @janesmith_dir)"
+    )
+    assert urls(description_socials(text, "Nesst Collective")) == [
+        "https://www.instagram.com/nesstcollective/"
+    ]
+    text = (
+        "Our production of Hamlet. Find us on Facebook!\nPhotos by instagram.com/joe.bloggs.photo"
+    )
+    assert description_socials(text, "Pembroke Players") == []
+    # A line of nothing but accounts after the cue is the society's.
+    text = "Find us on:\nInstagram: @pembrokequokkas | https://facebook.com/pembrokequokkas"
+    assert len(description_socials(text, "Pembroke Players")) == 2
+
+
 def test_a_generic_theatre_word_does_not_tie_an_account() -> None:
     text = "Our friends: https://www.instagram.com/marloweplayers/"
     assert description_socials(text, "Hughes Players") == []

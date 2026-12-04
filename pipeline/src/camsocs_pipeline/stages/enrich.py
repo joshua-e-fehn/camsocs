@@ -179,7 +179,7 @@ def _as_llm_counterpart(record: Observation, mention: PartnerMention) -> Observa
                     source_text=mention.page_text,
                     source_type=record.source_type,
                     model=model,
-                    prompt_version="org_v1",
+                    prompt_version="org_v2",
                     evidence="secondary",
                 )
             )
@@ -192,7 +192,7 @@ def _as_llm_counterpart(record: Observation, mention: PartnerMention) -> Observa
                     source_text="",
                     source_type=record.source_type,
                     model=model,
-                    prompt_version="org_v1",
+                    prompt_version="org_v2",
                     evidence="secondary",
                 )
             )

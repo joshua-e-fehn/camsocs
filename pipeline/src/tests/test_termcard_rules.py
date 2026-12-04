@@ -5,6 +5,7 @@ calendar feeds a page links or embeds (source-research §11, §14, §21)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -181,9 +182,22 @@ def test_a_term_and_a_schedule_word_make_a_card_when_the_file_carries_one() -> N
         "<h2>Freshers’ Fortnight 2026</h2>"
         '<a href="/mcr-assets/freshers.pdf">Open the timetable full size</a>'
     )
-    assert [f.url for f in term_card_files(html, SITE, TODAY)] == [
+    assert [f.url for f in term_card_files(html, SITE, date(2026, 10, 5))] == [
         f"{SITE}/mcr-assets/freshers.pdf"
     ]
+
+
+def test_a_freshers_timetable_is_no_programme_once_october_is_over() -> None:
+    html = _page(
+        "<h1>Freshers' Week Timetable</h1>"
+        '<img src="/user/pages/05.freshers/01.freshers-week-timetable/'
+        '2026_freshers_timetable_v2.png">'
+    )
+    assert term_card_files(html, SITE, date(2026, 10, 5))
+    assert term_card_files(html, SITE, date(2026, 12, 4)) == []
+    # A term named beside it still makes it the term's.
+    html = _page("<h2>Michaelmas and Freshers' 2026</h2><img src='/freshers-timetable-2026.png'>")
+    assert term_card_files(html, SITE, date(2026, 12, 4))
 
 
 def test_a_card_in_the_navigation_is_not_read() -> None:
@@ -399,6 +413,34 @@ def test_a_one_page_site_on_a_bigger_host_is_read_as_its_own_page() -> None:
     assert hit is not None and hit.rule == "termcard_listing"
 
 
+NEWS = (
+    "<h2>News</h2><p>Wednesday 5 November 2026: Our first social</p>"
+    "<p>Thursday 12 November 2026: Speaker night report</p>"
+    "<p>Thursday 19 November 2026: Thanks for coming to the quiz</p>"
+)
+
+
+def test_a_builders_root_is_a_home_page_and_past_news_is_no_listing() -> None:
+    today = date(2026, 12, 4)
+    for url in ("https://example-soc.org/", "https://user.wixsite.com/examplesoc"):
+        assert _termcard_on_pages([_fetched("home", url, _page(NEWS))], today) is None
+
+
+def test_one_post_a_listing_link_redirects_to_is_no_listing() -> None:
+    text = (
+        "<p>All posts</p><p>Event</p><p>Thu 19 Nov 2026 · camData Committee · 1 min read</p>"
+        "<h1>Microsoft x camData Tech Talk</h1><p>When: Wed 2 Dec 2026</p>"
+    )
+    post = "https://www.camdata.example/blog/microsoft-tech-talk"
+    item = _fetched("events", post, _page(text))
+    item = Fetched(
+        "events", replace(item.result, url="https://www.camdata.example/events"), item.page
+    )
+    assert _termcard_on_pages([item], TODAY) is None
+    # Its byline date is the post's, not an event's.
+    assert listing_dates(text, TODAY) == {date(2026, 12, 2)}
+
+
 def test_nothing_on_pages_of_other_kinds_or_past_paths() -> None:
     dated = _page("<p>Thu 3 Dec Formal</p><p>Thu 17 Dec Carols</p>")
     assert _termcard_on_pages([_fetched("about", f"{SITE}/about/", dated)], TODAY) is None
@@ -418,6 +460,9 @@ def test_nothing_on_pages_of_other_kinds_or_past_paths() -> None:
         (f"{SITE}/membership/", False),
         (f"{SITE}/supporters-affiliates/", False),
         (f"{SITE}/training/information", False),
+        # Events already held.
+        ("https://club.myclubhouse.co.uk/Events/Calendar/EventHistory", False),
+        (f"{SITE}/history/", False),
     ],
 )
 def test_listing_paths(url: str, expected: bool) -> None:

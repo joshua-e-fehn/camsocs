@@ -161,6 +161,17 @@ def clean_url(url: str) -> str:
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, query, ""))
 
 
+def without_tracking(url: str) -> str:
+    """`url` without click-tracking parameters (``utm_*``, ``fbclid`` …),
+    everything else, the fragment too, as given (a Ghost ``#/portal``
+    sign-up keeps its fragment)."""
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if not _TRACKING.match(k)])
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
+
+
 def unwrap_redirect(href: str) -> str:
     """The target of a click-tracking wrapper the author pasted by accident
     (Outlook SafeLinks, Google's ``/url?q=``); any other href unchanged. The

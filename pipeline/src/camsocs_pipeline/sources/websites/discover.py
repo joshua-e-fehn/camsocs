@@ -1,10 +1,10 @@
 """Which few pages of a society's site to read besides the home page (§14).
 
-The LLM reads at most ~12k characters per organisation, so the pages are
-chosen for what they usually hold: **about**, **join** / membership,
-**committee**, **contact**, **events**, **sponsors** / partners. One page per
-kind, scored by the link's path (stronger) and its anchor text, shallower
-paths first.
+The LLM reads at most `extract.org.TEXT_BUDGET` (20k) characters per
+organisation, so the pages are chosen for what they usually hold: **about**,
+**join** / membership, **committee**, **contact**, **events**, **sponsors** /
+partners. One page per kind, scored by the link's path (stronger) and its
+anchor text, shallower paths first.
 
 Only links inside the site are followed — the same host, and under the
 starting path when the "website" is a sub-page of a bigger site (a society

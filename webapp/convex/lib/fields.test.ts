@@ -149,6 +149,29 @@ describe("field checks", () => {
     ).toBeNull()
   })
 
+  test("a mailing list's sign-up is never a chat link, a phone number or a shortener", () => {
+    for (const signupUrl of [
+      "https://wa.me/447700900123",
+      "https://chat.whatsapp.com/AbC",
+      "https://discord.gg/xyz",
+      "https://bit.ly/chess-list",
+      "https://www.tinyurl.com/x",
+      "https://linktr.ee/chess",
+    ]) {
+      expect(check(ORGANISATION_SPECS.mailingList, { platform: "other", signupUrl })).toMatch(
+        /no mailing-list sign-up/,
+      )
+    }
+    for (const signupUrl of [
+      "https://forms.gle/abc123",
+      "https://docs.google.com/forms/d/e/x/viewform",
+      "https://chess.example.org/newsletter",
+      "https://lists.cam.ac.uk/sympa/subscribe/soc-chess",
+    ]) {
+      expect(check(ORGANISATION_SPECS.mailingList, { platform: "other", signupUrl })).toBeNull()
+    }
+  })
+
   test("an external event's page is never an invite, a form or a link shortener", () => {
     expect(check(EVENT_SPECS.externalUrl, "https://ctf.example.org/2026")).toBeNull()
     for (const url of [

@@ -40,12 +40,13 @@ website and/or a Linktree:
    ``website`` claim; a failure that may pass (a 5xx, a timeout: `_transient`)
    only once it has lasted `TRANSIENT_GRACE`, and never while its shared host
    is down for several sites at once (`HOST_OUTAGE_SITES`).
-4. **LLM** (bulk model, prompt ``org_v1``) over the cleaned text of those
-   pages (≤ 12k characters) → `extract.org.OrgExtraction`. Every value's
-   quote is checked against the page text (`extract.evidence`) and the value
-   is attributed to the page that holds it; without a verbatim quote it is
-   ``inferred``. Sessions, people and partners — which create rows — are kept
-   only with a verified quote. An AI opt-out (the host's robots.txt blocks
+4. **LLM** (bulk model, prompt ``org_v2``) over the cleaned text of those
+   pages (≤ `extract.org.TEXT_BUDGET`, 20k characters) →
+   `extract.org.OrgExtraction`. Every value's quote is checked against the
+   page text (`extract.evidence`) and the value is attributed to the page
+   that holds it; without a verbatim quote it is ``inferred``. Sessions,
+   people and partners — which create rows — are kept only with a verified
+   quote. An AI opt-out (the host's robots.txt blocks
    AI crawlers or says ``Content-Signal: ai-input=no``, or the page says
    ``noai``) is overridden for a society's own pages (D3), and the page's
    `sources` row says ``ai_optout_override:society``. talks.cam and tbc.xyz
@@ -103,6 +104,7 @@ from camsocs_pipeline.claims import (
 from camsocs_pipeline.extract.ai_gate import AiGate
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
+    PROMPT_VERSION,
     PromptPage,
     extract_org,
     render_prompt,
@@ -116,7 +118,13 @@ from camsocs_pipeline.resolve.families import COUNTERPART_TYPES
 from camsocs_pipeline.resolve.names import site_identity, tokens
 from camsocs_pipeline.resolve.resolver import priority_of
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
-from camsocs_pipeline.sources.links import account_of, classify_email, social_key, social_link
+from camsocs_pipeline.sources.links import (
+    account_of,
+    classify_email,
+    social_key,
+    social_link,
+    without_tracking,
+)
 from camsocs_pipeline.sources.policy import (
     AI_OVERRIDE_NOTE,
     NATIONAL_DOMAINS,
@@ -154,10 +162,11 @@ from camsocs_pipeline.sources.websites.links import (
     shared_list_host,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
-from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
+from camsocs_pipeline.sources.websites.mapping import SU_FIELDS, ExtractionMapper
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
+    SU_EVIDENCE,
     SU_PROFILE,
     Fetched,
     PartnerMention,
@@ -383,7 +392,7 @@ SU_CUES = re.compile(
 
 
 #: Told to the model when it reads the SU text (page kind ``su_profile``):
-#: what the page is, so rule 5 of `org_v1` (not "this organisation's own
+#: what the page is, so rule 5 of `org_v2` (not "this organisation's own
 #: website") is judged on whether the listing is this organisation's.
 SU_PAGE_CONTEXT = (
     "The page below (kind su_profile) is not a website: it is the organisation's own listing "
@@ -629,9 +638,26 @@ class Enricher:
     def _su(self, target: Target, result: TargetResult) -> None:
         """The model reads the SU profile's text on its own, when there is a
         model, the text states something it reads for (`SU_CUES`) and the
-        SU's AI opt-outs let it (`extract.ai_gate`)."""
+        SU's AI opt-outs let it (`extract.ai_gate`). A text that now states
+        none of it is read by rule: every `SU_FIELDS` value an earlier reading
+        took from it is restated as not found (a society that deletes its
+        price line keeps no old price). Without a model, or where the gate
+        refuses, nothing is restated: the text was not read."""
         su = target.su
-        if su is None or self.llm is None or not SU_CUES.search(su.text):
+        if su is None or self.llm is None:
+            return
+        if not SU_CUES.search(su.text):
+            buckets = SiteRecords(target, SU_PROFILE)
+            buckets.su_page(su)
+            record = buckets.by_url[su.url]
+            for name in SU_FIELDS:
+                absent = missing_field(
+                    name, "not_found", extractor=self.llm.model_for("bulk"),
+                    evidence=SU_EVIDENCE, method="llm",
+                )  # fmt: skip
+                absent.prompt_version = PROMPT_VERSION
+                record.fields.append(absent)
+            result.su_profile += buckets.records
             return
         if not self.gate.allows(su.url, SU_PROFILE):
             return
@@ -1068,7 +1094,7 @@ class Enricher:
                     )
                     found.add("termcardUrl")
         if "termcardUrl" not in found:
-            termcard = _termcard_on_pages(pages, read_on)
+            termcard = _termcard_on_pages(pages, read_on, lambda url: not _sub_page(url, target))
             if termcard is not None:
                 buckets.add(
                     termcard.at,
@@ -1238,7 +1264,12 @@ class Enricher:
                     continue
                 if foreign_host:
                     continue
-                form = mailing_list_form(link.url, link.text, link.context)
+                form = mailing_list_form(
+                    link.url,
+                    link.text,
+                    link.context,
+                    page=f"{item.page.title} {urlsplit(item.url).path}",
+                )
                 if form is not None:
                     offer(MailingListReading(2, form, item.url, "mailing_list_form", None))
                     continue
@@ -1271,7 +1302,7 @@ class Enricher:
                     platform = listing[0].get("platform", "other")
                 else:
                     platform = "mailchimp" if form.mailchimp else "other"
-                value = {"platform": platform, "signupUrl": item.url}
+                value = {"platform": platform, "signupUrl": without_tracking(item.url)}
                 offer(MailingListReading(3, value, item.url, "signup_form", None))
                 break
             if best is not None and best.rank <= 3:
@@ -1490,7 +1521,13 @@ _LISTING_KINDS = frozenset(_TERMCARD_KINDS)
 #: A card a page calls a term card (else a term and a schedule word chose it).
 _TERM_CARD_WORDS = re.compile(r"term[\s_-]?cards?|termcards?", re.I)
 #: A path of past events or old posts: never this term's listing.
-_PAST_PATH = re.compile(r"(?<![a-z])(?:past|previous|archives?|old|tags?|category)(?![a-z])", re.I)
+_PAST_PATH = re.compile(
+    r"(?<![a-z])(?:past|previous|archives?|old|tags?|category|history|event-?history)(?![a-z])",
+    re.I,
+)
+#: One post or one event's page (``/blog/<slug>``, ``/posts/<slug>``,
+#: ``/event/<slug>``): a link to a listing that redirects there is no listing.
+_POST_PATH = re.compile(r"/(?:blog|posts?|news|articles?|event)/[^/]+/?$", re.I)
 #: A page about something other than the programme: joining, sponsors,
 #: training ("/membership/", "/supporters-affiliates/", "/training/").
 _OTHER_PATH = re.compile(
@@ -1533,14 +1570,19 @@ class TermcardHit:
     inferred: bool
 
 
-def _termcard_on_pages(pages: list[Fetched], today: date) -> TermcardHit | None:
+def _termcard_on_pages(
+    pages: list[Fetched], today: date, site_root: Callable[[str], bool] = is_site_root
+) -> TermcardHit | None:
     """This term's programme on the pages read, after the "term card" links
     (source-research §21): first a term card file a page shows or links
     (`termcards.term_card_files`: the file), then a page whose heading
     announces its term card as text (`termcards.term_card_heading`), then a
     term card, events or home page that lists this term's dated programme
     (`term_listing.is_term_listing`: the page, inferred). Only the current or
-    a coming term's, never an archive or a past year's."""
+    a coming term's, never an archive or a past year's, nor one post a link
+    redirected to. `site_root`: whether a home page is a whole site's root
+    (`_sub_page`'s predicate), which then needs the home page's stricter
+    rules."""
     ordered = sorted(pages, key=lambda item: _TERMCARD_KINDS.get(item.kind, 3))
     for item in ordered:
         files = term_card_files(item.result.text, item.url, today)
@@ -1556,9 +1598,13 @@ def _termcard_on_pages(pages: list[Fetched], today: date) -> TermcardHit | None:
         assert item.page is not None
         if item.kind not in _LISTING_KINDS or not _listing_path(item.url):
             continue
+        redirected = item.result.final_url and item.result.final_url != item.result.url
+        if redirected and _POST_PATH.search(urlsplit(item.url).path):
+            continue
         # A "website" that is one page of a bigger site (a faculty's page for
-        # its society) is that society's own page, not a home page of news.
-        home = item.kind == "home" and urlsplit(item.url).path.strip("/") == ""
+        # its society) is that society's own page, not a home page of news; a
+        # free builder's root (``<user>.wixsite.com/<site>``) is a home page.
+        home = item.kind == "home" and site_root(item.url)
         if is_term_listing(item.page.text, today, home=home):
             return TermcardHit(item.url, item.url, "termcard_listing", True)
     return None

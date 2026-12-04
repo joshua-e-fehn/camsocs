@@ -197,6 +197,21 @@ def test_a_ghost_portal_sign_up_on_the_sites_own_host() -> None:
     assert (
         ghost_portal_signup("https://quokka.example/about", "Subscribe", "quokka.example") is None
     )
+    # A redirect's click-tracking parameters on the page address are dropped.
+    assert ghost_portal_signup(
+        "https://quokka.example/?utm_source=oldsite&utm_medium=redirect#/portal/",
+        "Subscribe",
+        "quokka.example",
+    ) == {"platform": "other", "signupUrl": "https://quokka.example/#/portal/"}
+
+
+def test_a_list_on_a_page_for_parents_or_alumni_is_not_the_publics() -> None:
+    form = "https://docs.google.com/forms/d/e/x/viewform"
+    anchor = "Sign up for the CUBC Email List"
+    assert mailing_list_form(form, anchor)
+    page = "Parent Information – CUBC /row-with-us-2/parent-information/"
+    assert mailing_list_form(form, anchor, page=page) is None
+    assert mailing_list_form(form, anchor, page="Alumni /alumni/") is None
 
 
 def test_sympa_names_and_links() -> None:

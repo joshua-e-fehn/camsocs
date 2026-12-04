@@ -207,7 +207,7 @@ def test_a_recorded_wordpress_site_is_read_honestly(tmp_path: Path, net: respx.M
     assert fields["categories"].status is None
     assert fields["tags"].value == ["algorithmic-trading"]
     assert fields["tags"].status == "inferred"
-    assert all(obs.prompt_version == "org_v1" for obs in fields.values() if obs.method == "llm")
+    assert all(obs.prompt_version == "org_v2" for obs in fields.values() if obs.method == "llm")
 
     # Sessions and people only with a verified quote; people stay private.
     sessions = [r for r in result.website if r.entity_type == "session"]

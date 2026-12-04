@@ -186,6 +186,10 @@ _OWN_ACCOUNT_CUE = re.compile(
     r"\bfollow\s+us\b|\bfind\s+us\s+on\b|\bour\s+(instagram|tiktok|facebook|socials?|page)\b",
     re.IGNORECASE,
 )
+#: Platform names a line of bare accounts may also hold ("Instagram: @x").
+_PLATFORM_WORDS = re.compile(
+    r"\b(instagram|insta|ig|tiktok|facebook|fb|twitter|x|youtube|linktree|socials?)\b", re.I
+)
 #: Name words too common in theatre names to tie an account to one society.
 _GENERIC_NAME_WORDS = frozenset(
     {
@@ -218,16 +222,23 @@ def description_socials(text: str | None, *names: str | None) -> list[dict[str, 
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if not line.strip():
             continue
-        cued = bool(_OWN_ACCOUNT_CUE.search(line) or _OWN_ACCOUNT_CUE.search(previous))
         candidates: list[dict[str, str]] = []
+        rest = line
         for match in [*_URL.finditer(line), *_BARE_SOCIAL.finditer(line)]:
             item = social_link(match.group(0).rstrip(".,;:!?*_"))
             if item is not None:
                 candidates.append(item)
+            rest = rest.replace(match.group(0), " ")
         for match in _INSTAGRAM_HANDLE.finditer(line):
             item = instagram_from_handle(match.group(1).rstrip("._"))
             if item is not None:
                 candidates.append(item)
+            rest = rest.replace(match.group(0), " ")
+        # A cue on the line before ("Follow us:") covers this line only when
+        # it holds nothing but the accounts: "Directed by … (instagram @x)"
+        # or "Photos by instagram.com/x" is somebody else's.
+        bare = not _PLATFORM_WORDS.sub(" ", rest).strip(" \t-–—|•·:,;/()[]*_.!")
+        cued = bool(_OWN_ACCOUNT_CUE.search(line) or (bare and _OWN_ACCOUNT_CUE.search(previous)))
         for item in candidates:
             account = item.get("handle") or item["url"].rstrip("/").rsplit("/", 1)[-1]
             if cued or _owned_by_name(account, tokens):

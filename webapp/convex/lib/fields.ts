@@ -235,6 +235,18 @@ const joinTextProblem = (howToJoin: unknown): string | null =>
         ? "a link shortener can hide a chat invite"
         : null
 
+/** A mailing list's sign-up link that is no list: a chat invite or any chat platform's
+ * link (a `wa.me` number is one person's phone), or a link shortener, which can hide an
+ * invite. Google's form shortener (`forms.gle`) is a hosted form and stays (pipeline
+ * `websites/mapping.py` `ExtractionMapper.signup`). */
+const NOT_A_SIGNUP =
+  /^https?:\/\/(?:[^/]+\.)?(?:wa\.me|whatsapp\.com|discord\.gg|discord(?:app)?\.com|t\.me|telegram\.me|slack\.com|groupme\.com|bit\.ly|tinyurl\.com|tiny\.cc|t\.co|goo\.gl|ow\.ly|lnkd\.in|buff\.ly|rebrand\.ly|cutt\.ly|shorturl\.at|is\.gd|linktr\.ee)(?:[/:?#]|$)/i
+
+const signupProblem = (signupUrl: unknown): string | null =>
+  typeof signupUrl === "string" && (INVITE_LINK.test(signupUrl) || NOT_A_SIGNUP.test(signupUrl))
+    ? "a chat link or a link shortener is no mailing-list sign-up"
+    : null
+
 /** An external event's own page: an http(s) URL, never a chat invite. */
 /** Forms and link shorteners: never an event's own page (a shortener can lead to an
  * invite or a form; pipeline `events/noise.py` `_NOT_A_PAGE_HOSTS`). */
@@ -421,7 +433,8 @@ export const ORGANISATION_SPECS: Record<(typeof ORGANISATION_FIELDS)[number], Fi
     tracked: true,
     check: (value) =>
       joinTextProblem((value as { howToJoin?: unknown }).howToJoin) ??
-      urlsIn((m) => [m.signupUrl])(value),
+      urlsIn((m) => [m.signupUrl])(value) ??
+      signupProblem((value as { signupUrl?: unknown }).signupUrl),
   }),
   socials: union(socialValidator, (item) => socialKey(item as { platform: string; url: string }), {
     tracked: true,

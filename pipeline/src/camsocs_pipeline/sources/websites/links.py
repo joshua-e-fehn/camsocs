@@ -33,6 +33,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from camsocs_pipeline.sources.links import without_tracking
 from camsocs_pipeline.sources.sympa import is_public_name
 
 
@@ -349,15 +350,23 @@ def is_generic_anchor(url: str, text: str) -> bool:
     return bool(GENERIC_ANCHOR.match(stripped))
 
 
-def mailing_list_form(url: str, text: str, context: str = "") -> dict[str, str] | None:
+#: A page for parents or alumni: a list it offers is theirs, not the public's
+#: ("Parent Information" / ``/parent-information/``).
+_NOT_PUBLIC_PAGE = re.compile(r"(?<![a-z])(alumn(i|ae|us|a)|parents?)(?![a-z])", re.I)
+
+
+def mailing_list_form(
+    url: str, text: str, context: str = "", page: str = ""
+) -> dict[str, str] | None:
     """``{platform: other, signupUrl}`` for a hosted form (Google Forms,
     Microsoft Forms, Jotform, Typeform, Tally) that is a mailing-list sign-up:
     its anchor says mailing list, newsletter or subscribe ("Join our mailing
     list!", "MAILING LIST"); or the anchor says nothing ("here", "this form")
     and the sentence holding it says mailing list ("Click here to sign up for
     our mailing list"), and that sentence is not about membership. Never an
-    alumni, committee or volunteers' list, nor an application form."""
-    if not is_form_service(url):
+    alumni, committee or volunteers' list, nor an application form, nor a
+    list on a page for parents or alumni (`page`: its title and path)."""
+    if not is_form_service(url) or _NOT_PUBLIC_PAGE.search(page):
         return None
     if _SIGNUP_TEXT.search(text):
         said = text
@@ -386,13 +395,14 @@ def says_mailing_list(text: str, context: str = "", url: str = "") -> bool:
 def ghost_portal_signup(url: str, text: str, site_host: str) -> dict[str, str] | None:
     """A Ghost site's member and newsletter sign-up: a link on the site's own
     host to ``#/portal`` (Ghost's sign-up overlay) whose anchor says subscribe
-    or sign up. The link is stored as given."""
+    or sign up. The link is stored as given, less click-tracking parameters
+    a redirect left on the page's address (`without_tracking`)."""
     parts = urlsplit(url)
     if _host(url) != site_host.removeprefix("www.") or not parts.fragment.startswith("/portal"):
         return None
     if not re.search(r"\b(subscribe|sign ?up)\b", text, re.I):
         return None
-    return {"platform": "other", "signupUrl": url}
+    return {"platform": "other", "signupUrl": without_tracking(url)}
 
 
 _JOIN_TEXT = re.compile(

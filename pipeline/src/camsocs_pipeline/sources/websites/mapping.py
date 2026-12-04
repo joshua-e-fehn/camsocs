@@ -21,7 +21,9 @@ page whose readings are the SU profile's: source type ``su_profile``,
 society's own pages outrank it), and only the practical fields
 (`SU_FIELDS`) and sessions — never committee members, partners, needs,
 descriptions or facets. An SU text that names an earlier academic year
-gives no sessions or trials (`names_past_year`). Were it ever read with the
+gives no sessions, trials, prices or how-to-join (`names_past_year`,
+`SU_DATED_FIELDS`), and no field is read from the SU text on a quote that
+itself names a past year. Were it ever read with the
 society's pages, a quote both hold would be theirs (`locate`).
 
 Every reading of a site restates every LLM field for every page it read: a
@@ -38,6 +40,7 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
 from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
@@ -46,7 +49,7 @@ from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
 from camsocs_pipeline.sources.su import academic_year_of
-from camsocs_pipeline.sources.websites.links import chat_invite, mailing_list_of
+from camsocs_pipeline.sources.websites.links import chat_invite, is_form_service, mailing_list_of
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
@@ -97,10 +100,12 @@ SU_FIELDS = (
     "trials",
 )
 
-#: SU-text fields that describe one year's arrangements: not read from an
-#: SU text that names an earlier academic year (`names_past_year`); nor are
-#: its sessions.
-SU_DATED_FIELDS = ("trials",)
+#: SU-text fields that describe one year's arrangements (a price, a trials
+#: line, where to sign up): not read from an SU text that names an earlier
+#: academic year (`names_past_year`); nor are its sessions. Whatever the
+#: field, nothing is read from the SU text on a quote that itself names a
+#: past year (`ExtractionMapper.su_dated_quote`).
+SU_DATED_FIELDS = ("trials", "membership", "howToJoin")
 
 #: A year in text, unless it dates the society's history ("founded in 1998",
 #: "since 2015"), which says nothing about when the text was written.
@@ -414,7 +419,23 @@ class ExtractionMapper:
         """Whether a value of `name` read at `url` is kept (`SU_FIELDS`)."""
         if url in self.stale_su and name in SU_DATED_FIELDS:
             return False
+        return self.restated(name, url)
+
+    def restated(self, name: str, url: str) -> bool:
+        """Whether this reading speaks for `name` at `url` at all: every LLM
+        field on the society's pages, `SU_FIELDS` on the SU text. A stale SU
+        text's dated fields are restated (as not found) though never read."""
         return url not in self.su_urls or name in SU_FIELDS
+
+    def su_dated_quote(self, url: str, quote: str | None) -> bool:
+        """Whether `quote`, read on the SU text at `url`, names an earlier
+        academic year ("£10 for the 2019-20 year"): then it says nothing
+        current, whatever the field."""
+        return (
+            url in self.su_urls
+            and bool(quote)
+            and names_past_year(quote or "", self.buckets.by_url[url].retrieved_at)
+        )
 
     def put(
         self,
@@ -433,7 +454,7 @@ class ExtractionMapper:
         if value is None or name in self.found:
             return
         url, _match = self.locate(quote)
-        if not self.allowed(name, url):
+        if not self.allowed(name, url) or self.su_dated_quote(url, quote):
             return
         source_type, evidence = self.origin(url)
         obs = llm_field(
@@ -474,7 +495,12 @@ class ExtractionMapper:
         """A list value, item by item (`llm_items_field`); ``no_links`` as in
         `put`."""
         # Items quoted from the SU text are not this reading's to claim.
-        items = [item for item in items if self.allowed(name, self.locate(item[1])[0])]
+        items = [
+            item
+            for item in items
+            if self.allowed(name, (url := self.locate(item[1])[0]))
+            and not self.su_dated_quote(url, item[1])
+        ]
         if not items or name in self.found:
             return
         votes = Counter(self.locate(quote)[0] for _value, quote in items)
@@ -615,13 +641,17 @@ class ExtractionMapper:
         if found is None or found.required is None:
             return
         trials: dict[str, Any] = {"required": found.required}
+        page_text = self.texts[self.locate(found.evidence_quote)[0]]
         # As written, or not at all: a date cut mid-phrase would be stored
-        # as words the source never wrote. A term ("in Michaelmas") counts.
+        # as words the source never wrote, and a date or term the page does
+        # not hold is the model's ("in Michaelmas" for "at the start of the
+        # season"). A term ("in Michaelmas") counts when the page says it.
         dates = [
             " ".join(d.split())
             for d in found.dates
             if (_DATE_LIKE.search(d) or _TERM_LIKE.search(d))
             and len(" ".join(d.split())) <= MAX_TRIAL_DATE_CHARS
+            and _on_page(" ".join(d.split()), page_text)
         ][:10]
         if dates:
             trials["dates"] = dates
@@ -637,7 +667,10 @@ class ExtractionMapper:
             and not _TRIAL_WORDS.search(f"{note or ''} {found.evidence_quote}")
         ):
             return
-        self.put("trials", trials, found.evidence_quote)
+        # Whom trials are for and the note are the model's words: found only
+        # when those words are on the page.
+        composed = tuple(trials[k] for k in ("appliesTo", "note") if k in trials)
+        self.put("trials", trials, found.evidence_quote, composed=composed)
 
     def mailing_list(self, x: OrgExtraction) -> None:
         """A mailing list the pages describe: how to get onto it (roles, no
@@ -650,11 +683,7 @@ class ExtractionMapper:
             return
         value: dict[str, Any] = {"platform": "other"}
         if url := self.known_link(found.signup_url):
-            listing = mailing_list_of(url)
-            if listing is not None:
-                value = dict(listing[0])
-            else:
-                value["signupUrl"] = url
+            value = self.signup(url) or value
         how = found.how_to_join
         if how and how.strip() and _private_join_text(how):
             # An address (even written "x (at) y (dot) net") or a phone number.
@@ -668,6 +697,29 @@ class ExtractionMapper:
             return
         composed = (value["howToJoin"],) if "howToJoin" in value else ()
         self.put("mailingList", value, found.evidence_quote, composed=composed, no_links=True)
+
+    def signup(self, url: str) -> dict[str, Any] | None:
+        """A `mailingList` value for a sign-up link: a list service's
+        (`mailing_list_of`), a hosted form, or a page of the site itself.
+        Never anything else: a ``wa.me`` number is one person's phone, a
+        chat platform's link is a chat, and a shortener can hide an invite."""
+        listing = mailing_list_of(url)
+        if listing is not None:
+            return dict(listing[0])
+        if is_form_service(url) or self.on_site(url):
+            return {"platform": "other", "signupUrl": url}
+        return None
+
+    def on_site(self, url: str) -> bool:
+        """Whether `url` is a page of the site read (its host, under the home
+        page's path: a free builder's host is shared)."""
+        home, there = urlsplit(self.home), urlsplit(url)
+        if there.scheme not in ("http", "https"):
+            return False
+        if _bare_host(there.netloc) != _bare_host(home.netloc):
+            return False
+        base = home.path.rstrip("/")
+        return not base or there.path == base or there.path.startswith(base + "/")
 
     def chat_channels(self, x: OrgExtraction) -> None:
         """Group chats the organisation runs, one per platform: kept only
@@ -690,11 +742,14 @@ class ExtractionMapper:
             value: dict[str, Any] = {"platform": chat.platform}
             how = chat.how_to_join
             text = self.public_text(how, 300, names_ok=True)
+            # How to join is kept only as the page words it: the model's own
+            # instruction ("Email the Secretary to be added") is not read.
             if (
                 text
                 and not _URLISH.search(text)
                 and not _private_join_text(text)
                 and chat_invite(text) is None
+                and _on_page(text.rstrip(" .!?;:"), self.texts[self.locate(quote)[0]])
             ):
                 value["howToJoin"] = text
             items.append((value, quote))
@@ -745,7 +800,7 @@ class ExtractionMapper:
                 continue
             for url in self.texts:
                 record = self.buckets.by_url[url]
-                if not self.allowed(name, url) or any(obs.field == name for obs in record.fields):
+                if not self.restated(name, url) or any(obs.field == name for obs in record.fields):
                     continue
                 reason = "not_published" if self.withheld.get(name) == url else "not_found"
                 absent = missing_field(
@@ -926,6 +981,11 @@ def _names(name: str, text: str) -> bool:
     pattern = r"(?<![\w])" + r"\s+".join(map(re.escape, words)) + r"(?![\w])"
     flags = re.IGNORECASE if len(words) > 1 else 0
     return re.search(pattern, text, flags) is not None
+
+
+def _bare_host(netloc: str) -> str:
+    host = netloc.lower().split(":")[0]
+    return host.removeprefix("www.")
 
 
 def _on_page(value: Any, page_text: str) -> bool:

@@ -143,7 +143,7 @@ meta and last-failure note go together, once all are older), LLM replies under
   why, decided}`) are posted as `manual` claims on the ref's organisation (the SU's Test Soc
   is `defunct`). A page observed for several groups (a college's "JCR and MCR" page) is no
   group's identifier.
-- **enrich** (T5, `stages/enrich.py`, `sources/websites/`, prompt `extract/prompts/org_v1.md`)
+- **enrich** (T5, `stages/enrich.py`, `sources/websites/`, prompt `extract/prompts/org_v2.md`)
   reads each resolved organisation's website and Linktree with the society fetch purpose (D3:
   robots.txt and AI opt-outs may be overridden there, and the override is recorded):
   home page plus one page per kind, deterministic socials / role emails / feeds / mailing lists /

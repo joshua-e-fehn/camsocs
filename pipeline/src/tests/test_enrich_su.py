@@ -22,6 +22,7 @@ from camsocs_pipeline.sources.websites.enrich import (
     su_text,
     targets_from,
 )
+from camsocs_pipeline.sources.websites.mapping import SU_FIELDS
 from camsocs_pipeline.sources.websites.site import SuText
 from tests.test_enrich import AT, LLM_BASE, completion, html, llm_client, polite
 
@@ -203,7 +204,32 @@ def test_su_text_without_a_cue_is_not_sent(tmp_path: Path, net: respx.MockRouter
     target = su_target(su=SuText(url=PROFILE, text="We like marsupials a lot.", retrieved_at=AT))
     result = Enricher(polite(tmp_path), llm_client()).enrich(target)
     assert llm.call_count == 0
-    assert result.su_profile == [] and not result.su_read
+    assert not result.su_read
+    # Read by rule: it states none of the SU fields, so what an earlier
+    # reading took from it is restated as not found.
+    (record,) = result.su_profile
+    assert record.source_url == PROFILE and record.source_type == "su_profile"
+    assert {f.field for f in record.fields} == set(SU_FIELDS)
+    assert all(
+        f.value is None and f.missing_reason == "not_found" and f.method == "llm"
+        for f in record.fields
+    )
+
+
+def test_an_su_text_that_dropped_its_price_retracts_the_old_reading(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    from camsocs_pipeline.sources.websites.enrich import restate_readings
+
+    mock_su_robots(net)
+    net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(SU_REPLY))
+    earlier = Enricher(polite(tmp_path / "a"), llm_client()).enrich(su_target()).su_profile
+    assert org_fields(earlier)["membership"].value is not None
+    target = su_target(su=SuText(url=PROFILE, text="We like marsupials a lot.", retrieved_at=AT))
+    now = Enricher(polite(tmp_path / "b"), llm_client()).enrich(target).su_profile
+    restate_readings(now, earlier)
+    membership = org_fields(now)["membership"]
+    assert membership.value is None and membership.missing_reason == "not_found"
 
 
 def test_an_ai_opt_out_on_the_su_keeps_its_text_from_the_model(
@@ -381,10 +407,40 @@ def test_su_text_naming_a_past_year_gives_no_sessions_or_trials(
     target = su_target(su=SuText(url=PROFILE, text=text, retrieved_at=AT))
     result = Enricher(polite(tmp_path), llm_client()).enrich(target)
     fields = org_fields(result.su_profile)
-    assert "trials" not in fields
+    # Dated fields are restated as not found (an older reading is retracted),
+    # never read from a stale text.
+    for name in ("trials", "membership", "howToJoin"):
+        assert fields[name].value is None
+        assert fields[name].missing_reason == "not_found"
     assert not [r for r in result.su_profile if r.entity_type == "session"]
-    # Membership and how to join are still read.
-    assert fields["membership"].evidence == "secondary"
+
+
+def test_an_su_quote_naming_a_past_year_is_never_read_as_current(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    mock_su_robots(net)
+    text = (
+        "The Quokka Society brings together fans of small marsupials. Membership costs "
+        "£10 for the 2019-20 year. Sign up at the 2019 Freshers' Fair stall."
+    )
+    reply = {
+        "is_about_organisation": True,
+        "membership": {
+            "tiers": [{"label": "Membership", "period": "year", "price_pence": 1000}],
+            "evidence_quote": "Membership costs £10 for the 2019-20 year.",
+        },
+        "how_to_join": {
+            "value": "Sign up at the 2019 Freshers' Fair stall.",
+            "evidence_quote": "Sign up at the 2019 Freshers' Fair stall.",
+        },
+    }
+    net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(reply))
+    target = su_target(su=SuText(url=PROFILE, text=text, retrieved_at=AT))
+    result = Enricher(polite(tmp_path), llm_client()).enrich(target)
+    fields = org_fields(result.su_profile)
+    for name in ("membership", "howToJoin"):
+        assert fields[name].value is None
+        assert fields[name].missing_reason == "not_found"
 
 
 # --- classify keeps reading the harvest's SU text --------------------------------------------

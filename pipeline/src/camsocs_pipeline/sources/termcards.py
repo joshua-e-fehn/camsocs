@@ -665,6 +665,10 @@ _TERM_OR_FRESHERS = re.compile(
     re.I,
 )
 _SCHEDULE = re.compile(r"(?<![a-z])(?:programmes?|program|schedules?|timetables?)(?![a-z])", re.I)
+#: Freshers' alone names a week, not a term: a Freshers' timetable is the
+#: programme only while that week is near (September and October).
+_FRESHERS = re.compile(r"(?<![a-z])freshers?(?![a-z])", re.I)
+FRESHERS_MONTHS = (9, 10)
 #: A card file whose name and nearest heading give no term or year counts as
 #: this term's when its dated upload path is at most this old.
 CARD_UPLOAD_DAYS = 120
@@ -672,12 +676,14 @@ CARD_UPLOAD_DAYS = 120
 MAX_HEADING_LINE = 80
 
 
-def _shows_term_card(item: PageFile) -> bool:
+def _shows_term_card(item: PageFile, today: date) -> bool:
     """Whether a file a page shows is a term card by what the page calls it:
     "term card" in its alt text, label, file name or the heading right above
     it, or a term (or Freshers') and a schedule word there — never a logo,
     icon, photo, social network's or sponsor's image, nothing under a heading
-    of past cards, nothing shown as an icon or a strip (as `_is_card`)."""
+    of past cards, nothing shown as an icon or a strip (as `_is_card`). A
+    Freshers' timetable that names no term is one week's: taken only in
+    `FRESHERS_MONTHS`."""
     parts = urlsplit(item.url)
     name = _readable(parts.path.rsplit("/", 1)[-1])
     if _NOT_A_CARD.search(f"{item.words} {parts.hostname or ''} {_readable(parts.path)}"):
@@ -698,8 +704,12 @@ def _shows_term_card(item: PageFile) -> bool:
     # text: a link's words alone can mislabel a file (a "Freshers Timetable"
     # link to the college map).
     own = f"{item.alt} {name}"
+    terms = [m.group(0) for m in _TERM_OR_FRESHERS.finditer(f"{words} {nearest}")]
+    freshers_only = bool(terms) and all(_FRESHERS.fullmatch(term) for term in terms)
+    if freshers_only and today.month not in FRESHERS_MONTHS:
+        return False
     return bool(
-        (_TERM_OR_FRESHERS.search(words) or _TERM_OR_FRESHERS.search(nearest))
+        terms
         and (_SCHEDULE.search(words) or _SCHEDULE.search(nearest))
         and (_TERM_OR_FRESHERS.search(own) or _SCHEDULE.search(own))
     )
@@ -737,7 +747,7 @@ def term_card_files(html: str, base: str, today: date) -> list[PageFile]:
     for item in page_files(html, base):
         if item.region != "main" or never_fetched(item.url) or item.key in seen:
             continue
-        if _shows_term_card(item) and _this_term_card(item, today):
+        if _shows_term_card(item, today) and _this_term_card(item, today):
             seen.add(item.key)
             chosen.append(item)
     return _newest_first(chosen)
