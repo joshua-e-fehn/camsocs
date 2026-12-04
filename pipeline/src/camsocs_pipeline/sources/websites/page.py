@@ -675,10 +675,22 @@ def _contact_marked(node: LexborNode) -> bool:
     return any(_CONTACT_MARK.search(mark) for mark in marks) or bool(CONTACT_TEXT.search(heading))
 
 
+def _list_signup(form: LexborNode) -> bool:
+    """A form with no text area that its own words or the words just above
+    it call a newsletter or mailing-list sign-up ("Subscribe to our
+    newsletter"): the mail reader's (`_signup_forms`), not a message form,
+    whatever one-line fields a builder hides in it."""
+    if form.css_first("textarea") is not None:
+        return False
+    return bool(_SIGNUP_LABEL.search(_form_label(form)[1]))
+
+
 def _read_message_forms(tree: LexborHTMLParser, page: Page) -> None:
     """Set `page.message_form` and `page.contact_form_marked` from the page's
     <form>s and the builders' script-rendered forms."""
-    found: list[LexborNode] = [form for form in tree.css("form") if _is_message_form(form)]
+    found: list[LexborNode] = [
+        form for form in tree.css("form") if _is_message_form(form) and not _list_signup(form)
+    ]
     found += tree.css(
         "div.wp-block-jetpack-contact-form, div.wp-block-jetpack-contact-form-container"
     )

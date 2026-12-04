@@ -354,3 +354,17 @@ def test_a_show_emails_toggle_counts_as_hidden_addresses() -> None:
     assert (
         page("<main><a href='/emails'>Emails from the president</a></main>").obfuscated_emails == 0
     )
+
+
+def test_a_newsletter_form_with_a_hidden_message_field_is_no_message_form() -> None:
+    # A Framer newsletter form carries one-line honeypot fields ("message",
+    # "subject"): the words above it say what it is.
+    body = (
+        "<main><h2>Subscribe to our newsletter</h2>"
+        '<form class="framer-form"><input type="email" name="Email">'
+        '<input type="text" name="message"><input type="text" name="subject">'
+        "<button>Submit</button></form></main>"
+    )
+    parsed = page(body)
+    assert not parsed.message_form
+    assert parsed.signup_forms
