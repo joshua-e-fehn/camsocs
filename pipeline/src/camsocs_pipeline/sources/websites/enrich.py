@@ -126,10 +126,12 @@ from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
     chat_invite,
+    contact_form_rank,
     feed_of,
     is_contact_form_link,
     is_form_service,
     is_join_link,
+    is_site_root,
     is_termcard_link,
     mailing_list_of,
 )
@@ -731,7 +733,11 @@ class Enricher:
         # A "website" that is a page of a bigger site (a club's page on its
         # parent club's or the RAF's site): the header, navigation and footer
         # belong to that site, so only the page's own content counts.
-        sub_page = urlsplit(fetched[0].url).path.strip("/") != ""
+        # A free site builder's root (``<user>.wixsite.com/<site>``, an SRCF
+        # society host) is one owner's whole site, not a page of another's.
+        # On github.io or notion.site only when the host or repository is
+        # named after the society (a person's or a college's otherwise).
+        sub_page = not is_site_root(fetched[0].url, named=lambda name: _named_after(name, target))
 
         # Socials: links and JSON-LD sameAs, one choice per platform.
         # Candidates are counted per account however a page wrote the link
@@ -1354,11 +1360,20 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
 
     In order: the contact page holding a message form or an embedded hosted
     form (its own URL); the home page holding a message form where it speaks
-    of contacting (a one-page site); a hosted form linked as "contact us" from
-    the home or contact page. On a site that is a sub-page of somebody else's
-    (a college's page for its society) the page's forms may be the host's, so
-    only a form link in the page's own content counts there."""
-    by_kind = {item.kind: item for item in pages if item.page is not None}
+    of contacting or marks the form as its contact form (a one-page site);
+    any other page read whose message form is marked as the contact form
+    (`Page.contact_form_marked`: ``form#contact-form``, a "Contact us"
+    heading; home, contact and about first, never an events page); a
+    hosted form linked from the home, contact, feedback or about page, else
+    from any other page read, as "contact us" first, else for questions,
+    suggestions, feedback or complaints (`contact_form_rank`); last, a
+    marked form on a sponsors' or partners' page (`Page.partner_page`). On
+    a site that is a sub-page of somebody else's (a college's page for its
+    society) the page's forms may be the host's, so only a form link in the
+    page's own content counts there."""
+    read = [item for item in pages if item.page is not None]
+    by_kind = {item.kind: item for item in read}
+    partner: Fetched | None = None
     if not sub_page:
         # A feedback / suggestions page's form is a message to the society too.
         for kind in ("contact", "feedback"):
@@ -1377,19 +1392,57 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
             home is not None
             and home.page is not None
             and home.page.message_form
-            and CONTACT_TEXT.search(home.page.text)
+            and (home.page.contact_form_marked or CONTACT_TEXT.search(home.page.text))
         ):
             return home.url, home.url
-    for kind in ("home", "contact", "feedback"):
-        item = by_kind.get(kind)
-        if item is None or item.page is None:
-            continue
-        for link in item.page.links:
-            if sub_page and link.region != "main":
-                continue
-            if is_contact_form_link(link.url, link.text):
-                return link.url, item.url
+        # A marked form on the society's own pages (home, contact, about
+        # first), never on an events page (a form there is for one event, a
+        # registration). One on a sponsors' or partners' page is for
+        # would-be partners first: it counts only when nothing else does.
+        marked = [
+            item
+            for item in read
+            if item.page is not None and item.page.contact_form_marked and item.kind != "events"
+        ]
+        marked.sort(key=lambda item: _MARKED_FORM_ORDER.get(item.kind, len(_MARKED_FORM_ORDER)))
+        own = [item for item in marked if not _partner_page(item)]
+        if own:
+            return own[0].url, own[0].url
+        partner = next(iter(marked), None)
+    # Form links: the society's own pages about itself (home, contact,
+    # feedback, about) first, and any link there (even one for feedback)
+    # beats a "contact us" link on another page (events, kit, novices).
+    first = [by_kind[k] for k in ("home", "contact", "feedback", "about") if k in by_kind]
+    rest = [item for item in read if item not in first]
+    for group in (first, rest):
+        best: tuple[int, str, str] | None = None
+        for item in group:
+            assert item.page is not None
+            for link in item.page.links:
+                if sub_page and link.region != "main":
+                    continue
+                rank = contact_form_rank(
+                    link.url,
+                    link.text,
+                    link.context,
+                    on_contact_page=item.kind in ("contact", "feedback"),
+                )
+                if rank is not None and (best is None or rank < best[0]):
+                    best = (rank, link.url, item.url)
+        if best is not None:
+            return best[1], best[2]
+    if not sub_page and partner is not None:
+        return partner.url, partner.url
     return None
+
+
+def _partner_page(item: Fetched) -> bool:
+    """A sponsors' or partners' page: its form is for would-be partners."""
+    return item.kind == "sponsors" or (item.page is not None and item.page.partner_page)
+
+
+#: The pages a marked contact form is taken from first (`_contact_form`).
+_MARKED_FORM_ORDER = {"home": 0, "contact": 1, "about": 2, "feedback": 3}
 
 
 def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]:

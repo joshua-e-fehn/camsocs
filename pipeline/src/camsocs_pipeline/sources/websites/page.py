@@ -22,6 +22,8 @@ built once, here.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 import re
 from dataclasses import dataclass, field
@@ -34,6 +36,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from camsocs_pipeline.sources.links import absolute_url, is_obfuscated_address, unwrap_redirect
 from camsocs_pipeline.sources.policy import is_cam_main_site
+from camsocs_pipeline.sources.websites.links import CONTACT_TEXT, GENERIC_ANCHOR
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +64,10 @@ class Link:
     url: str
     text: str
     region: str
+    #: For an anchor that says nothing of its own ("click here", "this
+    #: form", a bare URL): the sentence it sits in, at most 200 characters
+    #: (`link_context`). Empty otherwise.
+    context: str = ""
 
 
 @dataclass
@@ -88,6 +95,16 @@ class Page:
     embedded_forms: list[str] = field(default_factory=list)
     #: Images the page marks as its own logo, best first (`_logo_candidates`).
     logo_candidates: list[str] = field(default_factory=list)
+    # --- contact forms (forms package) -----------------------------------------------------
+    #: A message form on the page is marked as the contact form: its own or
+    #: a wrapper's id, its action, or the heading above it says contact /
+    #: enquiries / get in touch (`_contact_marked`).
+    contact_form_marked: bool = False
+    #: The page is for would-be sponsors or partners (its path or title says
+    #: so, "Partner with us"): a contact form marked there counts only when
+    #: the site has no other (`enrich._contact_form`).
+    partner_page: bool = False
+    # --- end contact forms -----------------------------------------------------------------
 
 
 def region_of(node: LexborNode) -> str:
@@ -188,9 +205,11 @@ def parse_page(url: str, html: str) -> Page:
         if (absolute, region) in seen_links:
             continue
         seen_links.add((absolute, region))
-        page.links.append(Link(absolute, text[:200], region))
+        context = link_context(anchor, text) if text and GENERIC_ANCHOR.match(text) else ""
+        page.links.append(Link(absolute, text[:200], region, context))
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
-    page.message_form = any(_is_message_form(form) for form in tree.css("form"))
+    page.obfuscated_emails += _hidden_email_toggles(tree)
+    _read_message_forms(tree, page)
     page.logo_candidates = _logo_candidates(tree, url, page.structured)
     for frame in tree.css("iframe[src]"):
         src = urljoin(url, (frame.attributes.get("src") or "").strip())
@@ -420,20 +439,280 @@ _NOT_MESSAGE = re.compile(
 )
 
 
-def _is_message_form(form: LexborNode) -> bool:
-    """A form to write the site's owner a message: it has a text area and an
-    address or name field, no password field, and nothing about it says
-    comment, search, newsletter or log-in."""
-    if form.css_first("textarea") is None or form.css_first("input[type=password]") is not None:
-        return False
-    marks = " ".join(
-        form.attributes.get(name) or "" for name in ("id", "class", "name", "action", "role")
+#: A contact-form plugin's own marks on a <form>. Jetpack names its message
+#: field ``…-comment`` and adds the class ``commentsblock``, so a form so
+#: marked skips the `_NOT_MESSAGE` test of its marks and text area's id.
+_FORM_PLUGIN = re.compile(
+    r"jetpack-contact-form|\bcontact-form\b|grunion|wpcf7|wpforms|nf-form|gform_|"
+    r"elementor-form|fluentform|formspree",
+    re.I,
+)
+#: A one-line field that is the message (Grav's ``data[message]``).
+_MESSAGE_FIELD = re.compile(
+    r"(?<![a-z])(message|enquiry|inquiry|query|your[-_ ]?question)(?![a-z])", re.I
+)
+
+
+def _marks(node: LexborNode) -> str:
+    return " ".join(
+        node.attributes.get(name) or "" for name in ("id", "class", "name", "action", "role")
     )
-    if _NOT_MESSAGE.search(marks):
+
+
+def _is_message_form(form: LexborNode) -> bool:
+    """A form to write the site's owner a message: it has a text area (or a
+    text field named for the message) and an address or name field, no
+    password field, and nothing about it says comment, search, newsletter or
+    log-in (unless a contact-form plugin marks it, `_FORM_PLUGIN`)."""
+    if form.css_first("input[type=password]") is not None:
         return False
-    if any(_NOT_MESSAGE.search(node.attributes.get("id") or "") for node in form.css("textarea")):
+    plugin = bool(_FORM_PLUGIN.search(_marks(form)))
+    if not plugin and _NOT_MESSAGE.search(_marks(form)):
+        return False
+    if form.css_first("textarea") is None:
+        # No text area: a one-line message field beside an address field.
+        if form.css_first("input[type=email]") is None:
+            return False
+        return any(
+            _MESSAGE_FIELD.search(
+                " ".join(field.attributes.get(n) or "" for n in ("name", "id", "placeholder"))
+            )
+            for field in form.css("input[type=text], input:not([type])")
+        )
+    if not plugin and any(
+        _NOT_MESSAGE.search(node.attributes.get("id") or "") for node in form.css("textarea")
+    ):
         return False
     return form.css_first("input[type=email], input[type=text], input:not([type])") is not None
+
+
+# --- contact forms the builders render by script (forms package) ---------------------------
+#
+# Site builders often serve the bot a placeholder where the browser gets the
+# form: Jetpack's "Submit a form." fallback, Squarespace's field list as
+# JSON, Ninja Forms' configuration in a script, a form built of <div>s.
+# Each is read as a message form only when it has a free-text message field.
+
+_SQS_FIELD = re.compile(r'"type"\s*:\s*"(textarea|email|name|text)"')
+_SQS_FORM_NAME = re.compile(r'"formName"\s*:\s*"([^"]*)"')
+_NF_TYPES = re.compile(r'"type"\s*:\s*"(textarea|email)"')
+#: How far up from a form-less text area a wrapper may hold its other fields.
+_FORMLESS_DEPTH = 4
+#: How far up a heading above a form may sit (`_heading_before`).
+_CONTACT_MARK_DEPTH = 3
+#: How far up a wrapper's id may mark a form as the contact form: builders
+#: nest a form five deep in ``section#contact`` (Webflow, a theme's
+#: "contact-container"); further up an id names a whole page, not a form.
+_CONTACT_ID_DEPTH = 6
+_CONTACT_MARK = re.compile(r"contact|enquir|get-?in-?touch", re.I)
+#: Ids a form plugin gives every form it renders (Jetpack's ``contact-form-3``,
+#: Divi's ``et_pb_contact_form_0``): no mark of the page's own.
+_PLUGIN_FORM_ID = re.compile(r"^(contact-form-\d+|et_pb_contact_form_\d+|wpcf7-f\d+.*)$", re.I)
+#: A form for would-be sponsors or partners is not the society's contact form.
+_SPONSOR_FORM = re.compile(r"sponsor|partner", re.I)
+#: A page title that names a sponsors' or partners' page ("Partner with
+#: us"), not an organisation whose name holds "Partnership".
+_SPONSOR_TITLE = re.compile(
+    r"\b(sponsors?|sponsorship|partner with us|become a (sponsor|partner)|our partners|partners)\b",
+    re.I,
+)
+#: A heading longer than this is a paragraph set large, not a section title.
+_MAX_HEADING = 80
+#: A toggle that shows addresses only to a script ("[Show Emails]").
+_EMAIL_TOGGLE = re.compile(
+    r"^\[?\s*(show|reveal|display|click (here )?(to|for)( show)?)\s+"
+    r"(e-?mails?|e-?mail address(es)?|contact details)\s*\]?$",
+    re.I,
+)
+
+
+def _squarespace_message_block(block: LexborNode) -> bool:
+    """A Squarespace form block whose field list (JSON in the block) has a
+    text area and an address, name or text field: a newsletter block is
+    ``.sqs-block-newsletter`` and a sign-up form asks no message."""
+    data = html_unescape(block.html or "")
+    types = {match.group(1) for match in _SQS_FIELD.finditer(data)}
+    if "textarea" not in types or not types & {"email", "name", "text"}:
+        return False
+    name = _SQS_FORM_NAME.search(data)
+    return not (name and _NOT_MESSAGE.search(name.group(1)))
+
+
+def _script_texts(tree: LexborHTMLParser) -> list[str]:
+    """Inline scripts and ``data:text/javascript;base64`` scripts, decoded
+    (a WordPress optimiser inlines Ninja Forms' configuration so)."""
+    texts: list[str] = []
+    for script in tree.css("script"):
+        src = (script.attributes.get("src") or "").strip()
+        if src.startswith("data:text/javascript;base64,"):
+            try:
+                texts.append(
+                    base64.b64decode(src.split(",", 1)[1][:400_000]).decode("utf-8", "ignore")
+                )
+            except (ValueError, binascii.Error):
+                continue
+        elif not src:
+            texts.append(script.text() or "")
+    return texts
+
+
+def _ninja_message_form(tree: LexborHTMLParser) -> bool:
+    """A Ninja Forms container whose configuration asks for a message (a
+    text area) and an address."""
+    for text in _script_texts(tree):
+        if "nfForms" not in text:
+            continue
+        types = {match.group(1) for match in _NF_TYPES.finditer(text)}
+        if types == {"textarea", "email"}:
+            return True
+    return False
+
+
+def _formless_message_form(textarea: LexborNode) -> LexborNode | None:
+    """The wrapper of a text area outside any <form> that holds an address
+    field and a send button (a form built of <div>s posted by script), or
+    None. Nothing about it may say comment, search or newsletter."""
+    if _NOT_MESSAGE.search(
+        " ".join(textarea.attributes.get(n) or "" for n in ("id", "name", "class"))
+    ):
+        return None
+    current = textarea.parent
+    for _ in range(_FORMLESS_DEPTH):
+        if current is None or current.tag in ("body", "html", "form"):
+            return None
+        if _NOT_MESSAGE.search(_marks(current)):
+            return None
+        address = current.css_first("input[type=email], input[name*=email], input[name*=Email]")
+        button = current.css_first("button, input[type=submit]")
+        if address is not None and button is not None:
+            if current.css_first("input[type=password]") is not None:
+                return None
+            return current
+        current = current.parent
+    return None
+
+
+def _in_form(node: LexborNode) -> bool:
+    current = node.parent
+    while current is not None:
+        if current.tag == "form":
+            return True
+        current = current.parent
+    return False
+
+
+def _heading_before(node: LexborNode) -> tuple[str, str]:
+    """The nearest heading (h1–h4) above `node`, in its earlier siblings or
+    theirs of a wrapper up to `_CONTACT_MARK_DEPTH` levels up, and the text
+    between that heading and `node` (an intro such as "After you submit,
+    the payment details appear"), at most 600 characters. Empty strings
+    when there is no such heading."""
+    current: LexborNode | None = node
+    between: list[str] = []
+    for _ in range(_CONTACT_MARK_DEPTH + 1):
+        if current is None or current.tag in ("body", "html"):
+            return "", ""
+        sibling = current.prev
+        while sibling is not None:
+            if sibling.tag in ("h1", "h2", "h3", "h4"):
+                return sibling.text(strip=True), " ".join(reversed(between))[:600]
+            if not sibling.tag.startswith(("-", "_", "!")):
+                headings = sibling.css("h1, h2, h3, h4")
+                if headings:
+                    return headings[-1].text(strip=True), " ".join(reversed(between))[:600]
+                between.append(sibling.text(separator=" ", strip=True))
+            sibling = sibling.prev
+        current = current.parent
+    return "", ""
+
+
+#: A form for something other than writing to the society: a registration,
+#: a sign-up, a booking, an application, a payment.
+_NOT_CONTACT_PURPOSE = re.compile(
+    r"\b(register(ing)?|registration|sign(ing)?[ -]?up|book(ing)?|apply|applications?|"
+    r"payments?|pay|tickets?|subscribe|newsletter)\b",
+    re.I,
+)
+#: Words of an intro under a contact heading that still make the form a
+#: registration or a purchase ("the payment details appear after you submit").
+_PAYMENT_INTRO = re.compile(r"\b(payments?|registration|register for|tickets?)\b", re.I)
+
+
+def _contact_marked(node: LexborNode) -> bool:
+    """A message form (or its builder block) that the page marks as its
+    contact form: its id, name or action, a wrapper's id up to
+    `_CONTACT_ID_DEPTH` levels up (``section#contact``, ``div#contact-us``;
+    not an id a form plugin gives every form), or the heading above it. A
+    form whose heading or intro speaks of registering, signing up, booking,
+    applying or paying is not, nor is one for would-be sponsors or partners."""
+    marks = [" ".join(node.attributes.get(n) or "" for n in ("id", "name", "action"))]
+    current = node.parent
+    for _ in range(_CONTACT_ID_DEPTH):
+        if current is None or current.tag in ("body", "html"):
+            break
+        own_id = current.attributes.get("id") or ""
+        if not _PLUGIN_FORM_ID.match(own_id):
+            marks.append(own_id)
+        current = current.parent
+    heading, intro = _heading_before(node)
+    heading = heading if len(heading) <= _MAX_HEADING else ""
+    if any(_SPONSOR_FORM.search(mark) for mark in [*marks, heading]):
+        return False
+    if _NOT_CONTACT_PURPOSE.search(heading) or _PAYMENT_INTRO.search(intro):
+        return False
+    return any(_CONTACT_MARK.search(mark) for mark in marks) or bool(CONTACT_TEXT.search(heading))
+
+
+def _read_message_forms(tree: LexborHTMLParser, page: Page) -> None:
+    """Set `page.message_form` and `page.contact_form_marked` from the page's
+    <form>s and the builders' script-rendered forms."""
+    found: list[LexborNode] = [form for form in tree.css("form") if _is_message_form(form)]
+    found += tree.css(
+        "div.wp-block-jetpack-contact-form, div.wp-block-jetpack-contact-form-container"
+    )
+    found += [b for b in tree.css(".sqs-block-form") if _squarespace_message_block(b)]
+    if tree.css_first(".nf-form-cont") is not None and _ninja_message_form(tree):
+        found += tree.css(".nf-form-cont")
+    for textarea in tree.css("textarea"):
+        if not _in_form(textarea):
+            wrapper = _formless_message_form(textarea)
+            if wrapper is not None:
+                found.append(wrapper)
+    page.message_form = bool(found)
+    page.contact_form_marked = any(_contact_marked(node) for node in found)
+    # A sponsors' or partners' page ("Partner with us"): its form is for
+    # would-be partners first, whatever its marks say.
+    page.partner_page = bool(
+        _SPONSOR_FORM.search(unquote(urlsplit(page.url).path)) or _SPONSOR_TITLE.search(page.title)
+    )
+
+
+def _hidden_email_toggles(tree: LexborHTMLParser) -> int:
+    """Links or buttons that show the addresses only to a script ("[Show
+    Emails]"): the site hides them, counted like obfuscated addresses (never
+    read or guessed)."""
+    return sum(
+        1
+        for node in tree.css("a, button")
+        if _EMAIL_TOGGLE.match(_SPACES.sub(" ", node.text(strip=True)))
+    )
+
+
+def link_context(anchor: LexborNode, text: str) -> str:
+    """The sentence of `anchor`'s block (its nearest ``p``, ``li``, ``td``,
+    ``dd`` or ``div``) that holds the anchor text, at most 200 characters."""
+    block = anchor.parent
+    while block is not None and block.tag not in ("p", "li", "td", "dd", "div", "body"):
+        block = block.parent
+    if block is None or block.tag == "body":
+        return ""
+    words = _SPACES.sub(" ", block.text(separator="", strip=False))
+    sentences = [part.strip() for part in re.split(r"[.!?]+(?=\s)|\n+", words) if part.strip()]
+    needle = re.compile(rf"(?<!\w){re.escape(text.strip())}(?!\w)", re.I)
+    return next((s[:200] for s in sentences if text.strip() and needle.search(s)), "")
+
+
+# --- end contact forms the builders render by script ---------------------------------------
 
 
 # --- platform ------------------------------------------------------------------------------
