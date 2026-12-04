@@ -174,7 +174,8 @@ def without_tracking(url: str) -> str:
 
 def unwrap_redirect(href: str) -> str:
     """The target of a click-tracking wrapper the author pasted by accident
-    (Outlook SafeLinks, Google's ``/url?q=``); any other href unchanged. The
+    (Outlook SafeLinks, Google's ``/url?q=``, Meta's ``l.instagram.com/?u=``);
+    any other href unchanged. The
     target is in the wrapper's own query string — nothing is fetched."""
     try:
         parts = urlsplit(href.strip())
@@ -186,6 +187,9 @@ def unwrap_redirect(href: str) -> str:
         return query["url"][0]
     if host in ("www.google.com", "google.com") and parts.path == "/url" and query.get("q"):
         return query["q"][0]
+    # Meta's link shim around a link copied out of Instagram or Facebook.
+    if host in ("l.instagram.com", "l.facebook.com", "lm.facebook.com") and query.get("u"):
+        return query["u"][0]
     return href
 
 
@@ -1161,6 +1165,10 @@ def label_role(label: str) -> str | None:
 _UNIVERSITY_PREFIXES = (("cambridge", "university"), ("university", "of", "cambridge"), ("cu",))
 
 
+#: Words left out of a name's initials.
+_CONNECTIVES = frozenset({"the", "of", "and", "for", "in", "at", "on", "a", "an"})
+
+
 def name_tokens(*names: str | None) -> set[str]:
     """Distinctive lower-case tokens of an organisation's names, for
     recognising its own addresses (``cuadc@…``): words of at least four
@@ -1187,8 +1195,14 @@ def name_tokens(*names: str | None) -> set[str]:
                 if tuple(bare[: len(prefix)]) == prefix:
                     bare = bare[len(prefix) :]
                     break
-            for run in (words, bare):
+            # "… Society Cambridge" is the same society: its initials too.
+            plain = bare[:-1] if bare and bare[-1] == "cambridge" else bare
+            for run in (words, bare, plain):
                 initials = "".join(word[0] for word in run if word not in ("the", "of"))
+                if 3 <= len(initials) <= 8:
+                    tokens.add(initials)
+                # Without its connectives: "Food and Wine Society" is "fws".
+                initials = "".join(word[0] for word in run if word not in _CONNECTIVES)
                 if 3 <= len(initials) <= 8:
                     tokens.add(initials)
     return tokens

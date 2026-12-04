@@ -581,6 +581,30 @@ def chat_invite(url: str) -> str | None:
     return None
 
 
+#: Link shorteners: where a link goes is not in its address.
+SHORTENER_HOSTS = frozenset(
+    {"bit.ly", "tinyurl.com", "tiny.cc", "rb.gy", "t.ly", "is.gd", "cutt.ly", "shorturl.at"}
+)
+_CHAT_ANCHOR = re.compile(
+    r"(our\s+)?(?P<platform>whats\s?app|discord|telegram|slack|group\s?me)"
+    r"(\s+(group(\s+chat)?|server|chat|community|channel))?",
+    re.I,
+)
+
+
+def chat_anchor(url: str, text: str, *, same_site: bool) -> str | None:
+    """The chat platform a link whose address hides it (a shortener, or a
+    page of the site that redirects) joins, when its whole anchor text is
+    that platform ("WhatsApp", "Discord server"). Only the platform is
+    kept; the link is never followed or stored."""
+    if not (same_site or _host(url) in SHORTENER_HOSTS):
+        return None
+    match = _CHAT_ANCHOR.fullmatch(" ".join(text.split()))
+    if match is None:
+        return None
+    return re.sub(r"\s", "", match.group("platform").lower())
+
+
 #: A listing of old posts, not one card: a tag, a category, an archive.
 _ARCHIVE_PATH = re.compile(
     r"/(?:tags?|categor(?:y|ies)|archives?|past[-_]?(?:events|termcards?)?|previous)(?:/|$)", re.I

@@ -1,0 +1,60 @@
+"""Link and name rules added after the 2026-12-04 harvest's misses."""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from camsocs_pipeline.sources.links import name_tokens, unwrap_redirect
+from camsocs_pipeline.sources.su import Profile, _read_website
+from camsocs_pipeline.sources.websites.enrich import Target, _pick_social, own_site
+from camsocs_pipeline.sources.websites.links import chat_anchor
+from camsocs_pipeline.sources.websites.page import Page
+
+
+def test_metas_link_shim_is_read_as_the_link_it_wraps() -> None:
+    wrapped = "https://l.instagram.com/?u=https%3A%2F%2Fform.jotform.com%2F123&e=AT0"
+    assert unwrap_redirect(wrapped) == "https://form.jotform.com/123"
+    assert unwrap_redirect("https://l.instagram.com/") == "https://l.instagram.com/"
+
+
+def test_a_list_page_in_the_su_website_slot_is_the_mailing_list() -> None:
+    profile = Profile()
+    _read_website("https://lists.cam.ac.uk/sympa/subscribe/soc-chess", profile)
+    assert profile.website is None
+    assert profile.mailing_list == {
+        "platform": "sympa",
+        "signupUrl": "https://lists.cam.ac.uk/sympa/subscribe/soc-chess",
+    }
+
+
+def test_a_tie_goes_to_the_only_account_the_home_page_links() -> None:
+    socials = {
+        "instagram:alpha": {"platform": "instagram", "url": "https://instagram.com/alpha"},
+        "instagram:beta": {"platform": "instagram", "url": "https://instagram.com/beta"},
+    }
+    counts = Counter({"instagram:alpha": 1, "instagram:beta": 1})
+    target = Target("org-x", "Chess Club")
+    assert _pick_social("instagram", counts, socials, target) is None
+    pick = _pick_social("instagram", counts, socials, target, on_home={"instagram:beta"})
+    assert pick == socials["instagram:beta"]
+    both = {"instagram:alpha", "instagram:beta"}
+    assert _pick_social("instagram", counts, socials, target, on_home=both) is None
+
+
+def test_initials_leave_out_connectives_and_a_trailing_cambridge() -> None:
+    assert "fws" in name_tokens("Food and Wine Society")
+    assert "hss" in name_tokens("Hindu Students Society Cambridge")
+
+
+def test_a_host_of_the_initials_without_society_is_the_societys_own() -> None:
+    target = Target("org-x", "Cambridge University Polish Wine Society")
+    page = Page(url="https://www.cupw.org.uk/", title="Welcome", text="Tastings each term.")
+    assert own_site(target, page)
+
+
+def test_a_hidden_link_whose_anchor_is_a_chat_platform_gives_the_platform() -> None:
+    assert chat_anchor("https://bit.ly/x1", "WhatsApp", same_site=False) == "whatsapp"
+    assert chat_anchor("https://club.org/discord", "Discord server", same_site=True) == "discord"
+    # Any other link, or an anchor that says more than the platform: none.
+    assert chat_anchor("https://other.org/x", "WhatsApp", same_site=False) is None
+    assert chat_anchor("https://bit.ly/x1", "Message us on WhatsApp", same_site=False) is None

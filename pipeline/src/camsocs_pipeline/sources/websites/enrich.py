@@ -158,6 +158,7 @@ from camsocs_pipeline.sources.websites.discover import (
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
+    chat_anchor,
     chat_invite,
     contact_form_rank,
     feed_of,
@@ -555,6 +556,10 @@ def own_site(target: Target, page: Page) -> bool:
         ]
         if len(words) >= 2:
             initials.add("cu" + "".join(w[0] for w in words))
+            if len(words) >= 3 and words[-1] in ("society", "club", "association"):
+                # A host often drops the trailing "Society": "cupw" as well
+                # as "cupws" for the Polish Wine Society.
+                initials.add("cu" + "".join(w[0] for w in words[:-1]))
         if len(words) == 1 and len(words[0]) >= 3:
             initials.add(words[0])  # a one-word name ("LLM+" on llmplus.ai)
     return any(label.startswith(token) for token in initials if len(token) >= 3)
@@ -991,7 +996,8 @@ class Enricher:
                 first_seen.setdefault(key, item.url)
         chosen: list[dict[str, str]] = []
         for platform, counts in candidates.items():
-            pick = _pick_social(platform, counts, socials, target)
+            on_home = {key for key, page in first_seen.items() if page == fetched[0].url}
+            pick = _pick_social(platform, counts, socials, target, on_home=on_home)
             if pick is not None:
                 chosen.append(pick)
         by_page: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1019,7 +1025,9 @@ class Enricher:
                 for link in item.page.links:
                     if sub_page and link.region != "main":
                         continue
-                    platform = chat_invite(link.url)
+                    platform = chat_invite(link.url) or chat_anchor(
+                        link.url, link.text, same_site=in_scope(link.url, fetched[0].url)
+                    )
                     if platform is not None:
                         chats.setdefault(platform, item.url)
             chat_pages: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1934,11 +1942,17 @@ def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]
 
 
 def _pick_social(
-    platform: str, counts: Counter, socials: dict[str, dict[str, str]], target: Target
+    platform: str,
+    counts: Counter,
+    socials: dict[str, dict[str, str]],
+    target: Target,
+    *,
+    on_home: frozenset[str] | set[str] = frozenset(),
 ) -> dict[str, str] | None:
     """One profile per platform: the only one, or the one named after the
-    group, or the clearly most-linked one. Ambiguity means none. `counts` and
-    `socials` are keyed by `social_key`."""
+    group, or the clearly most-linked one, or of those tied for most links
+    the only one the home page links (`on_home`). Ambiguity means none.
+    `counts` and `socials` are keyed by `social_key`."""
     if len(counts) == 1:
         return socials[next(iter(counts))]
     words = target.words
@@ -1952,6 +1966,10 @@ def _pick_social(
     ranked = counts.most_common(2)
     if ranked[0][1] > ranked[1][1]:
         return socials[ranked[0][0]]
+    top = [key for key, count in counts.items() if count == ranked[0][1]]
+    home = [key for key in top if key in on_home]
+    if len(home) == 1:
+        return socials[home[0]]
     return None
 
 

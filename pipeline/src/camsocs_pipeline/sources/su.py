@@ -413,6 +413,12 @@ def _comparable(url: str) -> str:
 def _read_website(url: str | None, profile: Profile) -> None:
     if url is None:
         return
+    url = absolute_url(unwrap_redirect(url)) or url
+    if mailing_list_link(url) is not None:
+        # A list's sign-up page in the website slot is the society's
+        # mailing list, not its website.
+        _read_url(url, profile)
+        return
     social = social_link(url)
     if social is not None:
         _add_social(profile, social)
