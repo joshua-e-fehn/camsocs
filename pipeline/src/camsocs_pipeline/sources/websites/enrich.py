@@ -24,8 +24,12 @@ website and/or a Linktree:
 3. **Deterministically**: JSON-LD ``sameAs`` and links → socials; ``mailto:``
    and written addresses → role emails / the general email (never personal
    addresses, never decoded obfuscation); ICS / Google Calendar / Luma /
-   talks.cam / ticketing links → ``orgInternal`` feeds; mailing-list
-   sign-up links; join and termcard links; chat invites → ``chatChannels``
+   talks.cam / ticketing links and calendars a page embeds → ``orgInternal``
+   feeds; mailing-list sign-up links; join links; this term's programme →
+   ``termcardUrl`` (a current "term card" link, never a tag or archive page;
+   else a term card file a page shows, a page headed as its term card, or a
+   page listing this term's dated programme: `_termcard_on_pages`,
+   `term_listing`); chat invites → ``chatChannels``
    (platform only, never the invite); a contact page's message form or a
    "contact us" form link → ``contactFormUrl``; the final URL → ``website``; HTTP
    status and platform → ``orgInternal.websiteHealth``.
@@ -69,8 +73,8 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from html import unescape as html_unescape
 from io import BytesIO
 from typing import Any
@@ -88,6 +92,7 @@ from camsocs_pipeline.extract.org import (
     extract_org,
     render_prompt,
 )
+from camsocs_pipeline.extract.when import london_date
 from camsocs_pipeline.media import IMAGE_CACHE_TTL, probe_image
 from camsocs_pipeline.models.observation import (
     Observation,
@@ -104,6 +109,13 @@ from camsocs_pipeline.sources.policy import (
     SOCIETY_WEBSITE,
     FetchPurpose,
     is_cam_main_site,
+)
+from camsocs_pipeline.sources.termcards import (
+    current_term_named,
+    original_url,
+    stale_reason,
+    term_card_files,
+    term_card_heading,
 )
 from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
 from camsocs_pipeline.sources.websites.links import (
@@ -133,6 +145,7 @@ from camsocs_pipeline.sources.websites.site import (
     host_of,
     when,
 )
+from camsocs_pipeline.sources.websites.term_listing import is_term_listing
 
 logger = logging.getLogger(__name__)
 
@@ -830,8 +843,15 @@ class Enricher:
 
         # Feeds, mailing lists, join and termcard links.
         feeds: dict[str, list[str]] = defaultdict(list)
+        read_on = london_date(when(fetched[0].result))
         for item in pages:
             assert item.page is not None
+            # A calendar the page embeds (an <iframe>) is as much its own as
+            # one it links.
+            for frame in item.page.embedded_forms:
+                feed = feed_of(frame)
+                if feed and feed.value not in feeds[feed.kind]:
+                    feeds[feed.kind].append(feed.value)
             for link in item.page.links:
                 feed = feed_of(link.url)
                 if feed and feed.value not in feeds[feed.kind]:
@@ -859,7 +879,12 @@ class Enricher:
                         ),
                     )
                     found.add("joinUrl")
-                if "termcardUrl" not in found and is_termcard_link(link.url, link.text):
+                if (
+                    "termcardUrl" not in found
+                    and is_termcard_link(link.url, link.text)
+                    and stale_reason(f"{link.text} {link.url}", read_on) is None
+                    and current_term_named(f"{link.text} {link.url}", read_on) is not False
+                ):
                     buckets.add(
                         item.url,
                         parser_field(
@@ -870,6 +895,20 @@ class Enricher:
                         ),
                     )
                     found.add("termcardUrl")
+        if "termcardUrl" not in found:
+            termcard = _termcard_on_pages(pages, read_on)
+            if termcard is not None:
+                buckets.add(
+                    termcard.at,
+                    parser_field(
+                        "termcardUrl",
+                        termcard.url,
+                        extractor=f"{PARSER}.{termcard.rule}",
+                        evidence=EVIDENCE,
+                        inferred=termcard.inferred,
+                    ),
+                )
+                found.add("termcardUrl")
         for kind, values in feeds.items():
             # A Camdram link on a site may be a co-production's company; the
             # Camdram harvester owns the society's own slug.
@@ -1050,6 +1089,80 @@ class Enricher:
 
 
 # --- helpers -----------------------------------------------------------------------------------
+
+
+#: The order pages are searched for a term card: a term card page, an events
+#: page, the home page, then the others.
+_TERMCARD_KINDS = {"termcard": 0, "events": 1, "home": 2}
+#: Pages whose own text may be the term's programme (`term_listing`).
+_LISTING_KINDS = frozenset(_TERMCARD_KINDS)
+#: A card a page calls a term card (else a term and a schedule word chose it).
+_TERM_CARD_WORDS = re.compile(r"term[\s_-]?cards?|termcards?", re.I)
+#: A path of past events or old posts: never this term's listing.
+_PAST_PATH = re.compile(r"(?<![a-z])(?:past|previous|archives?|old|tags?|category)(?![a-z])", re.I)
+
+
+#: Words of a listing's own slug ("key-dates-2026-27", "upcoming-ents").
+_LISTING_SLUG = re.compile(
+    r"(?<![a-z])(?:dates|events?|ents|calendar|fixtures|programme|term-?card|whats-on|diary|"
+    r"schedule|seminars?)(?![a-z])",
+    re.I,
+)
+
+
+def _listing_path(url: str) -> bool:
+    """Whether a page's path can be a listing: never past events or old posts
+    (`_PAST_PATH`), never one post or event, whose last segment is a slug of
+    four or more words ("guide-to-blind-wine-tasting-3") that names no
+    listing."""
+    path = urlsplit(url).path
+    if _PAST_PATH.search(path):
+        return False
+    last = unquote(path.rstrip("/").rsplit("/", 1)[-1])
+    return len(re.split(r"[-_]+", last)) < 4 or bool(_LISTING_SLUG.search(last))
+
+
+@dataclass(frozen=True)
+class TermcardHit:
+    """Where a society publishes this term's programme on its own pages."""
+
+    url: str
+    #: The page the value was read on.
+    at: str
+    #: `termcard_file`, `termcard_page` or `termcard_listing`.
+    rule: str
+    inferred: bool
+
+
+def _termcard_on_pages(pages: list[Fetched], today: date) -> TermcardHit | None:
+    """This term's programme on the pages read, after the "term card" links
+    (source-research §21): first a term card file a page shows or links
+    (`termcards.term_card_files`: the file), then a page whose heading
+    announces its term card as text (`termcards.term_card_heading`), then a
+    term card, events or home page that lists this term's dated programme
+    (`term_listing.is_term_listing`: the page, inferred). Only the current or
+    a coming term's, never an archive or a past year's."""
+    ordered = sorted(pages, key=lambda item: _TERMCARD_KINDS.get(item.kind, 3))
+    for item in ordered:
+        files = term_card_files(item.result.text, item.url, today)
+        if files:
+            card = files[0]
+            named = bool(_TERM_CARD_WORDS.search(f"{card.words} {card.url} {card.heading}"))
+            return TermcardHit(original_url(card.url), item.url, "termcard_file", not named)
+    for item in ordered:
+        assert item.page is not None
+        if term_card_heading(item.page.text, today) is not None:
+            return TermcardHit(item.url, item.url, "termcard_page", False)
+    for item in ordered:
+        assert item.page is not None
+        if item.kind not in _LISTING_KINDS or not _listing_path(item.url):
+            continue
+        # A "website" that is one page of a bigger site (a faculty's page for
+        # its society) is that society's own page, not a home page of news.
+        home = item.kind == "home" and urlsplit(item.url).path.strip("/") == ""
+        if is_term_listing(item.page.text, today, home=home):
+            return TermcardHit(item.url, item.url, "termcard_listing", True)
+    return None
 
 
 def _clean_url(url: str) -> str:
