@@ -82,6 +82,7 @@ alone.
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import re
 import threading
@@ -562,6 +563,11 @@ def own_site(target: Target, page: Page) -> bool:
 # --- fetching ----------------------------------------------------------------------------------
 
 
+#: What a society's page is asked for as: a page, never the JSON a site's
+#: framework also serves at the same address.
+PAGE_ACCEPT = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5"
+
+
 def _is_html(result: FetchResult) -> bool:
     kind = (result.content_type or "").lower()
     return result.ok and (
@@ -569,12 +575,31 @@ def _is_html(result: FetchResult) -> bool:
     )
 
 
+def _json_body(result: FetchResult) -> bool:
+    """Whether a page's body is JSON (a site builder answering an earlier
+    Accept that allowed JSON with its page data, HTML inside strings)."""
+    body = (result.content or b"").lstrip()
+    if not result.ok or not body.startswith((b"{", b"[")):
+        return False
+    try:
+        json.loads(body)
+    except ValueError:
+        return False
+    return True
+
+
 def _fetch(
     client: PoliteClient, kind: str, url: str, purpose: FetchPurpose = SOCIETY_WEBSITE
 ) -> Fetched:
     """One page of a society's own site (or its Linktree), fetched with the
     society purpose: D3 lets robots.txt be overridden for it."""
-    result = client.fetch(url, fresh_for=FRESH_FOR, purpose=purpose)
+    result = client.fetch(url, fresh_for=FRESH_FOR, accept=PAGE_ACCEPT, purpose=purpose)
+    if _json_body(result):
+        # Asked for again as a page; kept as it was if the site still
+        # answers with JSON (its HTML strings are then what is read).
+        again = client.fetch(url, accept=PAGE_ACCEPT, purpose=purpose)
+        if _is_html(again) and not _json_body(again):
+            result = again
     fetched = Fetched(kind, result)
     if _is_html(result):
         fetched.page = parse_page(fetched.url, result.text)
