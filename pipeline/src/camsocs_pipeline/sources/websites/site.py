@@ -25,7 +25,7 @@ from camsocs_pipeline.sources.websites.page import Page
 EVIDENCE = "primary"
 
 
-#: The source type of an SU profile's text read with the society's pages.
+#: The source type of an SU profile's text read by the model.
 SU_PROFILE = "su_profile"
 #: Values read from SU text are `secondary`: the description can be years
 #: old, so a society's own website (primary) outranks it.
@@ -183,7 +183,7 @@ class TargetResult:
     linktree: list[Observation] = field(default_factory=list)
     #: The model's readings of the SU profile's text (source type `su_profile`).
     su_profile: list[Observation] = field(default_factory=list)
-    #: Whether the model read the SU text this run (with the site or alone).
+    #: Whether the model read the SU text this run.
     su_read: bool = False
     partners: list[PartnerMention] = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)
@@ -220,9 +220,9 @@ class SiteRecords:
         return self.by_url[url]
 
     def su_page(self, su: SuText) -> Fetched:
-        """The SU profile's text as one more page read with the site: its
-        record has source type `su_profile` and the profile's URL, so what
-        the model reads there is attributed to the SU, not the site."""
+        """The SU profile's text as a page for the model: its record has
+        source type `su_profile` and the profile's URL, so what the model
+        reads there is attributed to the SU, not the site."""
         fetched = Fetched(
             SU_PROFILE,
             FetchResult(

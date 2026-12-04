@@ -15,12 +15,14 @@ Free text the model *wrote* (a summary, a "neutral sentence") is ``inferred``
 even when its quote is verbatim: the quote supports the gist, not the words.
 Only text that is itself on the page is ``found`` (`FREE_TEXT_FIELDS`).
 
-The SU profile's text, when the model read it with the pages (or alone),
-is one more page whose readings are the SU profile's: source type
-``su_profile``, ``secondary`` evidence (an SU description can be years old,
-so the society's own pages outrank it), and only the practical fields
+The SU profile's text, which the model reads in a call of its own, is a
+page whose readings are the SU profile's: source type ``su_profile``,
+``secondary`` evidence (an SU description can be years old, so the
+society's own pages outrank it), and only the practical fields
 (`SU_FIELDS`) and sessions — never committee members, partners, needs,
-descriptions or facets. A quote the society's pages also hold is theirs.
+descriptions or facets. An SU text that names an earlier academic year
+gives no sessions or trials (`names_past_year`). Were it ever read with the
+society's pages, a quote both hold would be theirs (`locate`).
 
 Every reading of a site restates every LLM field for every page it read: a
 page that gave a value this time gets it, one that did not gets a
@@ -34,6 +36,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
@@ -42,6 +45,7 @@ from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
+from camsocs_pipeline.sources.su import academic_year_of
 from camsocs_pipeline.sources.websites.links import chat_invite
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
@@ -90,6 +94,34 @@ SU_FIELDS = (
     "membership",
     "trials",
 )
+
+#: SU-text fields that describe one year's arrangements: not read from an
+#: SU text that names an earlier academic year (`names_past_year`); nor are
+#: its sessions.
+SU_DATED_FIELDS = ("trials",)
+
+#: A year in text, unless it dates the society's history ("founded in 1998",
+#: "since 2015"), which says nothing about when the text was written.
+_YEAR = re.compile(r"\b(20[0-9]{2})\b")
+_HISTORY = re.compile(
+    r"(found|establish|since|formed|began|begun|started|created|history|anniversary|origin)"
+    r"\w*\W+(\w+\W+){0,3}$",
+    re.IGNORECASE,
+)
+
+
+def names_past_year(text: str, retrieved_at: datetime) -> bool:
+    """Whether `text` names a year before the academic year it was read in
+    ("2020" or "2025-26" read in 2026-27), other than a founding year."""
+    current = int(academic_year_of(retrieved_at)[:4])
+    for match in _YEAR.finditer(text):
+        year = int(match.group(1))
+        if year >= current or _HISTORY.search(text[max(0, match.start() - 60) : match.start()]):
+            continue
+        # "2025-26" read in 2026-27 is past; "2026-27" starts with the current year.
+        return True
+    return False
+
 
 #: Fields only the sports-club reading claims (and restates).
 SPORT_FIELDS = ("sport.genderCategories", "sport.venues", "sport.kitCostNote")
@@ -186,6 +218,15 @@ class ExtractionMapper:
         self.withheld: dict[str, str] = {}
         #: The SU profile's text read with the pages (`SiteRecords.su_page`).
         self.su_urls = {page.url for page in pages if page.kind == SU_PROFILE}
+        #: SU texts that name an earlier academic year ("Freshers' Fair 2020",
+        #: "Summer 2021"): written for a year now past, so their sessions and
+        #: trials are not read as current (nothing outranks them for an
+        #: organisation with only an SU profile).
+        self.stale_su = {
+            url
+            for url in self.su_urls
+            if names_past_year(self.texts[url], buckets.by_url[url].retrieved_at)
+        }
 
     # -- attribution ---------------------------------------------------------------------
 
@@ -217,6 +258,8 @@ class ExtractionMapper:
 
     def allowed(self, name: str, url: str) -> bool:
         """Whether a value of `name` read at `url` is kept (`SU_FIELDS`)."""
+        if url in self.stale_su and name in SU_DATED_FIELDS:
+            return False
         return url not in self.su_urls or name in SU_FIELDS
 
     def put(self, name: str, value: Any, quote: str | None) -> None:
@@ -464,7 +507,7 @@ class ExtractionMapper:
             if not title:
                 continue
             url, match = self.locate(session.evidence_quote)
-            if match is EvidenceMatch.ABSENT:
+            if match is EvidenceMatch.ABSENT or url in self.stale_su:
                 continue
             day = DAYS.index(session.day) if session.day else None
             start = (

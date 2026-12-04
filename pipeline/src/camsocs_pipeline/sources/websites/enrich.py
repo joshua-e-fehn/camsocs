@@ -40,10 +40,10 @@ website and/or a Linktree:
    `sources` row says ``ai_optout_override:society``. talks.cam and tbc.xyz
    never reach the model.
    The society's SU profile text (short and long description, as the SU
-   harvest staged it) is read with the pages as one more page when it has a
-   cue (`SU_CUES`) and the SU's AI opt-outs allow it; with no site the model
-   read (none stated, dead, not the society's, kept from AI), it is read
-   alone. Its values are the SU profile's (``su_profile``, ``secondary``;
+   harvest staged it) is read in a call of its own when it has a cue
+   (`SU_CUES`) and the SU's AI opt-outs allow it, never beside the site's
+   pages (the model judges a site on the site alone; `SU_PAGE_CONTEXT`).
+   Its values are the SU profile's (``su_profile``, ``secondary``;
    `mapping.SU_FIELDS`), staged as such.
 5. Committee members (name + role, from committee / contact / about pages, or
    a home page that lists the committee) → private broker ``people``; named
@@ -73,7 +73,7 @@ import functools
 import logging
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
@@ -308,10 +308,21 @@ SU_CUES = re.compile(
 )
 
 
+#: Told to the model when it reads the SU text (page kind ``su_profile``):
+#: what the page is, so rule 5 of `org_v1` (not "this organisation's own
+#: website") is judged on whether the listing is this organisation's.
+SU_PAGE_CONTEXT = (
+    "The page below (kind su_profile) is not a website: it is the organisation's own listing "
+    "on the Cambridge Students' Union website, written by the organisation. Treat it as the "
+    "organisation's own page; set is_about_organisation to false only if the listing is about "
+    "a different group."
+)
+
+
 def su_text(observations: Iterable[Observation]) -> SuText | None:
     """The SU profile's own words (short and long description as the
-    `su_profile` harvest staged them), for the model to read with the
-    society's pages; None when the profile publishes neither."""
+    `su_profile` harvest staged them), for the model to read in a call of
+    its own; None when the profile publishes neither."""
     for observation in observations:
         if observation.source_type != SU_PROFILE:
             continue
@@ -519,41 +530,37 @@ class Enricher:
             except Exception as error:
                 logger.exception("Linktree of %s failed", target.key)
                 result.notes.append(f"{target.key}: Linktree failed ({type(error).__name__})")
-        if target.su and not result.su_read:
-            # No site the model read (none stated, dead, not the society's,
-            # kept from AI, or disowned): the SU text is read on its own.
+        if target.su:
+            # The SU text is read in a call of its own, never beside the
+            # site's pages: the model judges whether a site is the society's
+            # on the site alone (an SU text always names the society, so it
+            # would vouch for a parked or another group's site), and the
+            # site's prompt, and its cached reading, stay the same.
             try:
-                self._su_only(target, result)
+                self._su(target, result)
             except Exception as error:
                 logger.exception("SU text of %s failed", target.key)
                 result.notes.append(f"{target.key}: SU text failed ({type(error).__name__})")
-        # What the model read in the SU text is the SU's, staged as such.
-        result.su_profile += [r for r in result.website if r.source_type == SU_PROFILE]
-        result.website = [r for r in result.website if r.source_type != SU_PROFILE]
         result.su_profile = [r for r in result.su_profile if r.fields]
         for record in [*result.website, *result.linktree, *result.su_profile]:
             for obs in record.fields:
                 count_field(result.stats, obs)
         return result
 
-    def _su_page(self, target: Target, buckets: SiteRecords) -> Fetched | None:
-        """The SU profile's text as one more page for the model, when there
-        is a model, the text states something it reads for (`SU_CUES`) and
-        the SU's AI opt-outs let it (`extract.ai_gate`)."""
+    def _su(self, target: Target, result: TargetResult) -> None:
+        """The model reads the SU profile's text on its own, when there is a
+        model, the text states something it reads for (`SU_CUES`) and the
+        SU's AI opt-outs let it (`extract.ai_gate`)."""
         su = target.su
         if su is None or self.llm is None or not SU_CUES.search(su.text):
-            return None
-        if not self.gate.allows(su.url, SU_PROFILE):
-            return None
-        return buckets.su_page(su)
-
-    def _su_only(self, target: Target, result: TargetResult) -> None:
-        """The model reads the SU profile's text alone (no site it read)."""
-        buckets = SiteRecords(target, SU_PROFILE)
-        page = self._su_page(target, buckets)
-        if page is None:
             return
-        result.su_read = self._llm(target, [page], buckets, set(), result)
+        if not self.gate.allows(su.url, SU_PROFILE):
+            return
+        buckets = SiteRecords(target, SU_PROFILE)
+        page = buckets.su_page(su)
+        result.su_read = self._llm(
+            target, [page], buckets, set(), result, extra_context=[SU_PAGE_CONTEXT]
+        )
         result.su_profile += buckets.records
 
     def _health(self, home: Fetched, platform: str | None) -> dict[str, Any]:
@@ -682,13 +689,7 @@ class Enricher:
                 f"{target.key}: {len(fetched) - len(ai_pages)} page(s) keep AI out — "
                 "read without the LLM"
             )
-        # The society's SU text is read with its pages, after them: a quote
-        # both hold is the site's.
-        su_page = self._su_page(target, buckets)
-        if su_page is not None:
-            ai_pages.append(su_page)
-        mapped = self._llm(target, ai_pages, buckets, found, result)
-        result.su_read = result.su_read or (mapped and su_page is not None)
+        self._llm(target, ai_pages, buckets, found, result)
 
     def _read_pages(
         self,
@@ -1010,15 +1011,18 @@ class Enricher:
         buckets: SiteRecords,
         found: set[str],
         result: TargetResult,
+        *,
+        extra_context: Sequence[str] = (),
     ) -> bool:
         """The model's reading of `fetched` mapped onto their records;
         whether it was (False: the call failed or the pages are not about
-        the organisation)."""
+        the organisation). `extra_context` is added to the organisation's
+        context lines (`SU_PAGE_CONTEXT` for the SU text)."""
         assert self.llm is not None
         pages = [f for f in fetched if f.page is not None]
         prompt_pages = [PromptPage(f.kind, f.url, f.page.text) for f in pages if f.page]
         links = _prompt_links(pages)
-        context = _context(target)
+        context = [*_context(target), *extra_context]
         prompt = render_prompt(
             name=target.name,
             context=context,

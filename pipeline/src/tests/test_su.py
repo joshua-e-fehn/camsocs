@@ -393,7 +393,37 @@ def test_a_form_in_a_mailing_list_paragraph_is_the_list_sign_up() -> None:
         "signupUrl": "https://forms.gle/AbCdEf123",
     }
     assert observed["mailingList"].extractor == "su_profile.mailing_list.form"
-    assert observed["mailingList"].evidence == "primary"
+    # Read from SU wording: the list the society's own website links
+    # (primary) outranks it instead of tying with it.
+    assert observed["mailingList"].evidence == "secondary"
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        # A newsletter named in one sentence, an unrelated form in the next.
+        "<div>Read our termly newsletter on Instagram.<br>Want to run for committee? "
+        'Apply here: <a href="https://forms.gle/AbCdEf123">application form</a></div>',
+        "<p>We publish a newsletter each term. Feedback form: https://forms.gle/Feedback99</p>",
+        # Same sentence, but the form is for something else.
+        "<p>Subscribe to our newsletter and apply for the bursary here: "
+        "https://forms.gle/Bursary1</p>",
+        # List wording and a form, but no way onto the list.
+        "<p>Our mailing list goes out weekly: https://forms.gle/Order77 is for stash.</p>",
+    ],
+)
+def test_a_form_for_another_purpose_is_no_list(html: str) -> None:
+    assert "mailingList" not in described(html)
+
+
+def test_a_form_on_its_own_after_a_list_sentence_is_the_list_sign_up() -> None:
+    observed = described(
+        "<p>Sign up to our mailing list here! https://docs.google.com/forms/d/e/1FAIpQ/viewform</p>"
+    )
+    assert observed["mailingList"].value == {
+        "platform": "other",
+        "signupUrl": "https://docs.google.com/forms/d/e/1FAIpQ/viewform",
+    }
 
 
 def test_an_anchor_that_names_the_list_wins_among_several_forms() -> None:
@@ -439,6 +469,8 @@ def test_the_sympa_search_page_says_the_list_is_on_sympa_without_a_url() -> None
     )
     assert observed["mailingList"].value == {"platform": "sympa"}
     assert observed["mailingList"].extractor == "su_profile.mailing_list.sympa_search"
+    # A URL-less Sympa reading never ties with a site's real sign-up URL.
+    assert observed["mailingList"].evidence == "secondary"
     # Without mailing-list wording the Sympa page says nothing.
     other = described("<p>See https://lists.cam.ac.uk/sympa/search_list_request for help.</p>")
     assert "mailingList" not in other
@@ -456,11 +488,32 @@ def test_the_su_membership_named_as_the_way_onto_the_list_is_a_secondary_list() 
     assert listing.value_raw.startswith("If you'd like to be on our mailing list")
 
 
-def test_free_membership_beside_a_mailing_list_is_no_list_route() -> None:
-    observed = described(
-        "<p>Our membership is free and we encourage you to sign up to our mailing list.</p>"
-    )
-    assert "mailingList" not in observed
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Our membership is free and we encourage you to sign up to our mailing list.",
+        "Our mailing list is open to everyone, and you can also get a membership for £3 "
+        "which gives discounts.",
+        "Join our mailing list! Members who buy a membership get cheaper tickets.",
+    ],
+)
+def test_a_membership_beside_a_mailing_list_is_no_list_route(text: str) -> None:
+    assert "mailingList" not in described(f"<p>{text}</p>")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If you would like to join our mailing list, please add a membership to your basket "
+        "- it's completely free.",
+        'If you would like to sign up to our mailing list, please "buy" the Standard '
+        "Membership (£0.00) at the top of this page.",
+        "Please get a free membership to join our mailing list.",
+    ],
+)
+def test_the_membership_given_as_the_way_onto_the_list_is_read(text: str) -> None:
+    observed = described(f"<p>{text}</p>")
+    assert observed["mailingList"].extractor == "su_profile.mailing_list.membership"
 
 
 def test_a_chat_said_in_words_is_an_inferred_channel() -> None:

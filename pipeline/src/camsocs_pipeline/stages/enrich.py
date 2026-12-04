@@ -6,8 +6,8 @@ every organisation with a website or Linktree a source states
 (`sources.websites.enrich.targets_from`; ``--limit N`` takes the first N),
 a hand-verified website of its own no register states
 (`sources.websites.seeds`), or an SU profile text (its keyed `su_profile`
-observation in ``_resolved``: the model reads it with the site's pages, or
-alone when no site is read; nothing is fetched for it),
+observation in ``_resolved``: the model reads it in a call of its own,
+never beside the site's pages; nothing is fetched for it),
 and enriches it (`sources.websites.enrich.Enricher`: polite fetch of a few
 key pages, deterministic links / emails / feeds / JSON-LD, LLM extraction with
 verbatim-evidence checks). Named sponsors and partners are keyed against the

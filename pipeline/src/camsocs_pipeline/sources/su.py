@@ -40,12 +40,14 @@ Rules that are easy to get wrong, and where they are enforced:
 - **Links written as text count** (2026-12-04): an ``http(s)://`` URL pasted
   into a description is read like an anchor (an invite still gives only its
   platform). A mailing list said in words is read only when no list link
-  is: a hosted form in a paragraph that says "mailing list" / "newsletter"
-  (the anchor naming the list, else the paragraph's only form), the Sympa
-  list search beside such wording (``{"platform": "sympa"}``, no URL
-  constructed), or the SU membership named as the way onto the list (the
-  profile URL, ``secondary``). "Join our WhatsApp group" without an invite
-  is an ``inferred`` chat channel, used only when no invite is found.
+  is: a hosted form in a sentence that says "mailing list" / "newsletter"
+  with a sign-up verb and no other purpose (the anchor naming the list, else
+  the sentence's only form), the Sympa list search beside such wording
+  (``{"platform": "sympa"}``, no URL constructed), or the SU membership
+  given as the way onto the list (the profile URL). All three are
+  ``secondary``: the society's own website's list outranks them. "Join our
+  WhatsApp group" without an invite is an ``inferred`` chat channel, used
+  only when no invite is found.
 - **"<Name> is no longer active."** The SU answers a closed society's profile
   with a 200 error page saying so (ENG-286). That page claims ``defunct``
   (so `status` derives to ``archived``) and nothing else. Every readable
@@ -287,13 +289,16 @@ _TICKETING = (
 
 
 #: How a profile's mailing list was read → (extractor rule, evidence). A
-#: list link or address is the society's own (primary); the SU membership
-#: named as the way onto the list points at the login-gated profile, so it is
-#: secondary and any real list link outranks it.
+#: list link or address is the society's own (primary). A reading from the
+#: wording around a link — a hosted form in a mailing-list sentence, the
+#: Sympa list search (no URL), the SU membership named as the way onto the
+#: list (the login-gated profile) — rests on SU text that can be years old,
+#: so it is secondary: the list the society's own website links outranks
+#: it, and it never ties with that (or shows less than it).
 MAILING_LIST_RULES: dict[str, tuple[str, str]] = {
     "link": ("mailing_list", EVIDENCE),
-    "form": ("mailing_list.form", EVIDENCE),
-    "sympa_search": ("mailing_list.sympa_search", EVIDENCE),
+    "form": ("mailing_list.form", "secondary"),
+    "sympa_search": ("mailing_list.sympa_search", "secondary"),
     "membership": ("mailing_list.membership", "secondary"),
 }
 
@@ -463,57 +468,111 @@ def _text_urls(text: str) -> list[str]:
 
 #: Wording that says a block is about the mailing list.
 _LIST_WORDS = re.compile(r"mailing[- ]?list|newsletter|e-?mail(ing)? list", re.IGNORECASE)
+#: Wording that makes a form the way onto the list ("sign up to our mailing
+#: list", "join our newsletter", "stay up to date").
+_SIGN_UP = re.compile(
+    r"\b(join|sign[- ]?up|subscribe|be added|added to|add yourself|get on|be on|stay"
+    r" (?:up to date|updated|in touch)|keep up)",
+    re.IGNORECASE,
+)
+#: Wording that says a form is for something else (an application, feedback,
+#: a bursary, an election, tickets, an order).
+_OTHER_PURPOSE = re.compile(
+    r"\b(appl(y|ication)|feedback|bursar|nominat|elect(ion|ed)|survey|vot(e|ing)"
+    r"|tickets?|payment|merch|order form|run for)\b",
+    re.IGNORECASE,
+)
 #: Query parameters a form link carries only for tracking.
 _FORM_TRACKING = re.compile(r"^(usp|fbclid|utm_\w+|igsh|igshid)$", re.IGNORECASE)
+#: Stands in for a link inside a sentence (`_list_sentences`).
+_LINK_MARK = "\u27e6{}\u27e7"
+_LINK_MARK_RE = re.compile("\u27e6(\\d+)\u27e7")
 
 
 def _read_list_blocks(node: LexborNode, base_url: str, profile: Profile) -> None:
-    """Mailing lists a description names in words, block by block (a
-    paragraph or list item), when no list link was read:
+    """Mailing lists a description names in words, sentence by sentence,
+    when no list link was read:
 
-    - a hosted form (Google Forms, Jotform, …) in a block that says
-      "mailing list" or "newsletter": the anchor whose own text names the
-      list, else the block's only form link (two forms and no such anchor —
-      "our mailing list or our membership form" — are left alone);
-    - a link to the Sympa list search in a block that says "mailing list":
-      the list is on Sympa, but no sign-up URL is ever constructed.
+    - a hosted form (Google Forms, Jotform, …) in a sentence that says
+      "mailing list" or "newsletter" with a sign-up verb ("join", "sign up",
+      "subscribe") and names no other purpose (an application, feedback,
+      a bursary, tickets): the anchor whose own text names the list, else
+      the sentence's only form link (two forms and no such anchor — "our
+      mailing list or our membership form" — are left alone). Only inside a
+      paragraph or list item, never across a whole description;
+    - a link to the Sympa list search in a sentence that says "mailing
+      list": the list is on Sympa, but no sign-up URL is ever constructed.
+
+    Both are read from the SU text, which can be years old: `secondary`
+    (`MAILING_LIST_RULES`), so the society's own site outranks them.
     """
     if profile.mailing_list is not None:
         return
-    blocks = node.css("p, li") or [node]
-    for block in blocks:
-        text = html_to_text(block)
-        if not _LIST_WORDS.search(text):
+    blocks = node.css("p, li")
+    whole = not blocks
+    for block in blocks or [node]:
+        for sentence, links in _list_sentences(block, base_url):
+            if not _LIST_WORDS.search(sentence):
+                continue
+            forms = [(url, label) for url, label in links if is_form_service(url)]
+            sympa = any(_is_sympa_page(url) for url, _label in links)
+            if (
+                forms
+                and not whole
+                and _SIGN_UP.search(sentence)
+                and not _OTHER_PURPOSE.search(sentence)
+            ):
+                named = [url for url, label in forms if _LIST_WORDS.search(label)]
+                distinct = list(dict.fromkeys(url for url, _label in forms))
+                chosen = named[0] if named else (distinct[0] if len(distinct) == 1 else None)
+                if chosen is not None:
+                    profile.mailing_list = {
+                        "platform": "other",
+                        "signupUrl": _without_tracking(chosen),
+                    }
+                    profile.mailing_list_rule = "form"
+                    return
+            if sympa:
+                profile.mailing_list = {"platform": "sympa"}
+                profile.mailing_list_rule = "sympa_search"
+                return
+
+
+def _list_sentences(block: LexborNode, base_url: str) -> list[tuple[str, list[tuple[str, str]]]]:
+    """A block's sentences, each with the links in it as (url, anchor text):
+    anchors and URLs pasted as text alike. A sentence that is only a link
+    ("Sign up to our mailing list here! https://forms.gle/…") belongs to the
+    one before it."""
+    fragment = LexborHTMLParser(block.html or "")
+    for br in fragment.css("br"):
+        br.replace_with("\n")
+    anchors: list[tuple[str, str]] = []
+    for anchor in fragment.css("a[href]"):
+        href = (anchor.attributes.get("href") or "").strip()
+        url = absolute_url(unwrap_redirect(href), base_url)
+        label = html_to_text(anchor)
+        if url is None:
             continue
-        forms: list[tuple[str, str]] = []  # (url, anchor text)
-        sympa = False
-        anchored: set[str] = set()
-        for anchor in block.css("a[href]"):
-            href = (anchor.attributes.get("href") or "").strip()
-            url = absolute_url(unwrap_redirect(href), base_url)
-            if url is None:
-                continue
-            anchored.add(url)
-            if is_form_service(url):
-                forms.append((url, html_to_text(anchor)))
-            sympa = sympa or _is_sympa_page(url)
-        for url in _text_urls(block.text(separator=" ")):
-            if url in anchored:
-                continue
-            if is_form_service(url):
-                forms.append((url, ""))
-            sympa = sympa or _is_sympa_page(url)
-        named = [url for url, label in forms if _LIST_WORDS.search(label)]
-        distinct = list(dict.fromkeys(url for url, _label in forms))
-        chosen = named[0] if named else (distinct[0] if len(distinct) == 1 else None)
-        if chosen is not None:
-            profile.mailing_list = {"platform": "other", "signupUrl": _without_tracking(chosen)}
-            profile.mailing_list_rule = "form"
-            return
-        if sympa:
-            profile.mailing_list = {"platform": "sympa"}
-            profile.mailing_list_rule = "sympa_search"
-            return
+        anchor.replace_with(f" {_LINK_MARK.format(len(anchors))} {label} ")
+        anchors.append((url, label))
+    body = fragment.body or fragment.root
+    text = body.text(separator=" ") if body is not None else ""
+    out: list[tuple[str, list[tuple[str, str]]]] = []
+    for raw in _SENTENCE_END.split(text):
+        sentence = " ".join(raw.split())
+        if not sentence:
+            continue
+        links = [anchors[int(i)] for i in _LINK_MARK_RE.findall(sentence)]
+        links += [(url, "") for url in _text_urls(sentence)]
+        words = re.sub(r"\S*://\S*", " ", _LINK_MARK_RE.sub(" ", sentence))
+        for _url, label in links:
+            words = words.replace(label, " ") if label else words
+        if out and links and len(re.findall(r"[a-z]{3,}", words, re.IGNORECASE)) <= 2:
+            previous, previous_links = out[-1]
+            out[-1] = (f"{previous} {sentence}", previous_links + links)
+            continue
+        out.append((sentence, links))
+    return [(_LINK_MARK_RE.sub(" ", s), links) for s, links in out]
 
 
 def _is_sympa_page(url: str) -> bool:
@@ -531,9 +590,21 @@ def _without_tracking(url: str) -> str:
 
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
-#: "please get a free membership", "add a membership to your basket".
+_QUOTES = "[\\s\"'\u201c\u201d\u2018\u2019]*"
+_ONTO_LIST = (
+    r"(?:join|be on|be added to|sign up (?:to|for)|subscribe to|get on)\b"
+    r"[^.!?]{0,30}?\bmailing ?list"
+)
+_BUY_MEMBERSHIP = r"(?:buy|add|get|take|purchase)\b[^.!?]{0,40}?\bmembership"
+#: The SU membership as the instructed way onto the list: "If you'd like to
+#: be on our mailing list, please do get a free membership", "add a
+#: membership to your basket to join our mailing list". A membership merely
+#: named beside the list ("you can also get a membership") is not.
 _MEMBERSHIP_ROUTE = re.compile(
-    r"\b(buy|add|get|take|purchas\w*)\b[^.!?]{0,40}\bmembership\b", re.IGNORECASE
+    rf"\b(?:if you(?:'d| would)? (?:like|want|wish) to|to)\s+{_ONTO_LIST}\b[^.!?]{{0,15}}?"
+    rf"[,:;]?\s*(?:please\s+)?(?:do\s+|just\s+|simply\s+)?{_QUOTES}{_BUY_MEMBERSHIP}"
+    rf"|\b(?:please\s+)?{_QUOTES}{_BUY_MEMBERSHIP}\b[^.!?]{{0,40}}?\bto\s+{_ONTO_LIST}",
+    re.IGNORECASE,
 )
 
 
@@ -543,9 +614,7 @@ def _membership_list_sentence(texts: list[str]) -> str | None:
     membership on the SU website!"), if a description has one."""
     for text in texts:
         for sentence in _SENTENCE_END.split(text):
-            if re.search(r"mailing ?list", sentence, re.IGNORECASE) and _MEMBERSHIP_ROUTE.search(
-                sentence
-            ):
+            if _MEMBERSHIP_ROUTE.search(sentence):
                 return withhold_private(sentence.strip())
     return None
 

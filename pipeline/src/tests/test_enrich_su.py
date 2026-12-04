@@ -1,5 +1,5 @@
-"""The SU profile's text read by the org model (enrich): with a society's own
-pages, or alone when no site is read. What it gives is the SU profile's
+"""The SU profile's text read by the org model (enrich), in a call of its own
+(never beside a society's pages). What it gives is the SU profile's
 (`su_profile`, secondary), only for the practical fields, and the society's
 own pages outrank it."""
 
@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 import respx
 
 from camsocs_pipeline.claims import parser_field
@@ -252,57 +253,87 @@ def mock_site(net: respx.MockRouter, home: str = SITE_HOME, status: int = 200) -
     net.get(url__startswith=SITE).mock(return_value=html("gone", 404))
 
 
-def test_su_text_is_read_with_the_site_and_the_site_outranks_it(
+SITE_REPLY: dict[str, Any] = {
+    "is_about_organisation": True,
+    "membership": {
+        "tiers": [{"label": "Membership", "period": "year", "price_pence": 500}],
+        "evidence_quote": "Membership costs £5 a year.",
+    },
+    "sessions": [
+        {
+            "title": "Weekly meeting",
+            "day": "thursday",
+            "evidence_quote": "We meet on Thursdays at 7pm in the Old Library.",
+        }
+    ],
+}
+
+
+def prompts(llm: respx.Route) -> list[str]:
+    return [json.loads(call.request.content)["messages"][-1]["content"] for call in llm.calls]
+
+
+def test_su_text_is_read_in_its_own_call_and_the_site_outranks_it(
     tmp_path: Path, net: respx.MockRouter
 ) -> None:
     mock_su_robots(net)
     mock_site(net)
-    reply = {
-        "is_about_organisation": True,
-        # Only in the SU text.
-        "how_to_join": {
-            "value": "Membership is free and open to all students.",
-            "evidence_quote": "Membership is free and open to all students.",
-        },
-        # On the site (and in the SU text): the site's.
-        "sessions": [
-            {
-                "title": "Weekly meeting",
-                "day": "thursday",
-                "evidence_quote": "We meet on Thursdays at 7pm in the Old Library.",
-            }
-        ],
-        "membership": {
-            "tiers": [{"label": "Membership", "period": "year", "price_pence": 500}],
-            "evidence_quote": "Membership costs £5 a year.",
-        },
-        "categories": [
-            {"value": "hobbies_games", "evidence_quote": "Categories of fun include games"}
-        ],
-    }
-    llm = net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(reply))
+    llm = net.post(f"{LLM_BASE}/chat/completions").mock(
+        side_effect=[completion(SITE_REPLY), completion(SU_REPLY)]
+    )
     result = Enricher(polite(tmp_path), llm_client()).enrich(su_target(website=f"{SITE}/"))
-    assert llm.call_count == 1
-    prompt = json.loads(llm.calls[0].request.content)["messages"][-1]["content"]
-    # The site's pages first, then the SU text.
-    assert prompt.index(f"home | {SITE}/") < prompt.index(f"su_profile | {PROFILE}")
+    assert llm.call_count == 2
+    site_prompt, su_prompt = prompts(llm)
+    # The model judges the site on the site's pages alone: the SU text (which
+    # always names the society) never vouches for it.
+    assert f"home | {SITE}/" in site_prompt and PROFILE not in site_prompt
+    assert "su_profile" not in site_prompt
+    assert f"su_profile | {PROFILE}" in su_prompt and SITE not in su_prompt
+    # The SU call says what the page is (rule 5 is about a website).
+    assert "listing on the Cambridge Students' Union website" in su_prompt
     assert result.su_read
 
     site = org_fields(records(result, "society_website"))
     su = org_fields(records(result, "su_profile"))
     assert site["membership"].value["tiers"][0]["pricePence"] == 500
     assert site["membership"].evidence == "primary"
-    assert su["membership"].missing_reason == "not_found"
-    assert su["howToJoin"].value.startswith("Membership is free")
-    assert su["howToJoin"].evidence == "secondary"
-    assert site["howToJoin"].missing_reason == "not_found"
-    # A category quoted only from the SU text is not this reading's.
-    assert site["categories"].missing_reason == "not_found"
+    assert su["membership"].evidence == "secondary"
     assert "categories" not in su
-    sessions = [r for r in result.website if r.entity_type == "session"]
-    assert [s.source_type for s in sessions] == ["society_website"]
-    assert all(f.evidence == "primary" for f in sessions[0].fields)
-    assert not [r for r in result.su_profile if r.entity_type == "session"]
+    site_sessions = [r for r in result.website if r.entity_type == "session"]
+    assert [s.source_type for s in site_sessions] == ["society_website"]
+    assert all(f.evidence == "primary" for f in site_sessions[0].fields)
+    su_sessions = [r for r in result.su_profile if r.entity_type == "session"]
+    assert all(f.evidence == "secondary" for f in su_sessions[0].fields)
+
+
+def test_the_site_prompt_is_the_same_with_or_without_su_text(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    mock_su_robots(net)
+    mock_site(net)
+    llm = net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(SITE_REPLY))
+    Enricher(polite(tmp_path / "a"), llm_client()).enrich(su_target(website=f"{SITE}/"))
+    Enricher(polite(tmp_path / "b"), llm_client()).enrich(su_target(website=f"{SITE}/", su=None))
+    with_su, _su_alone, without_su = prompts(llm)
+    # Cached readings of every site stay valid.
+    assert with_su == without_su
+
+
+def test_a_failed_site_call_costs_no_second_su_call(tmp_path: Path, net: respx.MockRouter) -> None:
+    mock_su_robots(net)
+    mock_site(net)
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        prompt = json.loads(request.content)["messages"][-1]["content"]
+        # The site's call never validates; the SU text's does.
+        return completion(SU_REPLY if PROFILE in prompt else {"is_about_organisation": "?"})
+
+    llm = net.post(f"{LLM_BASE}/chat/completions").mock(side_effect=reply)
+    result = Enricher(polite(tmp_path), llm_client()).enrich(su_target(website=f"{SITE}/"))
+    assert result.stats.llm_failed == 1
+    # The SU text is read once, whatever became of the site's call.
+    assert len([p for p in prompts(llm) if PROFILE in p]) == 1
+    assert result.su_read
 
 
 def test_a_dead_site_leaves_the_su_text_read_alone(tmp_path: Path, net: respx.MockRouter) -> None:
@@ -318,7 +349,7 @@ def test_a_dead_site_leaves_the_su_text_read_alone(tmp_path: Path, net: respx.Mo
     assert org_fields(result.website)["website"].missing_reason == "not_found"
 
 
-def test_a_site_the_model_disowns_leaves_the_su_text_read_alone(
+def test_a_site_the_model_disowns_leaves_the_su_text_read(
     tmp_path: Path, net: respx.MockRouter
 ) -> None:
     mock_su_robots(net)
@@ -330,6 +361,30 @@ def test_a_site_the_model_disowns_leaves_the_su_text_read_alone(
     assert result.su_read
     assert org_fields(result.su_profile)["membership"].evidence == "secondary"
     assert all(r.source_type == "society_website" for r in result.website)
+    assert not org_fields(records(result, "society_website")).get("membership")
+
+
+def test_su_text_naming_a_past_year_gives_no_sessions_or_trials(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    mock_su_robots(net)
+    text = SU_DESCRIPTION + " Trials are held in Freshers' Week. See us at the Virtual Fair 2020!"
+    reply = {
+        **SU_REPLY,
+        "trials": {
+            "required": True,
+            "note": "Trials in Freshers' Week",
+            "evidence_quote": "Trials are held in Freshers' Week.",
+        },
+    }
+    net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(reply))
+    target = su_target(su=SuText(url=PROFILE, text=text, retrieved_at=AT))
+    result = Enricher(polite(tmp_path), llm_client()).enrich(target)
+    fields = org_fields(result.su_profile)
+    assert "trials" not in fields
+    assert not [r for r in result.su_profile if r.entity_type == "session"]
+    # Membership and how to join are still read.
+    assert fields["membership"].evidence == "secondary"
 
 
 # --- classify keeps reading the harvest's SU text --------------------------------------------
