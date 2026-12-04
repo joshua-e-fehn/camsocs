@@ -1,0 +1,197 @@
+{
+  "file": "pipeline/research/2026-12-04-gaps-b11.json",
+  "websites": [
+    {
+      "orgKey": "org-swiss-society",
+      "url": "https://camswiss.soc.srcf.net/test/",
+      "why": "This is the society's own SRCF site (soc subdomain camswiss) and it names the society throughout. The domain root shows only a directory listing, so the live pages are under /test/. The files were last modified in 2019. Quote: \"© Copyright 2012 Cambridge Swiss Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-cambridge-university-surgical-society",
+      "url": "http://www.cambridgesurgsoc.co.uk/",
+      "why": "The society's SRCF address surgsoc.soc.srcf.net redirects here. The site links the society's known Facebook page, facebook.com/cambridgesurgsoc, and its committee page was updated 2026-10-06. It is served over plain http only, because https does not connect. Quote: \"SurgSoc – Cambridge University Surgical Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-biotechnology-society",
+      "url": "https://cubiotech.co.uk/",
+      "why": "Found by checking the society's own handle as a domain. The site uses the same SU contact address and Facebook page as the SU profile, and it links the society's Instagram and a lists.cam.ac.uk soc-cubiotech list. Quote: \"Welcome to the Cambridge University Biotech Society (CUBS)\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-christs-college-boat-club",
+      "url": "http://christscollegeboatclub.co.uk/",
+      "why": "This is the club's own domain, given as its known website. The homepage names the club and has its menu (Crews, Alumni, Contact, Erg Booking). Quote: \"Christ's College Boat Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-trinity-hall-boat-club",
+      "url": "https://www.trinityhallbc.co.uk/",
+      "why": "This is the club's known website, and it serves the club's SRCF WordPress site (thbc.soc.srcf.net). Its menu has Join THBC, History of the Boat Club and Race for Trinity Hall pages. Quote: \"Learn to Row\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-commercial-negotiation-society",
+      "url": "https://cucns.soc.srcf.net/cucnswebsite/",
+      "why": "SRCF society-hosted WordPress site; it links back to the society's SU profile (cambridgesu.co.uk/organisation/cucns/) and uses the society's SU role address and the same Facebook/Instagram handles Quote: \"© 2025 Cambridge University Commercial Negotiation Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-churchill-college-boat-club",
+      "url": "https://www.churchillboatclub.org.uk/",
+      "why": "Existing known website; the club's own domain names it throughout. Quote: \"Churchill College Boat Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-trinity-college-ba-society",
+      "url": "http://basociety.net/",
+      "why": "Given as the society's known website. It is the society's own domain and names the society. Quote: \"The BA Society is the graduate society of Trinity College, Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-mature-student-society",
+      "url": "http://www.cambridgematuresoc.com/",
+      "why": "This is the society's known website, hosted by the SRCF. Its footer and about page name the society. Quote: \"University of Cambridge Mature Student Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-swimming-and-waterpolo-club",
+      "url": "https://cuswpc.co.uk/",
+      "why": "This is the club's known website; its homepage names the club. Quote: \"Welcome to the Cambridge University Swimming and Water Polo Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-clare-hall-boat-club",
+      "url": "https://www.clarehallboatclub.org.uk/",
+      "why": "Given as the club's website; the site's own about, contact and join pages name the club, and it links to the club's Clare Hall college page. Quote: \"Welcome to Clare Hall Boat Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-magdalene-college-jcr",
+      "url": "https://www.jcr.magd.cam.ac.uk/",
+      "why": "This is the website already recorded for the JCR, on the college's domain. Quote: \"The JCR is the student union for undergraduates in our beautiful riverside college at the University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-locomotive-engineers",
+      "url": "https://locomotive.org.uk/",
+      "why": "This is the society's own domain from our record. The page is a holding page that says the full website is coming soon. Quote: \"Cambridge University Locomotive Engineers' Society - CULES\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-archaeological-review-from-cambridge",
+      "url": "https://arc.soc.srcf.net/",
+      "why": "Known SRCF society website of the journal; the page title is 'Archaeological Review from Cambridge'. Quote: \"The Archaeological Review from Cambridge is a bi-annual non-profit journal\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-newnham-college-boat-club",
+      "url": "https://ncbc.soc.srcf.net/",
+      "why": "Known club website on SRCF; the about page names the club. Quote: \"Newnham College Boat Club is a women’s boat club at the heart of the University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-brickhouse-theatre-company",
+      "url": "https://brickhousetheatre.co.uk/",
+      "why": "The society's SRCF host (brickhouse.soc.srcf.net) redirects here. The site's footer reads 'Brickhouse Theatre Company, Robinson College, Cambridge' and it links the society's Instagram and Facebook. Its content looks stale: the latest show applications are for Lent 2023 and the newest committee is 2023-24. Quote: \"Brickhouse Theatre Company | Robinson College | Cambridge\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-churchill-jazz-band",
+      "url": "https://www.churchilljazzband.com/",
+      "why": "The band's own domain, linked as its known website Quote: \"Churchill Jazz Band\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-caving-club",
+      "url": "https://camcaving.uk/",
+      "why": "Website already on record, minus its tracking parameters. It links the club's Facebook page and group. Quote: \"You have reached the homepage of the Cambridge University Caving Club (CUCC).\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-recorder-ensemble",
+      "url": "http://cure.soc.srcf.net/",
+      "why": "This is the society's existing SRCF website on record. It also links the society's Facebook page. Quote: \"Cambridge University Recorder Ensemble\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-railway-club",
+      "url": "https://curc.org.uk/",
+      "why": "This is the society's existing own-domain website on record. Quote: \"Cambridge University Railway Club (C.U.R.C.) is the oldest student railway enthusiast club in the world\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-one-health-society",
+      "url": "https://cuonehealth.soc.srcf.net/wp/",
+      "why": "The known society website on SRCF. Its home page header names the society. Quote: \"Cambridge University One Health Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-journal-of-political-affairs-cambridge",
+      "url": "https://www.cambridgepoliticalaffairs.co.uk/",
+      "why": "The site's own name. It is the society's listed website and links the society's Facebook and Instagram accounts. Quote: \"Cambridge Journal of Political Affairs\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-european-theatre-group",
+      "url": "http://cuetg.co.uk",
+      "why": "Supplied website; the root redirects to cuetg.co.uk/2025/, which lists the group's tours and contacts Quote: \"2025 Tour: The Comedy of Errors\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-sakhya-friends-of-india",
+      "url": "http://sakhya.soc.srcf.net/",
+      "why": "Society's SRCF site given in input; home page names the society. Quote: \"Sakhya is a registered charity and a University of Cambridge Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-cycling-club",
+      "url": "http://cucc.co.uk/",
+      "why": "Known club website; it links the club's Instagram, Facebook and mailing list Quote: \"Cambridge University Cycling Club, founded 1874\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-chinese-orchestra-society",
+      "url": "https://cucos.soc.srcf.net/wordpress/",
+      "why": "Known website for the society; SRCF-hosted site whose header names the society. Quote: \"Cambridge University Chinese Orchestra Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-ceilidh-band",
+      "url": "https://www.cucb.co.uk/",
+      "why": "Known website for the band; its home page names the band. Quote: \"Cambridge University Ceilidh Band\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-cambridge-university-light-entertainment-society",
+      "url": "https://culesoc.com/",
+      "why": "Given as the society's website; the site is titled with the society's name and links its Facebook, YouTube and Instagram. Quote: \"CULES – Cambridge University Light Entertainment Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage, quote rendered by script)."
+    },
+    {
+      "orgKey": "org-hungarian-society",
+      "url": "https://cuhs.org.uk/",
+      "why": "Given as the society's website; it links the society's Facebook page CUHunSoc. Quote: \"Welcome to the Cambridge University Hungarian Society!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-history-of-mathematics-society",
+      "url": "https://hom.soc.srcf.net",
+      "why": "Known society website on SRCF; the homepage names the society. Quote: \"We are the Cambridge University History of Mathematics Society.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-chinese-christian-fellowship-cambridge",
+      "url": "https://www.thecccf.org.uk/",
+      "why": "The known website for the society, hosted from an SRCF society account. Quote: \"Cambridge Chinese Christian Fellowship - A fellowship of students, located in Cambridge, united in Christ\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-capoeira-senzala-society",
+      "url": "https://cucapss.soc.srcf.net/",
+      "why": "The society's known SRCF site; its home page names the society and links its Instagram and Facebook. Quote: \"CU Capoeira Senzala Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-orienteering-club",
+      "url": "https://cuoc.org.uk/",
+      "why": "Known website of the club; the home page names the club. Quote: \"CUOC is the orienteering club for members of the University of Cambridge.\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-gymnastics-club",
+      "url": "http://cuogc.soc.srcf.net",
+      "why": "Known website of the club. It redirects to www.cuogc.org, a Google Site headed Cambridge University Gymnastics Club. Quote: \"Welcome to CUOGC!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-the-round-english-country-dancing-club",
+      "url": "http://round.soc.srcf.net/",
+      "why": "Already the society's known website (SRCF society site); homepage names the club. Quote: \"The Round - CU English Country Dance Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-cambridge-university-science-fiction-society",
+      "url": "http://cusfs.soc.srcf.net",
+      "why": "Already the society's known SRCF website. Quote: \"Welcome to the website of the Cambridge University Science Fiction Society!\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-first-aid-society",
+      "url": "https://www.cufas.co.uk/",
+      "why": "Already the society's known website. Quote: \"Cambridge Universities First Aid Society\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    },
+    {
+      "orgKey": "org-amateur-dramatic-club",
+      "url": "http://www.cuadc.org",
+      "why": "Already the society's known website. Quote: \"Cambridge University Amateur Dramatic Club\". Checked on 2026-12-03 (research and an adversarial re-check; URL re-fetched by script on 2026-12-04 after an SRCF outage)."
+    }
+  ],
+  "claims": [],
+  "absences": []
+}
