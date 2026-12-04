@@ -24,8 +24,11 @@ website and/or a Linktree:
 3. **Deterministically**: JSON-LD ``sameAs`` and links → socials; ``mailto:``
    and written addresses → role emails / the general email (never personal
    addresses, never decoded obfuscation); ICS / Google Calendar / Luma /
-   talks.cam / ticketing links → ``orgInternal`` feeds; mailing-list
-   sign-up links; join and termcard links; chat invites → ``chatChannels``
+   talks.cam / ticketing links → ``orgInternal`` feeds; the mailing-list
+   sign-up (`Enricher._mailing_list`: list hosts' links, an old University
+   Mailman link or a ``soc-`` name the public Sympa search confirms, a
+   hosted form or on-page form the page calls a mailing-list sign-up); join
+   and termcard links; chat invites → ``chatChannels``
    (platform only, never the invite); a contact page's message form or a
    "contact us" form link → ``contactFormUrl``; the final URL → ``website``; HTTP
    status and platform → ``orgInternal.websiteHealth``.
@@ -66,10 +69,11 @@ from __future__ import annotations
 import functools
 import logging
 import re
+import threading
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from html import unescape as html_unescape
 from io import BytesIO
@@ -105,17 +109,23 @@ from camsocs_pipeline.sources.policy import (
     FetchPurpose,
     is_cam_main_site,
 )
+from camsocs_pipeline.sources.sympa import fetch_soc_lists, info_url, is_public_name
 from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
     chat_invite,
     feed_of,
+    ghost_portal_signup,
     is_contact_form_link,
     is_form_service,
     is_join_link,
     is_termcard_link,
+    list_name_of,
+    mailing_list_form,
     mailing_list_of,
+    says_mailing_list,
+    shared_list_host,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
 from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
@@ -135,6 +145,26 @@ from camsocs_pipeline.sources.websites.site import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: A University list name written in a page's text (``soc-cuws-interested``,
+#: also inside its address); kept only when the public search lists it.
+_SYMPA_NAME = re.compile(r"(?<![\w.-])(soc-[a-z0-9][a-z0-9._-]*[a-z0-9])\b")
+
+
+@dataclass(frozen=True)
+class MailingListReading:
+    """A mailing-list sign-up read off a site (`Enricher._mailing_list`)."""
+
+    #: Lower is better evidence (`Enricher._mailing_list`).
+    rank: int
+    value: dict[str, str]
+    #: The page that gives it.
+    page_url: str
+    #: The extractor's name after ``website.``.
+    method: str
+    #: The Sympa list, for ``orgInternal.sympaList``.
+    sympa: str | None = None
+
 
 #: A cached page younger than this is not fetched again.
 FRESH_FOR = timedelta(days=3)
@@ -437,6 +467,11 @@ class Enricher:
         self.client = client
         self.llm = llm
         self.cache_dir = cache_dir
+        #: The public ``soc-`` Sympa lists, read once a run when first needed
+        #: (`_public_lists`); None when the search could not be read.
+        self._sympa_lock = threading.Lock()
+        self._sympa_read = False
+        self._sympa_names: frozenset[str] | None = None
 
     # -- one organisation ------------------------------------------------------------------
 
@@ -836,21 +871,6 @@ class Enricher:
                 feed = feed_of(link.url)
                 if feed and feed.value not in feeds[feed.kind]:
                     feeds[feed.kind].append(feed.value)
-                listing = mailing_list_of(link.url)
-                if listing and "mailingList" not in found:
-                    value, sympa = listing
-                    buckets.add(
-                        item.url,
-                        parser_field(
-                            "mailingList",
-                            value,
-                            extractor=f"{PARSER}.mailing_list",
-                            evidence=EVIDENCE,
-                        ),
-                    )
-                    found.add("mailingList")
-                    if sympa:
-                        home_record.internal["sympa_list"] = sympa
                 if "joinUrl" not in found and is_join_link(link.url, link.text):
                     buckets.add(
                         item.url,
@@ -870,6 +890,27 @@ class Enricher:
                         ),
                     )
                     found.add("termcardUrl")
+        listing = self._mailing_list(
+            target,
+            pages,
+            sub_page=sub_page,
+            # A Wix or SRCF sub-page named by the society's initials
+            # (cambridgecubiss.wixsite.com/cubiss) is its own site.
+            foreign_host=foreign_host and not _list_named(host_of(fetched[0].url), target),
+        )
+        if listing is not None:
+            buckets.add(
+                listing.page_url,
+                parser_field(
+                    "mailingList",
+                    listing.value,
+                    extractor=f"{PARSER}.{listing.method}",
+                    evidence=EVIDENCE,
+                ),
+            )
+            found.add("mailingList")
+            if listing.sympa:
+                home_record.internal["sympa_list"] = listing.sympa
         for kind, values in feeds.items():
             # A Camdram link on a site may be a co-production's company; the
             # Camdram harvester owns the society's own slug.
@@ -907,6 +948,134 @@ class Enricher:
                 missing_field(name, reason, extractor=f"{PARSER}.{name}", evidence=EVIDENCE),
             )
         return found
+
+    # -- the mailing list ----------------------------------------------------------------------
+
+    def _public_lists(self) -> frozenset[str] | None:
+        """The names of the public ``soc-`` lists on the University's Sympa
+        search (source-research §20; `sources.sympa`), fetched at most once a
+        run and only when a page names a list; None when unreadable."""
+        with self._sympa_lock:
+            if not self._sympa_read:
+                self._sympa_read = True
+                try:
+                    lists = fetch_soc_lists(self.client)
+                except Exception as error:  # unreadable today: no list is confirmed
+                    logger.info("public Sympa lists not read: %s", error)
+                else:
+                    self._sympa_names = frozenset(item.name for item in lists if item.public)
+            return self._sympa_names
+
+    def _listed(self, name: str) -> bool:
+        names = self._public_lists()
+        return names is not None and name.lower() in names
+
+    def _mailing_list(
+        self, target: Target, pages: list[Fetched], *, sub_page: bool, foreign_host: bool
+    ) -> MailingListReading | None:
+        """The society's mailing-list sign-up, best evidence first (each in
+        page order, the home page first):
+
+        0. a list or newsletter host's sign-up link (`mailing_list_of`): Sympa,
+           Mailchimp, Google Groups, a newsletter service; an old
+           ``lists.cam.ac.uk/mailman/listinfo/<list>`` link only when the
+           public Sympa search lists that name, with the search's own link;
+        1. a list page on a host anyone's lists live on (SRCF Mailman,
+           Substack…), when the anchor or its sentence says mailing list or
+           the list is named after the society (`shared_list_host`);
+        2. a hosted form the anchor (or the sentence of a "here" anchor) calls
+           a mailing-list sign-up (`mailing_list_form`), or a Ghost site's
+           ``#/portal`` sign-up;
+        3. a sign-up form on one of the society's pages (`Page.signup_forms`):
+           the page holding it is the sign-up URL, never the form's endpoint
+           (a hosted form embedded under mailing-list words is its own URL);
+        4. a public Sympa list named in a page's text (``soc-…``), listed by
+           the search and named after the society: its list and the search's
+           link, never its address.
+
+        On a site that is a page of somebody else's, only the page's own
+        content counts for 1–4, and on a host not named after the society
+        nothing of 2–4 (its forms are the host's)."""
+        best: MailingListReading | None = None
+
+        def offer(reading: MailingListReading) -> None:
+            nonlocal best
+            if best is None or reading.rank < best.rank:
+                best = reading
+
+        site_host = host_of(pages[0].url) if pages else ""
+        for item in pages:
+            assert item.page is not None
+            for link in item.page.links:
+                listing = mailing_list_of(link.url)
+                own = not sub_page or link.region == "main"
+                if listing is not None:
+                    value, sympa = listing
+                    if "signupUrl" not in value:
+                        # An old Mailman page of a University list.
+                        if sympa and self._listed(sympa):
+                            value = {"platform": "sympa", "signupUrl": info_url(sympa)}
+                            offer(MailingListReading(0, value, item.url, "mailing_list", sympa))
+                        continue
+                    if not shared_list_host(link.url):
+                        offer(MailingListReading(0, value, item.url, "mailing_list", sympa))
+                        continue
+                    if own and (
+                        says_mailing_list(link.text, link.context, link.url)
+                        or _list_named(list_name_of(link.url), target)
+                    ):
+                        offer(MailingListReading(1, value, item.url, "mailing_list", None))
+                    continue
+                if not own or foreign_host:
+                    continue
+                form = mailing_list_form(link.url, link.text, link.context)
+                if form is not None:
+                    offer(MailingListReading(2, form, item.url, "mailing_list_form", None))
+                    continue
+                portal = ghost_portal_signup(link.url, link.text, site_host)
+                if portal is not None:
+                    offer(MailingListReading(2, portal, item.url, "ghost_portal", None))
+        if best is not None and best.rank <= 2:
+            return best
+        if foreign_host:
+            return best
+        for item in pages:
+            assert item.page is not None
+            for form in item.page.signup_forms:
+                if sub_page and form.region != "main":
+                    continue
+                if form.action and is_form_service(form.action):
+                    value = {"platform": "other", "signupUrl": form.action.split("#", 1)[0]}
+                    offer(MailingListReading(3, value, item.url, "signup_form", None))
+                    break
+                listing = mailing_list_of(form.action) if form.action else None
+                if listing is not None and listing[0].get("platform") == "sympa":
+                    value, sympa = listing
+                    if "signupUrl" not in value:
+                        if not (sympa and self._listed(sympa)):
+                            continue
+                        value = {"platform": "sympa", "signupUrl": info_url(sympa)}
+                    offer(MailingListReading(3, value, item.url, "signup_form", sympa))
+                    break
+                if listing is not None:
+                    platform = listing[0].get("platform", "other")
+                else:
+                    platform = "mailchimp" if form.mailchimp else "other"
+                value = {"platform": platform, "signupUrl": item.url}
+                offer(MailingListReading(3, value, item.url, "signup_form", None))
+                break
+            if best is not None:
+                return best
+        for item in pages:
+            assert item.page is not None
+            for name in dict.fromkeys(_SYMPA_NAME.findall(item.page.text.lower())):
+                society = name.split("-")[1] if name.count("-") else ""
+                if not is_public_name(name) or not _list_named(society, target):
+                    continue
+                if self._listed(name):
+                    value = {"platform": "sympa", "signupUrl": info_url(name)}
+                    return MailingListReading(4, value, item.url, "sympa_name", name)
+        return best
 
     # -- the LLM ---------------------------------------------------------------------------------
 
@@ -1014,18 +1183,36 @@ class Enricher:
                 ),
             )
         feeds: dict[str, list[str]] = defaultdict(list)
+        #: The best mailing-list sign-up: a list host's link, else a form
+        #: the anchor calls a mailing-list sign-up.
+        mailing: tuple[int, dict[str, str]] | None = None
         for link in links:
             feed = feed_of(link.url)
             if feed and feed.kind != "camdram_slug" and feed.value not in feeds[feed.kind]:
                 feeds[feed.kind].append(feed.value)
             listing = mailing_list_of(link.url)
-            if listing:
-                buckets.add(
-                    fetched.url,
-                    parser_field(
-                        "mailingList", listing[0], extractor="linktree.links", evidence=EVIDENCE
-                    ),
+            if listing is not None and "signupUrl" not in listing[0]:
+                # An old University Mailman page: kept as its Sympa list when
+                # the public search lists it (`_mailing_list`).
+                name = listing[1]
+                listing = (
+                    ({"platform": "sympa", "signupUrl": info_url(name)}, name)
+                    if name and self._listed(name)
+                    else None
                 )
+            if (
+                listing is not None
+                and shared_list_host(link.url)
+                and not says_mailing_list(link.text)
+                and not _list_named(list_name_of(link.url), target)
+            ):
+                listing = None
+            form = None if listing else mailing_list_form(link.url, link.text)
+            if listing is not None or form is not None:
+                value = listing[0] if listing is not None else form
+                rank = 0 if listing is not None else 1
+                if mailing is None or rank < mailing[0]:
+                    mailing = (rank, value)
             if is_join_link(link.url, link.text):
                 buckets.add(
                     fetched.url,
@@ -1042,6 +1229,13 @@ class Enricher:
                         "website", link.url, extractor="linktree.website_link", evidence=EVIDENCE
                     ),
                 )
+        if mailing is not None:
+            buckets.add(
+                fetched.url,
+                parser_field(
+                    "mailingList", mailing[1], extractor="linktree.links", evidence=EVIDENCE
+                ),
+            )
         record.internal.update(feeds)
         result.stats.pages += 1
 
@@ -1252,6 +1446,28 @@ def _named_for(address: str, target: Target) -> bool:
     words or acronym."""
     compact = re.sub(r"[^a-z0-9]", "", address.partition("@")[0].lower())
     return any(token in compact for token in _name_words(target) | target.words if len(token) >= 4)
+
+
+def _initialisms(target: Target) -> set[str]:
+    """The society's "CU…" initials ("cuds" for the Drone Society, "cuws" for
+    the Wireless Society), at least four letters, as `own_site` reads them."""
+    found: set[str] = set()
+    for name in (target.name, *target.aliases):
+        words = [
+            w
+            for w in re.findall(r"[a-z0-9]+", name.lower())
+            if w not in ("the", "of", "and", "cambridge", "university", "cu")
+        ]
+        if len(words) >= 2:
+            found.add("cu" + "".join(w[0] for w in words))
+    return {token for token in found if len(token) >= 4}
+
+
+def _list_named(name: str, target: Target) -> bool:
+    """Whether a list's, newsletter's or host's name carries the society's
+    words, acronym or "CU…" initials (`_named_after`, `_initialisms`)."""
+    compact = re.sub(r"[^a-z0-9]", "", name.lower())
+    return _named_after(name, target) or any(token in compact for token in _initialisms(target))
 
 
 def _named_after(account: str, target: Target) -> bool:

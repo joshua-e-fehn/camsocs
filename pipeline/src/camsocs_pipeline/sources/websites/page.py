@@ -34,6 +34,13 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from camsocs_pipeline.sources.links import absolute_url, is_obfuscated_address, unwrap_redirect
 from camsocs_pipeline.sources.policy import is_cam_main_site
+from camsocs_pipeline.sources.websites.links import (
+    CONTACT_TEXT,
+    MAILING_TEXT,
+    is_form_service,
+    is_generic_anchor,
+    mailing_list_of,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +68,10 @@ class Link:
     url: str
     text: str
     region: str
+    #: For an anchor that says nothing itself ("here", "this form", the bare
+    #: URL): the sentence or short block holding it (`_anchor_context`), at
+    #: most `MAX_CONTEXT` characters. Empty for every other anchor.
+    context: str = ""
 
 
 @dataclass
@@ -88,6 +99,11 @@ class Page:
     embedded_forms: list[str] = field(default_factory=list)
     #: Images the page marks as its own logo, best first (`_logo_candidates`).
     logo_candidates: list[str] = field(default_factory=list)
+    # --- mailing-list sign-up (mail package) ---------------------------------------------
+    #: Forms on the page to sign up to a mailing list or newsletter
+    #: (`_signup_forms`).
+    signup_forms: list[SignupForm] = field(default_factory=list)
+    # --- end mailing-list sign-up --------------------------------------------------------
 
 
 def region_of(node: LexborNode) -> str:
@@ -188,9 +204,11 @@ def parse_page(url: str, html: str) -> Page:
         if (absolute, region) in seen_links:
             continue
         seen_links.add((absolute, region))
-        page.links.append(Link(absolute, text[:200], region))
+        context = _anchor_context(anchor, text) if is_generic_anchor(absolute, text) else ""
+        page.links.append(Link(absolute, text[:200], region, context))
     page.obfuscated_emails += len(tree.css("span[data-cfemail]"))
     page.message_form = any(_is_message_form(form) for form in tree.css("form"))
+    page.signup_forms = _signup_forms(tree, url)
     page.logo_candidates = _logo_candidates(tree, url, page.structured)
     for frame in tree.css("iframe[src]"):
         src = urljoin(url, (frame.attributes.get("src") or "").strip())
@@ -436,6 +454,261 @@ def _is_message_form(form: LexborNode) -> bool:
     return form.css_first("input[type=email], input[type=text], input:not([type])") is not None
 
 
+# --- mailing-list sign-up (mail package) ---------------------------------------------------------
+
+#: The most context kept for a "here" anchor, and of a sign-up form's label.
+MAX_CONTEXT = 300
+#: Elements whose text is a sentence or a short block around an anchor.
+_CONTEXT_BLOCKS = frozenset(
+    {
+        "p",
+        "li",
+        "td",
+        "th",
+        "dd",
+        "dt",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "blockquote",
+        "figcaption",
+        "label",
+    }
+)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def _flat(text: str) -> str:
+    return _SPACES.sub(" ", " ".join(text.split())).strip()
+
+
+def _anchor_context(anchor: LexborNode, text: str) -> str:
+    """The sentence holding an anchor that says nothing itself: the text of
+    its nearest block (a paragraph, list item, cell, heading), or of a
+    wrapper of at most `MAX_CONTEXT` characters; in a longer block only the
+    sentence with the anchor's text."""
+    current = anchor.parent
+    for _ in range(6):
+        if current is None or current.tag in ("body", "html"):
+            return ""
+        block = _flat(current.text(separator=" "))
+        if current.tag in _CONTEXT_BLOCKS or (
+            current.tag in ("div", "section", "span", "article") and len(block) > len(text) + 10
+        ):
+            if len(block) <= MAX_CONTEXT:
+                return block
+            if text:
+                for sentence in _SENTENCE_END.split(block):
+                    if text in sentence:
+                        return sentence[:MAX_CONTEXT]
+            return ""
+        current = current.parent
+    return ""
+
+
+@dataclass(frozen=True)
+class SignupForm:
+    """A form on the page to sign up to a mailing list or newsletter."""
+
+    #: The form's ``action`` as an absolute http(s) URL, or None (a form a
+    #: script posts, or one that posts to the page itself).
+    action: str | None
+    #: What the text just before the form and the form say (`_form_label`).
+    label: str
+    region: str
+    #: Mailchimp for WordPress, a Mailchimp embed or a list-manage action.
+    mailchimp: bool = False
+
+
+#: A form's own id, class, name or action that says it is a list sign-up.
+_SIGNUP_MARKS = re.compile(
+    r"mc4wp|mc-embedded|mailchimp|list-manage|mailpoet|newsletter|subscri|sib-form|ml-form|"
+    r"mailing|mailerlite|emailoctopus",
+    re.I,
+)
+#: Wrappers and forms that are no list sign-up: search, comments, log-in,
+#: shop, and WordPress.com's hidden action bar ("Want updates?").
+_NOT_SIGNUP_MARKS = re.compile(
+    r"search|comment|actnbr|no-display|login|log-in|signin|sign-in|checkout|cart|woocommerce|"
+    r"password|register|booking",
+    re.I,
+)
+#: A Jetpack "follow this blog" form: a list sign-up only where it says so.
+_JETPACK = re.compile(
+    r"subscribe\.wordpress\.com|wordpress\.com/email-subscriptions|jetpack|"
+    r"subscribe-blog",
+    re.I,
+)
+#: What a sign-up form's label says.
+_SIGNUP_LABEL = re.compile(
+    MAILING_TEXT.pattern + r"|\bsubscribe\b|\bsign ?up (to|for) (our )?(updates|news|emails?)\b|"
+    r"\bbe the first to know\b|\bstay (up to date|in the loop)\b",
+    re.I,
+)
+#: A form about something other than a list (an event's tickets, an RSVP).
+_NOT_SIGNUP_LABEL = re.compile(
+    r"\b(tickets?|register for|rsvp|book(ing)? (now|a|your|tickets?)|log ?in|password|alumn(i|ae)|"
+    r"committee)\b",
+    re.I,
+)
+_EMAIL_INPUT = (
+    "input[type=email], input[name*=email i], input[id*=email i], input[placeholder*=email i]"
+)
+
+
+#: An element the page hides (an editor's notice, a honeypot field).
+_HIDDEN = re.compile(r"--hidden|\bhidden\b|display:\s*none|\btrue\b", re.I)
+
+
+def _marks(node: LexborNode, *names: str) -> str:
+    return " ".join(node.attributes.get(name) or "" for name in names)
+
+
+def _ancestor_marks(form: LexborNode, depth: int = 5) -> str:
+    marks: list[str] = []
+    current = form.parent
+    for _ in range(depth):
+        if current is None or current.tag in ("body", "html"):
+            break
+        marks.append(_marks(current, "id", "class", "aria-label", "data-definition-name"))
+        current = current.parent
+    return " ".join(marks)
+
+
+def _form_words(form: LexborNode) -> tuple[list[str], str]:
+    """The pieces of text just before the form, nearest last, and the form's
+    own words (its text, placeholders, button values and aria-label). The
+    text before is that of the form's earlier siblings or, when it has none,
+    of the nearest of up to four wrappers that has some (a heading and a
+    sentence above a form builder's widget), about `MAX_CONTEXT` characters."""
+    own = [_flat(form.text(separator=" "))]
+    for node in form.css("input[type=submit], input[placeholder], button"):
+        own.append(node.attributes.get("value") or node.attributes.get("placeholder") or "")
+    own.append(form.attributes.get("aria-label") or "")
+    before: list[str] = []
+    current: LexborNode | None = form
+    for _ in range(5):
+        if current is None or current.tag in ("body", "html") or before:
+            break
+        sibling = current.prev
+        size = 0
+        while sibling is not None and size < MAX_CONTEXT:
+            if sibling.tag not in ("-text", "script", "style", "-comment", "form") and not (
+                _HIDDEN.search(_marks(sibling, "class", "style", "aria-hidden"))
+            ):
+                piece = _flat(sibling.text(separator=" "))
+                if piece:
+                    before.insert(0, piece)
+                    size += len(piece)
+            sibling = sibling.prev
+        current = current.parent
+    return before, _flat(" ".join(own))[:MAX_CONTEXT]
+
+
+def _form_label(form: LexborNode) -> tuple[str, str]:
+    """``(label, nearest)``: the text before the form and its own words
+    (`_form_words`), and only the nearest piece before it with its own
+    words — what a reason to leave a form out must be read in (an alumni
+    sentence two paragraphs up is not about the form)."""
+    before, own = _form_words(form)
+    label = f"{_flat(' '.join(before))[-MAX_CONTEXT:]} {own}".strip()
+    nearest = f"{before[-1][-MAX_CONTEXT:] if before else ''} {own}".strip()
+    return label, nearest
+
+
+def _has_email_field(form: LexborNode) -> bool:
+    """An address field: an email input, an input named for an address, or a
+    text input under a label that says email (Weebly's numbered fields)."""
+    if form.css_first(_EMAIL_INPUT) is not None:
+        return True
+    return form.css_first("input[type=text], input:not([type])") is not None and any(
+        re.search(r"\be-?mail\b", label.text(), re.I) for label in form.css("label")
+    )
+
+
+def _unconfigured(form: LexborNode) -> bool:
+    """A Squarespace newsletter block whose owner never gave it a place to
+    store addresses: its editor's notice ("needs a storage option") shows."""
+    current = form.parent
+    for _ in range(5):
+        if current is None or current.tag in ("body", "html"):
+            return False
+        if "sqs-block-newsletter" in (current.attributes.get("class") or ""):
+            banner = current.css_first(".newsletter-form-banner")
+            return banner is not None and "--hidden" not in (banner.attributes.get("class") or "")
+        current = current.parent
+    return False
+
+
+def _signup_forms(tree: LexborHTMLParser, url: str) -> list[SignupForm]:
+    """Forms to join a mailing list or newsletter: an address field, no text
+    area or password, not a search, comment, log-in or shop form; and either
+    a list host's action (Sympa, Mailchimp), or a sign-up mark on the form
+    (Mailchimp for WordPress, MailPoet, "newsletter", "subscribe"), or
+    mailing-list words in the form or the text just before it ("Sign up to
+    our mailing list"). A Jetpack blog-follow form counts only when its
+    words say mailing list or newsletter, and no form whose words speak of
+    tickets, an RSVP or an alumni list counts. A hosted form embedded in the
+    page (an ``<iframe>``) counts when the text before it says mailing list;
+    its ``action`` is then the form's URL."""
+    found: list[SignupForm] = []
+    for frame in tree.css("iframe[src]"):
+        # A hosted form embedded under words that call it the mailing list
+        # ("Join our society mailing list … below").
+        src = urljoin(url, (frame.attributes.get("src") or "").strip())
+        if not is_form_service(src):
+            continue
+        label, nearest = _form_label(frame)
+        if MAILING_TEXT.search(label) and not _NOT_SIGNUP_LABEL.search(nearest):
+            found.append(SignupForm(src, label, region_of(frame)))
+    for form in tree.css("form"):
+        if form.css_first("textarea, input[type=password]") is not None:
+            continue
+        if not _has_email_field(form):
+            continue
+        own = _marks(form, "id", "class", "name", "action", "data-name")
+        if _NOT_SIGNUP_MARKS.search(own) or _NOT_SIGNUP_MARKS.search(_ancestor_marks(form, 3)):
+            continue
+        raw_action = (form.attributes.get("action") or "").strip()
+        action = None
+        if raw_action and not raw_action.startswith(("#", "javascript:")):
+            absolute = urljoin(url, raw_action)
+            if urlsplit(absolute).scheme in ("http", "https"):
+                action = absolute
+        if _unconfigured(form):
+            continue
+        label, nearest = _form_label(form)
+        if _NOT_SIGNUP_LABEL.search(nearest):
+            continue
+        wrapper = _ancestor_marks(form)
+        # The form itself says it is a list sign-up: a list host's action, or
+        # its id, class or action (a builder's widget name is weaker).
+        marked = (action is not None and mailing_list_of(action) is not None) or bool(
+            _SIGNUP_MARKS.search(_marks(form, "id", "class", "action"))
+        )
+        if _JETPACK.search(f"{own} {wrapper}"):
+            signup = bool(MAILING_TEXT.search(label))
+        elif marked:
+            signup = True
+        elif CONTACT_TEXT.search(label) and not MAILING_TEXT.search(label):
+            signup = False  # a "subscribe" box under "Contact us"
+        else:
+            signup = bool(_SIGNUP_LABEL.search(label))
+        if not signup:
+            continue
+        mailchimp = bool(
+            re.search(r"mc4wp|mc-embedded|mailchimp|list-manage", f"{own} {wrapper}", re.I)
+        )
+        found.append(SignupForm(action, label, region_of(form), mailchimp))
+    return found
+
+
+# --- end mailing-list sign-up ------------------------------------------------------------------
+
+
 # --- platform ------------------------------------------------------------------------------
 
 _GENERATOR = re.compile(r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)', re.I)
@@ -510,4 +783,12 @@ def detect_platform(url: str, html: str) -> str | None:
     return None
 
 
-__all__ = ["Link", "Page", "detect_platform", "parse_page", "region_of", "robots_directives"]
+__all__ = [
+    "Link",
+    "Page",
+    "SignupForm",
+    "detect_platform",
+    "parse_page",
+    "region_of",
+    "robots_directives",
+]

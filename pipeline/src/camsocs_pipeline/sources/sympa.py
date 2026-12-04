@@ -29,6 +29,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import timedelta
+from urllib.parse import urljoin
 
 from selectolax.lexbor import LexborHTMLParser
 
@@ -43,7 +44,7 @@ _NAME = re.compile(r"^soc-[a-z0-9][a-z0-9._-]*$")
 #: Lists for a committee or a cohort, not for the public announcements.
 _NOT_PUBLIC = re.compile(
     r"(?:^|-)(committee|comm|exec|execs|officers?|admin|owners?|test|internal|staff|council|"
-    r"alumni|fellows|treasurer|president|secretary)(?:-|$)|(?:19|20)\d\d"
+    r"alumn(?:i|ae|us|a)|fellows|treasurer|president|secretary)(?:-|$)|(?:19|20)\d\d"
 )
 #: Group suffixes for announcement-style lists, best first.
 _PREFERRED = (
@@ -123,6 +124,21 @@ def best_list(lists: list[SympaList]) -> SympaList | None:
     return min(candidates, key=rank)
 
 
+def is_public_name(name: str) -> bool:
+    """A ``soc-`` list name that could be a society's public list: well
+    formed, and not a committee, cohort or year list (`_NOT_PUBLIC`)."""
+    name = name.lower()
+    return bool(_NAME.match(name)) and not _NOT_PUBLIC.search(name)
+
+
+def info_url(name: str) -> str:
+    """The ``/sympa/info/<list>`` link the public search gives for a listed
+    list (`parse_search` reads the name from it), resolved against the search
+    page. Only for a name the search listed: it is that page's own link, never
+    a guess. The page itself is never fetched (module docstring)."""
+    return urljoin(SEARCH_URL, f"/sympa/info/{name.lower()}")
+
+
 def subscribe_instruction(list_name: str) -> str:
     """How to join a Sympa list by email (UIS help, node 1444): the command
     goes in the subject or the first line; most lists ask the owners to
@@ -137,6 +153,8 @@ __all__ = [
     "SympaUnavailable",
     "best_list",
     "fetch_soc_lists",
+    "info_url",
+    "is_public_name",
     "parse_search",
     "subscribe_instruction",
 ]
