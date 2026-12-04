@@ -247,8 +247,108 @@ def test_an_address_the_page_attributes_to_the_society_is_its_general_email(
     assert emails == ["cambridgesocsoc@gmail.com"]
 
 
+def test_a_name_shaped_address_the_page_attributes_is_never_the_societys(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    """ "Contact the committee at j.smith@gmail.com" makes no person's address
+    the society's own, on a college host or anywhere else."""
+    site = "https://www.chs.cam.ac.uk"
+    net.get(f"{site}/robots.txt").respond(404)
+    net.get(f"{site}/chess").respond(
+        200,
+        text="<html><head><title>Chess Society</title></head><body><main><p>The Chess "
+        "Society meets weekly. Contact the committee at j.smith@gmail.com.</p>"
+        '<a href="mailto:a.person@hotmail.com">Email the society</a></main></body></html>',
+        headers={"content-type": "text/html"},
+    )
+    client = PoliteClient(
+        user_agent="camsocs-test/0.1 (+https://example.org/camsocs)",
+        cache_dir=tmp_path / "cache",
+        min_interval=0.0,
+        max_retries=0,
+        sleep=lambda _s: None,
+    )
+    with client:
+        result = Enricher(client, None).enrich(
+            Target("org-chess-society", "Chess Society", website=f"{site}/chess")
+        )
+    emails = [o.value for r in result.website for o in r.fields if o.field == "email" and o.value]
+    assert emails == []
+
+
 def test_wordpress_page_ids_at_the_root_are_pages() -> None:
     links = nav(("?page_id=58", "Contact Us"), ("?page_id=1125", "Auditions"), ("#top", "Top"))
     assert choose_pages(HOME, links)["contact"] == f"{HOME}?page_id=58"
     filled = fill_from_nav(HOME, links, read={HOME, f"{HOME}?page_id=58"})
     assert filled == [f"{HOME}?page_id=1125"]
+
+
+# --- review fixes (2026-12-04) -------------------------------------------------------------
+
+
+def test_a_terms_page_is_never_the_membership_page_and_member_is() -> None:
+    """German Society's navigation: "Member" is the membership page; its
+    "Terms and Conditions" (/terms) is a legal page, never read."""
+    links = nav(
+        ("about/", "About"), ("team/", "Team"), ("our-events/", "Events"),
+        ("member/", "Member"), ("sponsor/", "Sponsor"), ("newsletter/", "Newsletter"),
+        ("contact/", "Contact"), ("privacy-policy/", "Privacy Policy"),
+        ("terms/", "Terms and Conditions"),
+    )  # fmt: skip
+    chosen = choose_pages(HOME, links)
+    assert chosen["membership"] == f"{HOME}member"
+    assert f"{HOME}terms" not in chosen.values()
+    filled = fill_from_nav(HOME, links, read={HOME, *chosen.values()})
+    assert not any("terms" in url or "privacy" in url for url in filled)
+
+
+def test_legal_pages_in_camel_case_or_bare_are_never_followed() -> None:
+    for path in (
+        "PrivacyPolicy", "Home/TermsAndConditions", "terms", "terms-and-conditions",
+        "page/terms-and-conditions", "terms.html",
+    ):  # fmt: skip
+        assert not in_scope(f"{HOME}{path}", HOME), path
+    # A site builder's account pages are no membership page.
+    assert not in_scope(f"{HOME}my-subscriptions", HOME)
+    # A page about a membership's terms is still the society's own page.
+    assert in_scope(f"{HOME}terms-of-membership", HOME)
+    assert in_scope(f"{HOME}term-card", HOME)
+    # Person pages by query keep their own rule.
+    assert not in_scope(f"{HOME}results?rowerId=12", HOME)
+
+
+def test_a_post_linked_twice_does_not_displace_the_sites_own_about_page() -> None:
+    post = "the-change-in-organ-donation-law-what-does-it-mean-and-why-must-we-talk-about-it"
+    links = [
+        Link(f"{HOME}{post}", "The change in the law: why must we talk about it", "header"),
+        Link(f"{HOME}about", "About", "nav"),
+        Link(f"{HOME}{post}", "The change in the law: why must we talk about it", "main"),
+    ]
+    assert choose_pages(HOME, links)["about"] == f"{HOME}about"
+
+
+def test_between_equal_matches_a_link_named_by_the_kind_and_from_the_nav_wins() -> None:
+    links = [
+        Link(f"{HOME}freshers-guide", "Our guide for freshers", "main"),
+        Link(f"{HOME}freshers-guide", "Our guide for freshers", "main"),
+        Link(f"{HOME}freshers-week", "Freshers", "main"),
+    ]
+    # Linked less often, but named by the kind's own word.
+    assert choose_pages(HOME, links)["join"] == f"{HOME}freshers-week"
+    links = [
+        Link(f"{HOME}freshers-guide", "Freshers guide", "main"),
+        Link(f"{HOME}freshers-guide", "Freshers guide", "main"),
+        Link(f"{HOME}freshers-week", "Freshers week", "header"),
+        Link(f"{HOME}freshers-week", "Freshers week", "main"),
+    ]
+    # Same words and score: the one the navigation links wins.
+    picked = choose_pages(HOME, links)
+    assert picked["join"] == f"{HOME}freshers-week"
+
+
+def test_nav_fill_skips_the_home_file_and_past_years() -> None:
+    links = nav(
+        ("index.html", "Home"), ("home", "Home"), ("2014-2015-productions", "2014-15"),
+        ("copy-of-squads", "Squads (old)"), ("squads", "Squads"),
+    )  # fmt: skip
+    assert fill_from_nav(HOME, links, read={HOME}) == [f"{HOME}squads"]

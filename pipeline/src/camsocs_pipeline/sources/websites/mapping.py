@@ -215,6 +215,13 @@ _AUTOMATIC_JOIN = re.compile(
     r"|\bmembership\s+is\s+automatic\b",
     re.I,
 )
+#: A quote saying membership is NOT automatic ("you do not automatically
+#: become a member", "students are not automatically members; register …").
+_DENIES_AUTOMATIC = re.compile(
+    r"(\b(not|never|no\s+longer)|n't)\s+(\w+\s+){0,2}automatic"
+    r"|\bautomatic(ally)?\s+(\w+\s+){0,2}(not|never)\b",
+    re.I,
+)
 #: A sentence saying who *may* be a member, not who is one.
 _NOT_AUTOMATIC = re.compile(
     r"\b(welcome[ds]?|eligible|can|may|able|invited|encouraged|entitled|allowed|wish(ing)?|want"
@@ -700,7 +707,11 @@ class ExtractionMapper:
         if "howToJoin" in self.found or x.how_to_join is not None or found is None:
             return
         quote = found.evidence_quote or ""
-        if not _AUTOMATIC_JOIN.search(quote) or _PRICE.search(quote):
+        if (
+            not _AUTOMATIC_JOIN.search(quote)
+            or _DENIES_AUTOMATIC.search(quote)
+            or _PRICE.search(quote)
+        ):
             return
         if self.locate(quote)[1] is EvidenceMatch.ABSENT:
             return

@@ -29,8 +29,14 @@ not claim now (a source now states it, a rule no longer applies) gets a
 ``missing`` / ``not_found`` claim from the same record and method, so the
 older reading is superseded rather than left to conflict (data-model §1
 rule 1). The model's readings are restated only for organisations it
-answered (or no longer needs to): a run without a model, or a failed call,
-retracts nothing it said before.
+answered (or no longer needs to). A run without a model, or a failed call,
+retracts nothing it said before: its earlier readings are claimed again
+as they were, so the next run's `previous` (this stage's last output only)
+still holds them and can retract them once the model answers. An
+organisation the model is not asked about because no field that triggers a
+request is wanted keeps an earlier reading of a still-wanted field only
+while its quote is still on one of the organisation's current texts (claimed
+again, its quote checked anew); otherwise the reading is restated.
 """
 
 from __future__ import annotations
@@ -38,7 +44,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from camsocs_pipeline.claims import missing_field, parser_field
+from camsocs_pipeline.claims import QUOTE_JOINER, missing_field, parser_field
 from camsocs_pipeline.classify.llm import (
     Answer,
     ClassifyStats,
@@ -54,6 +60,7 @@ from camsocs_pipeline.classify.rules import (
     rule_claims,
 )
 from camsocs_pipeline.extract.ai_gate import AiGate
+from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.memo import LLMMemo
 from camsocs_pipeline.models.observation import FieldObs, Observation
@@ -224,6 +231,8 @@ def classify_records(
     #: wanted (an audience the model read is not withdrawn because the
     #: site now gives the categories).
     unsettled: dict[str, set[str] | None] = {}
+    #: The texts an untriggered organisation's kept readings must still quote.
+    current_texts: dict[str, list[str]] = {}
     for plan in plans:
         key = plan.profile.key
         answer = answers.get(key)
@@ -231,6 +240,7 @@ def classify_records(
             unsettled[key] = None
         elif plan.request is None and plan.untriggered:
             unsettled[key] = set(plan.wanted)
+            current_texts[key] = [text for _record, text in plan.profile.texts()]
         from_model = (
             claims_for(answer, plan.request, plan.wanted)
             if answer is not None and plan.request is not None
@@ -258,18 +268,48 @@ def classify_records(
                 for obs in items:
                     out.add(key, record, obs)
                     count(f"model:{obs.field}")
-    count("restated", _restate(out, previous, unsettled))
+    restated, kept = _restate(out, previous, unsettled, current_texts)
+    count("restated", restated)
+    if kept:
+        count("model_kept", kept)
     return ClassifyResult(out.records(), dict(sorted(counts.items())), stats)
 
 
+def _still_quoted(obs: FieldObs, texts: list[str]) -> EvidenceMatch | None:
+    """How an earlier reading's quote matches the current texts (every part
+    of a joined quote on some text), or None when any part is gone."""
+    quote = obs.evidence_quote or ""
+    parts = [part.strip() for part in quote.split(QUOTE_JOINER.strip()) if part.strip()]
+    if not parts:
+        return None
+    matches = []
+    for part in parts:
+        found = [check_quote(part, text) for text in texts]
+        if EvidenceMatch.EXACT in found:
+            matches.append(EvidenceMatch.EXACT)
+        elif EvidenceMatch.NORMALISED in found:
+            matches.append(EvidenceMatch.NORMALISED)
+        else:
+            return None
+    if all(match is EvidenceMatch.EXACT for match in matches):
+        return EvidenceMatch.EXACT
+    return EvidenceMatch.NORMALISED
+
+
 def _restate(
-    out: _Output, previous: Iterable[object], unsettled: dict[str, set[str] | None]
-) -> int:
+    out: _Output,
+    previous: Iterable[object],
+    unsettled: dict[str, set[str] | None],
+    current_texts: dict[str, list[str]],
+) -> tuple[int, int]:
     """A ``not_found`` claim for every value the last run claimed that this
     run does not, on the same record with the same method (module
-    docstring), but for the model's readings it did not settle
-    (`unsettled`). Returns how many."""
-    restated = 0
+    docstring). A model reading this run did not settle (`unsettled`) is
+    claimed again instead, so a later run can still retract it: every one
+    when the model was asked but did not answer, a still-wanted field's only
+    while its quote is still on the organisation's `current_texts`.
+    Returns how many were restated and how many kept."""
+    restated = kept = 0
     for record in previous:
         if not isinstance(record, Observation) or not record.entity_key:
             continue
@@ -280,7 +320,22 @@ def _restate(
                 continue
             if obs.method == "llm" and record.entity_key in unsettled:
                 fields = unsettled[record.entity_key]
-                if fields is None or obs.field in fields:
+                again: FieldObs | None = None
+                if fields is None:
+                    again = obs
+                elif obs.field in fields:
+                    match = _still_quoted(obs, current_texts.get(record.entity_key, []))
+                    if match is not None:
+                        update: dict[str, object] = {"quote_check": match.value}
+                        if obs.quote_check in ("exact", "normalised"):
+                            again = obs.model_copy(update=update)
+                        else:
+                            # Never verified then: still not promoted now.
+                            again = obs
+                if again is not None:
+                    out.add(record.entity_key, record, again)
+                    claimed.add((obs.field, obs.method))
+                    kept += 1
                     continue
             absent = missing_field(
                 obs.field, "not_found", extractor=obs.extractor, evidence=obs.evidence,
@@ -290,7 +345,7 @@ def _restate(
             out.add(record.entity_key, record, absent)
             claimed.add((obs.field, obs.method))
             restated += 1
-    return restated
+    return restated, kept
 
 
 __all__ = ["LLM_FIELDS", "PART", "ClassifyResult", "classify_records"]

@@ -99,7 +99,9 @@ KINDS: dict[str, tuple[str, ...]] = {
         r"costs?",
         r"subscriptions?",
         r"subs",
-        r"terms[- ]and[- ]conditions",
+        # "Member" alone, as the page's whole name or path segment
+        # (german-society.org/member), never "Member Awards".
+        r"(?<![-\w ])member(?![-\w ]|/\w)",
     ),
     "faq": (
         r"faqs?",
@@ -198,7 +200,7 @@ _FILE = re.compile(
 _PRIVATE = re.compile(
     r"(login|log-in|signin|sign-in|wp-admin|wp-login|account|my-account|members-only|"
     r"members-area|raven|auth|cart|checkout|basket|feed(?![a-z])|wp-json|xmlrpc|\?s=|/tag/"
-    r"|/author/|/page/\d)",
+    r"|/author/|/page/\d|/my-(subscriptions?|orders?|bookings?|wallet|addresses|profile)(?![a-z]))",
     re.I,
 )
 #: A WordPress category archive: a listing of posts, never followed unless
@@ -207,10 +209,18 @@ _CATEGORY = re.compile(r"/category/([^/?#]+)", re.I)
 #: Pages never worth a slot: the site's legal and technical pages, and
 #: pages about one person (a rower's results by id, a CRSid profile).
 _NEVER = re.compile(
-    r"(?<![a-z])(privacy|cookies?|licen[cs]es?|disclaimer|sitemap|terms[- ]of[- ](use|service))"
-    r"(?![a-z])|[?&]\w*(rower|user|member|person|profile|player|athlete)\w*=\d+|/u/[a-z]+\d+(?=[/?]|$)",
+    r"[?&]\w*(rower|user|member|person|profile|player|athlete)\w*=\d+|/u/[a-z]+\d+(?=[/?]|$)",
     re.I,
 )
+#: The site's legal and technical pages, read on the path with its CamelCase
+#: words split (`_CAMEL`: "PrivacyPolicy", "TermsAndConditions").
+_LEGAL = re.compile(
+    r"(?<![a-z])(privacy|cookies?|licen[cs]es?|disclaimer|sitemap"
+    r"|terms[- ]?(of[- ]?(use|service)|and[- ]?conditions|[-&]?[- ]?conditions))(?![a-z])"
+    r"|/(terms|t-?and-?c|tandc|legal)(?=[/?.]|$)",
+    re.I,
+)
+_CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 #: Kinds in the order their pages are worth reading.
 ORDER = (
@@ -246,6 +256,12 @@ NAV_KIND = "page"
 _PAST = re.compile(
     r"(?<![a-z])(alumni|archives?|past|previous|old|news|blog|posts?)(?![a-z])", re.I
 )
+#: A page of one past year or a page's copy ("2014-2015-productions",
+#: "copy-of-2023-24"): never read only because the navigation links it.
+_DATED = re.compile(r"(?<!\d)(19|20)\d{2}(?!\d)|(?<![a-z])copy[- ]of(?![a-z])", re.I)
+#: A slug of more than this many words is a post's title, not a section of
+#: the site: weaker for any kind than a page named by the kind's word.
+_LONG_SLUG = 5
 #: A home page's own file name: a site whose stated website is
 #: ``…/home`` or ``…/index.html`` is the whole site, not a sub-page.
 _HOME_FILE = re.compile(r"/(home|index|default)(\.(html?|php|aspx?|shtml|phtml|cfm|jsp))?/?$", re.I)
@@ -261,6 +277,14 @@ def _page_key(url: str) -> str:
     """A page as one page whatever its scheme, ``www.`` or trailing slash."""
     parts = urlsplit(url.split("#", 1)[0])
     return f"{_bare(parts.netloc)}{parts.path.rstrip('/')}?{parts.query}"
+
+
+def _home_key(url: str) -> str:
+    """`_page_key`, with a home file (``/index.html``, ``/home``) read as its
+    directory: the home page read again under another name is no new page."""
+    parts = urlsplit(url.split("#", 1)[0])
+    path = _HOME_FILE.sub("/", parts.path)
+    return _page_key(urlunsplit((parts.scheme, parts.netloc, path, parts.query, "")))
 
 
 def _bare(netloc: str) -> str:
@@ -288,7 +312,12 @@ def private_path(url: str) -> bool:
     events, the site's legal pages, a page about one person."""
     parts = urlsplit(url)
     path_query = f"{parts.path}?{parts.query}"
-    if _FILE.search(parts.path) or _PRIVATE.search(path_query) or _NEVER.search(path_query):
+    if (
+        _FILE.search(parts.path)
+        or _PRIVATE.search(path_query)
+        or _NEVER.search(path_query)
+        or _LEGAL.search(_CAMEL.sub("-", path_query))
+    ):
         return True
     category = _CATEGORY.search(parts.path)
     if category is None:
@@ -331,8 +360,8 @@ def _pattern_rank(kind: str, path: str, text: str) -> int:
 
 
 def _prominence(links: list[Link]) -> dict[str, tuple[int, int, int]]:
-    """How prominently each page is linked: (minus the times it is linked,
-    navigation before content, first position), best first."""
+    """How prominently each page is linked: (navigation before content,
+    minus the times it is linked, first position), best first."""
     seen: dict[str, list[int]] = {}
     for position, link in enumerate(links):
         target = _norm(link.url.split("#", 1)[0])
@@ -340,7 +369,7 @@ def _prominence(links: list[Link]) -> dict[str, tuple[int, int, int]]:
         entry = seen.setdefault(target, [0, region, position])
         entry[0] -= 1
         entry[1] = min(entry[1], region)
-    return {target: (count, region, position) for target, (count, region, position) in seen.items()}
+    return {target: (region, count, position) for target, (count, region, position) in seen.items()}
 
 
 def choose_pages(
@@ -364,6 +393,8 @@ def choose_pages(
     home_norm = _norm(home)
     best: dict[str, dict[str, float]] = {kind: {} for kind in kinds}
     rank: dict[tuple[str, str], int] = {}
+    #: 0 when some link to the page is named exactly by the kind's word ("About").
+    exact: dict[tuple[str, str], int] = {}
     for link in links:
         if not in_scope(link.url, home, also=also):
             continue
@@ -376,6 +407,8 @@ def choose_pages(
             continue
         depth = len([part for part in path.split("/") if part])
         anchor = link.text.strip(" !?.:'’")
+        slug = re.sub(r"\.\w+$", "", path.rstrip("/").rsplit("/", 1)[-1])
+        long_slug = len([w for w in re.split(r"[-_+\s]+", slug) if w]) > _LONG_SLUG
         for kind in kinds:
             pattern = _COMPILED[kind]
             score = 0.0
@@ -394,21 +427,29 @@ def choose_pages(
             score -= 0.25 * max(depth - 1, 0)
             if link.region in ("nav", "header"):
                 score += 0.25
+            if long_slug:
+                # A post titled "… why must we talk about it" is no about page.
+                score -= 1
             if kind != "about" and _PAST.search(path):
                 score -= 1
                 if by_text and kind in ("events", "termcard"):
                     # "Fixtures and Results" under /blues-news/: a listing's
                     # anchor still says what the page is.
                     score = max(score, 0.25)
+            named = 0 if pattern.fullmatch(anchor) else 1
             if score > best[kind].get(target, 0.0):
                 best[kind][target] = score
                 rank[kind, target] = _pattern_rank(kind, path.replace("_", "-"), link.text)
+                exact[kind, target] = named
+            elif score == best[kind].get(target):
+                exact[kind, target] = min(exact[kind, target], named)
     # The strongest (kind, page) matches are taken first, each kind and each
     # page once: a "Mailing lists" page under /join/ is the lists page, and
     # two kinds that match one sort of page (events, term card) read two.
     # Between equal scores the page named by the kind's more specific word
-    # wins ("disabilities" before "welfare"), then the more prominently
-    # linked one (linked more often, from the navigation, earlier).
+    # wins ("disabilities" before "welfare"), then one a link names exactly
+    # by the kind ("About"), then the more prominently linked one (from the
+    # navigation, linked more often, earlier).
     prominence = _prominence(links)
     ranked = sorted(
         (
@@ -416,7 +457,8 @@ def choose_pages(
                 -score,
                 kinds.index(kind),
                 rank[kind, target],
-                prominence.get(target, (0, 1, 0)),
+                exact[kind, target],
+                prominence.get(target, (1, 0, 0)),
                 target,
                 kind,
             )
@@ -470,10 +512,12 @@ def fill_from_nav(
     than `want` pages besides the home page are `read`: a section page named
     after the sport, a venue or a programme matches no kind but is often
     where a small site keeps its facts. Never a page about the past, a
-    private one, or one deeper than two levels."""
+    private one, a past year's or a copy ("2014-2015-productions"), the home
+    page again under its file name (``/index.html``, ``/home``), or one
+    deeper than two levels."""
     if nofollow:
         return []
-    taken = {_page_key(url) for url in read} | {_page_key(home)}
+    taken = {_home_key(url) for url in read} | {_home_key(home)}
     room = want - (len(taken) - 1)
     out: list[str] = []
     for link in links:
@@ -485,11 +529,11 @@ def fill_from_nav(
         parts = urlsplit(target)
         path = parts.path
         depth = len([part for part in path.split("/") if part])
-        if _page_key(target) in taken or depth > 2 or _PAST.search(path):
+        if _home_key(target) in taken or depth > 2 or _PAST.search(path) or _DATED.search(path):
             continue
         if not depth and not parts.query:
             continue
-        taken.add(_page_key(target))
+        taken.add(_home_key(target))
         out.append(target)
         room -= 1
     return out

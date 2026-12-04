@@ -127,6 +127,7 @@ from camsocs_pipeline.sources.base import FetchResult, PoliteClient
 from camsocs_pipeline.sources.links import (
     account_of,
     classify_email,
+    name_shaped,
     social_key,
     social_link,
     without_tracking,
@@ -1120,7 +1121,9 @@ class Enricher:
             emails += [e for e in _structured_emails(item.page.structured) if e not in emails]
             attributed = set(item.page.attributed_emails)
             for email in emails:
-                said = email.lower() in attributed
+                # A name-shaped address stays unattributed, whatever the
+                # page calls it: it is a person's, not the society's.
+                said = email.lower() in attributed and not name_shaped(email, own_words)
                 reading = classify_email(email, own_words, labelled=said, site_host=site_host)
                 address = reading.address.lower()
                 if reading.kind == "role" and reading.role:
@@ -2315,14 +2318,17 @@ _BEGINNER_QUOTE = re.compile(
     re.I,
 )
 #: The words a quote must use for each audience it is read as naming: the
-#: rule is "only groups the pages explicitly name".
+#: rule is "only groups the pages explicitly name". An audience that is a
+#: reading of who may join rather than a named group (own college only) is
+#: never carried; "public" must say the public may come, not that a show is
+#: public.
 _AUDIENCE_WORDS = {
     "undergraduates": r"undergrad",
-    "postgraduates": r"postgrad|graduate|ph\.?d|master'?s|mphil|doctoral",
+    "postgraduates": r"post-?grad|\bgraduate students?\b|\bgrads\b|ph\.?d|master'?s|mphil|doctoral",
     "staff": r"\bstaff|fellows|employees|researchers",
     "alumni": r"alumn",
-    "public": r"\bpublic\b|townspeople|non-?students",
-    "own_college_only": r"college",
+    "public": r"(open to|welcome)( \w+){0,2} (the )?(general )?public|members of the public"
+    r"|general public|public (are|is) (very )?welcome|townspeople|non-?students",
     "women": r"\bwomen|female|ladies|\bgirls",
     "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
     "mixed": r"\bmixed\b|co-?ed",
@@ -2330,12 +2336,25 @@ _AUDIENCE_WORDS = {
     "international": r"international|overseas",
     "beginners": _BEGINNER_QUOTE.pattern,
 }
+#: "Open" is a gender category only where the quote says so: "membership is
+#: open to all" or "open to all abilities" says nothing about gender.
 _GENDER_WORDS = {
     "men": r"\bmen\b|\bmen's|\bmale\b|gentlemen",
     "women": r"\bwomen|ladies|female",
-    "open": r"\bopen\b",
+    "open": r"\b(all|any) genders?\b|\bopen (category|class|gender)\b",
     "mixed": r"\bmixed\b",
 }
+#: A quote that denies something (`not open to the public`, `no women's
+#: team`) states the opposite of a value its words name: an audience or
+#: gender is never carried on one (beginners keep their own rule: "no
+#: experience needed" is the plain statement).
+_NEGATION = re.compile(r"\b(not|no|never|nor|cannot)\b|n't\b", re.I)
+#: "Not suitable for beginners" names beginners to turn them away.
+_NOT_FOR_BEGINNERS = re.compile(
+    r"(\bnot\b|n't\b|\bnever\b)[^.:;,?!]{0,30}\b(beginners?|novices?|first[- ]timers?)\b"
+    r"|\bno (beginners|novices)\b",
+    re.I,
+)
 #: A time commitment states how often or how long.
 _TIME_QUOTE = re.compile(
     r"\d|\b(once|twice|weekly|fortnightly|daily|every|hours?|per week|a week)\b", re.I
@@ -2343,7 +2362,7 @@ _TIME_QUOTE = re.compile(
 #: A venue named for one competition, not where the club is based.
 _EVENT_VENUE = re.compile(
     r"\b(finals?|tournaments?|away|fixtures?|competitions?|match(es)?|varsity|regattas?"
-    r"|championships?)\b",
+    r"|championships?|vs?|versus)\b",
     re.I,
 )
 
@@ -2361,14 +2380,27 @@ def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
         return re.search(pattern, quote, re.I) is not None
 
     if field == "beginnerFriendly":
-        return value is True and _BEGINNER_QUOTE.search(quote) is not None
+        return (
+            value is True
+            and _BEGINNER_QUOTE.search(quote) is not None
+            and _NOT_FOR_BEGINNERS.search(quote) is None
+        )
+    negated = _NEGATION.search(quote) is not None
     if field == "audiences":
         return isinstance(value, list) and all(
-            isinstance(v, str) and v in _AUDIENCE_WORDS and says(_AUDIENCE_WORDS[v]) for v in value
+            isinstance(v, str)
+            and v in _AUDIENCE_WORDS
+            and says(_AUDIENCE_WORDS[v])
+            and (not negated if v != "beginners" else _NOT_FOR_BEGINNERS.search(quote) is None)
+            for v in value
         )
     if field == "sport.genderCategories":
-        return isinstance(value, list) and all(
-            isinstance(v, str) and v in _GENDER_WORDS and says(_GENDER_WORDS[v]) for v in value
+        return (
+            isinstance(value, list)
+            and not negated
+            and all(
+                isinstance(v, str) and v in _GENDER_WORDS and says(_GENDER_WORDS[v]) for v in value
+            )
         )
     if field == "timeCommitment":
         return _TIME_QUOTE.search(quote) is not None
@@ -2400,7 +2432,11 @@ def carry_forward(
     as a category). An SU text that names a past academic
     year carries none of its dated fields, nor any value on a quote naming
     one. The carried claim keeps its model and prompt version; its quote is
-    checked again. Returns how many were carried."""
+    checked again. Only the latest earlier reading of each page and field
+    counts, and only one made under the current prompt version: a reading a
+    later run retracted (a ``not_found``), or one made under an older
+    prompt the current one has since dropped, stays retracted. Returns how
+    many were carried."""
     current = list(current)
     records = [r for r in current if r.entity_key and r.source_url in texts]
     valued: set[tuple[str, str]] = {
@@ -2410,8 +2446,10 @@ def carry_forward(
     for record in previous:
         if not isinstance(record, Observation) or not record.entity_key:
             continue
+        # Oldest first: a later claim of the field, valued or not, replaces
+        # an earlier one.
         for obs in record.fields:
-            if obs.method == "llm" and obs.value is not None:
+            if obs.method == "llm":
                 earlier[record.entity_key, record.source_url, obs.field] = obs
     carried = 0
     for record in records:
@@ -2429,6 +2467,8 @@ def carry_forward(
             before = earlier.get((key, record.source_url, obs.field))
             if (
                 before is None
+                or before.value is None
+                or before.prompt_version != PROMPT_VERSION
                 or before.quote_check not in _CARRIED_CHECKS
                 or not before.evidence_quote
                 or not same_semantics(obs.field, before.prompt_version)

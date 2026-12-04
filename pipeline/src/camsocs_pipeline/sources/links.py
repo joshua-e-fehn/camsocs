@@ -54,6 +54,7 @@ treats every unfamiliar ``*.ac.uk`` address as a person's
 
 from __future__ import annotations
 
+import base64
 import functools
 import re
 from collections.abc import Callable
@@ -1391,6 +1392,40 @@ def classify_email(
     return EmailReading(address, "unknown", reason="cannot tell whose address it is")
 
 
+def name_shaped(address: str, own_tokens: set[str] | frozenset[str] = frozenset()) -> bool:
+    """Whether an address's local part has the shape of a person's name
+    (``j.smith@``, ``a-person@``) and carries neither the organisation's
+    words nor a generic word: a page calling it "the committee's" does not
+    make it the society's own address (AGENTS.md: no personal emails)."""
+    local, _domain = _split(normalise_email(address))
+    if not local or not _NAME_LIKE.match(local):
+        return False
+    words = _local_tokens(local)
+    return not any(t in own_tokens or t in GENERIC_LOCALS for t in words)
+
+
+#: A value that may be a base64-encoded calendar id (an embed link's ``cid``).
+_BASE64ISH = re.compile(r"^[A-Za-z0-9+/_-]{8,}={0,2}$")
+
+
+def google_calendar_id(value: str) -> str:
+    """A Google Calendar id as the ical URL needs it: a base64 value that
+    decodes to an id with an ``@`` (an embed or subscribe link's ``cid``)
+    is decoded, anything else is kept as given. The one decoder every
+    source uses, so one calendar is always stored in one form."""
+    value = unquote(value.strip())
+    if "@" in value or not _BASE64ISH.match(value):
+        return value
+    padded = value.replace("+", "-").replace("/", "_") + "=" * (-len(value) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode(padded).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return value
+    if re.fullmatch(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}", decoded, re.IGNORECASE):
+        return decoded
+    return value
+
+
 @dataclass
 class Contacts:
     """The contact fields one page yields, ready for `claims.parser_field`."""
@@ -1475,6 +1510,7 @@ __all__ = [
     "email_domain",
     "email_type",
     "find_emails",
+    "google_calendar_id",
     "has_bad_tld",
     "has_obfuscated_emails",
     "host_of",
@@ -1492,6 +1528,7 @@ __all__ = [
     "link_text_disagrees",
     "link_text_names",
     "mailing_list_link",
+    "name_shaped",
     "name_tokens",
     "names_a_person",
     "normalise_email",

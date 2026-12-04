@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
 from camsocs_pipeline.extract.org import same_semantics
 from camsocs_pipeline.models.observation import FetchInfo, IdentityHints, Observation
-from camsocs_pipeline.sources.websites.enrich import restate_readings
+from camsocs_pipeline.sources.websites.enrich import _quote_still_says, restate_readings
 
 AT = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
 JOIN = "https://bc.example.org/join"
@@ -31,7 +31,7 @@ def page(url: str, *fields, source_type: str = "society_website") -> Observation
     )
 
 
-def read(field: str, value: object, quote: str, version: str = "org_v1", text: str = TEXT):
+def read(field: str, value: object, quote: str, version: str = "org_v2", text: str = TEXT):
     return llm_field(
         field, value, quote=quote, source_text=text, source_type="society_website",
         model="m", prompt_version=version, evidence="primary",
@@ -58,7 +58,7 @@ def test_a_reading_still_on_the_page_is_carried_not_retracted() -> None:
     assert fields["beginnerFriendly"].value is True
     assert fields["beginnerFriendly"].quote_check == "exact"
     # The claim keeps the prompt version it was read under.
-    assert fields["timeCommitment"].prompt_version == "org_v1"
+    assert fields["timeCommitment"].prompt_version == "org_v2"
 
 
 def test_a_changed_page_still_retracts() -> None:
@@ -79,7 +79,13 @@ def test_nothing_is_carried_over_a_changed_definition_or_a_new_value() -> None:
     assert same_semantics("howToJoin", "org_v2") and same_semantics("audiences", "org_v1")
     earlier = [
         page(
-            JOIN, read("howToJoin", "Come along", "Most of our rowers start as complete beginners.")
+            JOIN,
+            read(
+                "howToJoin",
+                "Come along",
+                "Most of our rowers start as complete beginners.",
+                "org_v1",
+            ),
         )
     ]
     now = [page(JOIN, absent("howToJoin"))]
@@ -135,7 +141,7 @@ def test_a_list_reading_needs_every_part_of_its_quote() -> None:
                 ("postgraduates", "Morning outings for graduate students"),
             ],
             source_texts=[text], source_type="society_website", model="m",
-            prompt_version="org_v1", evidence="primary",
+            prompt_version="org_v2", evidence="primary",
         )  # fmt: skip
 
     earlier = [page(JOIN, audiences(text))]
@@ -169,3 +175,67 @@ def test_a_stale_su_text_carries_no_dated_field() -> None:
     fields = {f.field: f for f in now[0].fields}
     assert fields["membership"].status == "missing"
     assert fields["beginnerFriendly"].value is True
+
+
+def test_a_reading_made_under_an_older_prompt_is_not_carried() -> None:
+    """The current prompt's not_found retracts what an older prompt read,
+    even where the old quote is still on the page."""
+    earlier = [
+        page(
+            JOIN,
+            read(
+                "beginnerFriendly",
+                True,
+                "Most of our rowers start as complete beginners.",
+                "org_v1",
+            ),
+        )
+    ]
+    now = [page(JOIN, absent("beginnerFriendly"))]
+    assert restate_readings(now, earlier, texts={JOIN: TEXT}) == 0
+    assert now[0].fields[0].status == "missing"
+
+
+def test_a_reading_a_later_run_retracted_stays_retracted() -> None:
+    """Value, then retracted, then silent again: the retraction is the latest
+    earlier claim, so nothing is carried back."""
+    valued = page(
+        JOIN, read("beginnerFriendly", True, "Most of our rowers start as complete beginners.")
+    )
+    retracted = page(JOIN, absent("beginnerFriendly"))
+    now = [page(JOIN, absent("beginnerFriendly"))]
+    restate_readings(now, [valued, retracted], texts={JOIN: TEXT})
+    (field,) = now[0].fields
+    assert (field.status, field.missing_reason) == ("missing", "not_found")
+    # The other way round, the latest valued reading is still carried.
+    now = [page(JOIN, absent("beginnerFriendly"))]
+    restate_readings(now, [retracted, valued], texts={JOIN: TEXT})
+    assert now[0].fields[0].value is True
+
+
+def test_a_quote_that_misreads_or_contradicts_its_value_is_not_carried() -> None:
+    no = [
+        ("sport.genderCategories", ["open"], "Membership is open to all members of the club"),
+        ("sport.genderCategories", ["open"], "Membership is open to all"),
+        ("sport.genderCategories", ["open"], "Training is open to all abilities"),
+        ("sport.genderCategories", ["women"], "We have no women's team this year"),
+        ("audiences", ["public"], "Our events are not open to the public"),
+        ("audiences", ["public"], "We also do public shows to raise money for charities."),
+        ("audiences", ["own_college_only"], "Open to students from every college"),
+        ("audiences", ["postgraduates"], "open to all undergraduates"),
+        ("beginnerFriendly", True, "Sadly the squad is not suitable for beginners."),
+        ("sport.venues", ["Wilberforce Road"], "Achilles vs Penn at Wilberforce Road"),
+    ]
+    for field, value, quote in no:
+        assert not _quote_still_says(field, value, quote, quote), (field, quote)
+    yes = [
+        ("sport.genderCategories", ["open"], "Our crews are open to all genders"),
+        ("sport.genderCategories", ["men", "women"], "We run men's and women's squads"),
+        ("audiences", ["public"], "Members of the public are welcome at every concert"),
+        ("audiences", ["postgraduates"], "Open to graduate students and postdocs"),
+        ("audiences", ["beginners"], "No experience needed: beginners welcome"),
+        ("beginnerFriendly", True, "No previous experience necessary"),
+        ("beginnerFriendly", True, "Never rowed before? Beginners are very welcome"),
+    ]
+    for field, value, quote in yes:
+        assert _quote_still_says(field, value, quote, quote), (field, quote)

@@ -361,11 +361,22 @@ def test_a_failed_call_claims_nothing_and_retracts_nothing() -> None:
     first = classify_records(records, llm=FakeLLM(lambda text, _: _reply(text, ANSWERS)))
     assert "categories" in values(first, "org-quokka")
 
+    (before,) = values(first, "org-quokka")["categories"]
+
+    # Nothing new is claimed and nothing retracted: the earlier reading is
+    # claimed again as it was, so a later run can still retract it.
     failed = classify_records(records, first.records, llm=FakeLLM(lambda *_: invalid_reply()))
     assert failed.llm is not None and failed.llm.failed == 1
-    assert "categories" not in values(failed, "org-quokka")
+    assert values(failed, "org-quokka")["categories"] == [before]
     offline = classify_records(records, first.records, llm=None)
-    assert "categories" not in values(offline, "org-quokka")
+    assert values(offline, "org-quokka")["categories"] == [before]
+    # Once the model answers without categories, the reading is retracted.
+    answers = {QUOKKA: {k: v for k, v in ANSWERS[QUOKKA].items() if k != "categories"}}
+    third = classify_records(
+        records, failed.records, llm=FakeLLM(lambda text, _: _reply(text, answers))
+    )
+    (retracted,) = values(third, "org-quokka")["categories"]
+    assert (retracted.value, retracted.missing_reason) == (None, "not_found")
 
 
 def test_a_reading_no_longer_made_is_restated_as_not_found() -> None:
@@ -412,9 +423,42 @@ def test_a_model_reading_no_source_now_states_is_not_withdrawn() -> None:
     second = classify_records([*records, site], first.records, llm=llm)
     assert llm.calls == []
     quokka = values(second, "org-quokka")
-    assert "audiences" not in quokka
+    # Claimed again (its quote is still on the SU text), so a later run
+    # can still retract it.
+    (audiences,) = quokka["audiences"]
+    assert (audiences.value, audiences.quote_check) == (["beginners"], "exact")
     (categories,) = quokka["categories"]
     assert (categories.value, categories.missing_reason) == (None, "not_found")
+
+    # Run 3: the site is gone and the model is asked again; its answer has
+    # no audiences, so the reading kept in run 2 is retracted.
+    no_audiences = {QUOKKA: {k: v for k, v in answers[QUOKKA].items() if k != "audiences"}}
+    llm = FakeLLM(lambda text, _: _reply(text, no_audiences))
+    third = classify_records(records, second.records, llm=llm)
+    assert len(llm.calls) == 1
+    (retracted,) = values(third, "org-quokka")["audiences"]
+    assert (retracted.value, retracted.missing_reason) == (None, "not_found")
+
+
+def test_an_unasked_model_reading_whose_quote_is_gone_is_restated() -> None:
+    records = su_society("org-quokka", QUOKKA, description=QUOKKA_TEXT)
+    answers = {QUOKKA: {**ANSWERS[QUOKKA], "audiences": [
+        {"value": "beginners", "evidence_quote": "watch quokka documentaries"}]}}  # fmt: skip
+    first = classify_records(records, llm=FakeLLM(lambda text, _: _reply(text, answers)))
+    # The SU text changes and no longer has the quote; a site gives the
+    # trigger fields, so the model is not asked.
+    changed = su_society("org-quokka", QUOKKA, description="We host monthly zoology talks.")
+    site = record(
+        "society_website", "org-quokka", QUOKKA,
+        parser_field("categories", ["science_tech"], extractor="t", evidence="primary"),
+        parser_field("activityTypes", ["talks"], extractor="t", evidence="primary"),
+        parser_field("tags", ["quokkas"], extractor="t", evidence="primary"),
+    )  # fmt: skip
+    llm = FakeLLM(lambda text, _: _reply(text, answers))
+    second = classify_records([*changed, site], first.records, llm=llm)
+    assert llm.calls == []
+    (audiences,) = values(second, "org-quokka")["audiences"]
+    assert (audiences.value, audiences.missing_reason) == (None, "not_found")
 
 
 # --- the stage -------------------------------------------------------------------------------

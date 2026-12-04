@@ -39,6 +39,9 @@ def test_automatic_membership_quote_says_how_to_join() -> None:
 
 def test_a_welcome_or_a_priced_membership_is_no_automatic_how_to_join() -> None:
     for text in (
+        "You do not automatically become a member of the club by attending sessions.",
+        "Students are not automatically members; you must register via the SU shop.",
+        "Membership isn't automatic: sign up online.",
         "All students are welcome to become members of the club.",
         "Members automatically receive the newsletter; membership costs £5 a year.",
     ):

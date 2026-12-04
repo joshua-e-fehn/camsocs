@@ -109,3 +109,28 @@ def test_a_page_that_names_the_organisation_in_full_mentions_it() -> None:
     printing = Target("org-3d", "3D Printing Society", su=su)
     page = Page(url="https://sites.google.com/view/cu3d/home", title="Home", text="Welcome!")
     assert Enricher._mentions(printing, page)
+
+
+def test_every_source_stores_a_calendar_id_in_one_form() -> None:
+    """The website reader, the SU reader and the feed reader share one decoder
+    (`sources.links.google_calendar_id`): an encoded id reaches staging and
+    the resolver's lookup hint decoded, whichever source read it."""
+    import base64
+
+    from camsocs_pipeline.events.calendar_feeds import google_calendar_id as feeds_decoder
+    from camsocs_pipeline.sources.su import _google_calendar_id
+    from camsocs_pipeline.sources.websites.links import feed_of
+
+    plain = "club@group.calendar.google.com"
+    cid = base64.b64encode(plain.encode()).decode().rstrip("=")
+    for url in (
+        f"https://calendar.google.com/calendar/embed?src={cid}",
+        f"https://calendar.google.com/calendar/u/0?cid={cid}",
+        f"https://calendar.google.com/calendar/embed?src={plain}",
+    ):
+        site = feed_of(url)
+        assert site is not None and site.value == plain, url
+        assert _google_calendar_id(url) == plain, url
+    ical = "https://calendar.google.com/calendar/ical/club%40group.calendar.google.com/public/basic.ics"
+    assert _google_calendar_id(ical) == plain
+    assert feeds_decoder(cid) == plain

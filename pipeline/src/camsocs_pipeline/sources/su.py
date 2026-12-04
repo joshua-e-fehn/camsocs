@@ -83,6 +83,7 @@ from camsocs_pipeline.sources.links import (
     classify_email,
     email_domain,
     email_type,
+    google_calendar_id,
     host_of,
     instagram_handle,
     is_email,
@@ -716,14 +717,18 @@ def sympa_list_name(mailing_list: dict[str, str] | None) -> str | None:
 
 
 def _google_calendar_id(url: str) -> str | None:
-    """A calendar id the link states in plain text (``?src=`` or
-    ``/calendar/ical/<id>/``). An encoded ``cid`` is left alone."""
+    """The calendar id a link states (``?src=``, ``?cid=`` or
+    ``/calendar/ical/<id>/``), in the form every source stores it
+    (`links.google_calendar_id`: a base64 ``cid`` decoded)."""
     parts = urlsplit(url)
-    source = parse_qs(parts.query).get("src")
+    query = parse_qs(parts.query)
+    source = query.get("src") or query.get("cid")
     if source:
-        return source[0]
+        if "://" in source[0]:
+            return None  # another feed's URL, not a calendar id
+        return google_calendar_id(source[0])
     match = re.match(r"^/calendar/ical/([^/]+)/", parts.path)
-    return unquote(match.group(1)) if match else None
+    return google_calendar_id(match.group(1)) if match else None
 
 
 # --- observations ---------------------------------------------------------------------------

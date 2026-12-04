@@ -60,12 +60,11 @@ event), so the same event in two feeds of one kind is one event.
 
 from __future__ import annotations
 
-import base64
 import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from urllib.parse import parse_qs, quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from camsocs_pipeline.events.common import (
     EventDraft,
@@ -86,6 +85,7 @@ from camsocs_pipeline.models.observation import IdentityHints, OrganiserObs
 from camsocs_pipeline.pipeline.context import StageContext
 from camsocs_pipeline.resolve.lookup import OrgLookup
 from camsocs_pipeline.sources.base import PoliteClient
+from camsocs_pipeline.sources.links import google_calendar_id
 from camsocs_pipeline.sources.policy import SOCIETY, exception_for
 
 EVIDENCE = "primary"
@@ -109,7 +109,6 @@ _LUMA_SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _NEXT_DATA = re.compile(
     r'<script id="__NEXT_DATA__" type="application/json"[^>]*>(?P<json>.*?)</script>', re.S
 )
-_BASE64ISH = re.compile(r"^[A-Za-z0-9_-]{8,}={0,2}$")
 
 
 @dataclass
@@ -133,23 +132,6 @@ class LumaSlug:
 
 def luma_feed_url(calendar_id: str) -> str:
     return f"https://api.lu.ma/ics/get?entity=calendar&id={quote(calendar_id, safe='-_')}"
-
-
-def google_calendar_id(value: str) -> str:
-    """A Google Calendar id as the ical URL needs it: a base64 value that
-    decodes to an id with an ``@`` (an embed link's ``cid``) is decoded,
-    anything else is kept as given."""
-    value = unquote(value.strip())
-    if "@" in value or not _BASE64ISH.match(value):
-        return value
-    padded = value + "=" * (-len(value) % 4)
-    try:
-        decoded = base64.urlsafe_b64decode(padded).decode("utf-8")
-    except (ValueError, UnicodeDecodeError):
-        return value
-    if re.fullmatch(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}", decoded, re.IGNORECASE):
-        return decoded
-    return value
 
 
 def _google_url(calendar_id: str) -> str:
