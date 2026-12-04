@@ -39,6 +39,12 @@ website and/or a Linktree:
    ``noai``) is overridden for a society's own pages (D3), and the page's
    `sources` row says ``ai_optout_override:society``. talks.cam and tbc.xyz
    never reach the model.
+   The society's SU profile text (short and long description, as the SU
+   harvest staged it) is read with the pages as one more page when it has a
+   cue (`SU_CUES`) and the SU's AI opt-outs allow it; with no site the model
+   read (none stated, dead, not the society's, kept from AI), it is read
+   alone. Its values are the SU profile's (``su_profile``, ``secondary``;
+   `mapping.SU_FIELDS`), staged as such.
 5. Committee members (name + role, from committee / contact / about pages, or
    a home page that lists the committee) → private broker ``people``; named
    sponsors / partners → ``sponsors`` / ``partner_of`` relationships to
@@ -82,6 +88,7 @@ from camsocs_pipeline.claims import (
     missing_field,
     parser_field,
 )
+from camsocs_pipeline.extract.ai_gate import AiGate
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
     PromptPage,
@@ -122,10 +129,12 @@ from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
+    SU_PROFILE,
     Fetched,
     PartnerMention,
     SiteRecords,
     Stats,
+    SuText,
     Target,
     TargetResult,
     ai_reading,
@@ -192,10 +201,11 @@ def targets_from(
     confirmed: Mapping[str, str] | None = None,
 ) -> tuple[list[Target], list[str]]:
     """Organisations worth enriching from resolved observations: those with
-    a website or Linktree a register states, skipping counterparts and sites
-    claimed by several organisations (whose site would it be?). `seeds`: a
-    hand-verified website by organisation key (`websites.seeds`), read after
-    any a register states."""
+    a website or Linktree a register states, or an SU profile text the model
+    may read (`su_text`), skipping counterparts and sites claimed by several
+    organisations (whose site would it be?). `seeds`: a hand-verified website
+    by organisation key (`websites.seeds`), read after any a register
+    states."""
     by_key: dict[str, list[Observation]] = defaultdict(list)
     for record in records:
         if (
@@ -235,6 +245,7 @@ def targets_from(
                 (o.identity.instagram_handle for o in observations if o.identity.instagram_handle),
                 None,
             ),
+            su=su_text(observations),
         )
         # A website the broker confirmed on a listing request (ENG-158) is
         # read first: it outranks what a register states, as its claim does.
@@ -267,7 +278,7 @@ def targets_from(
         for url in socials:
             if isinstance(url, str) and target.linktree is None:
                 target.linktree = url
-        if target.website or target.linktree:
+        if target.website or target.linktree or target.su:
             targets.append(target)
 
     notes: list[str] = []
@@ -282,7 +293,48 @@ def targets_from(
             )
             for target in sharing:
                 target.website = None
-    return [t for t in targets if t.website or t.linktree], notes
+    return [t for t in targets if t.website or t.linktree or t.su], notes
+
+
+#: Words that show an SU text states something the model reads for: a price,
+#: membership, a weekly slot or a time, sessions, trials. A text without any
+#: of them is not sent (a few hundred calls instead of every profile).
+SU_CUES = re.compile(
+    r"£\s?\d|\bfree\b|member|subscri|\bevery\s+(mon|tue|wed|thu|fri|sat|sun)"
+    r"|\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b|weekly|fortnightly|bi-?weekly"
+    r"|\b\d{1,2}([:.]\d{2})?\s?(am|pm)\b|\b\d{1,2}[:.]\d{2}\b|term ?card|rehears|training"
+    r"|session|trials?\b|audition|try ?outs?\b",
+    re.IGNORECASE,
+)
+
+
+def su_text(observations: Iterable[Observation]) -> SuText | None:
+    """The SU profile's own words (short and long description as the
+    `su_profile` harvest staged them), for the model to read with the
+    society's pages; None when the profile publishes neither."""
+    for observation in observations:
+        if observation.source_type != SU_PROFILE:
+            continue
+        parts = [
+            obs.value.strip()
+            for obs in observation.fields
+            if obs.field in ("shortDescription", "description")
+            and obs.method == "parser"
+            and isinstance(obs.value, str)
+            and obs.value.strip()
+        ]
+        if not parts:
+            continue
+        # The short description often opens the long one: read it once.
+        if len(parts) == 2 and " ".join(parts[0].split()) in " ".join(parts[1].split()):
+            parts = parts[1:]
+        return SuText(
+            url=observation.source_url,
+            text="\n\n".join(parts),
+            retrieved_at=observation.retrieved_at,
+            content_sha256=observation.content_sha256,
+        )
+    return None
 
 
 # --- whose site -------------------------------------------------------------------------------
@@ -437,6 +489,9 @@ class Enricher:
         self.client = client
         self.llm = llm
         self.cache_dir = cache_dir
+        #: Whether an SU profile's text may reach the model (its host's AI
+        #: opt-outs hold: the SU is no society class, D3).
+        self.gate = AiGate(client)
 
     # -- one organisation ------------------------------------------------------------------
 
@@ -464,10 +519,42 @@ class Enricher:
             except Exception as error:
                 logger.exception("Linktree of %s failed", target.key)
                 result.notes.append(f"{target.key}: Linktree failed ({type(error).__name__})")
-        for record in [*result.website, *result.linktree]:
+        if target.su and not result.su_read:
+            # No site the model read (none stated, dead, not the society's,
+            # kept from AI, or disowned): the SU text is read on its own.
+            try:
+                self._su_only(target, result)
+            except Exception as error:
+                logger.exception("SU text of %s failed", target.key)
+                result.notes.append(f"{target.key}: SU text failed ({type(error).__name__})")
+        # What the model read in the SU text is the SU's, staged as such.
+        result.su_profile += [r for r in result.website if r.source_type == SU_PROFILE]
+        result.website = [r for r in result.website if r.source_type != SU_PROFILE]
+        result.su_profile = [r for r in result.su_profile if r.fields]
+        for record in [*result.website, *result.linktree, *result.su_profile]:
             for obs in record.fields:
                 count_field(result.stats, obs)
         return result
+
+    def _su_page(self, target: Target, buckets: SiteRecords) -> Fetched | None:
+        """The SU profile's text as one more page for the model, when there
+        is a model, the text states something it reads for (`SU_CUES`) and
+        the SU's AI opt-outs let it (`extract.ai_gate`)."""
+        su = target.su
+        if su is None or self.llm is None or not SU_CUES.search(su.text):
+            return None
+        if not self.gate.allows(su.url, SU_PROFILE):
+            return None
+        return buckets.su_page(su)
+
+    def _su_only(self, target: Target, result: TargetResult) -> None:
+        """The model reads the SU profile's text alone (no site it read)."""
+        buckets = SiteRecords(target, SU_PROFILE)
+        page = self._su_page(target, buckets)
+        if page is None:
+            return
+        result.su_read = self._llm(target, [page], buckets, set(), result)
+        result.su_profile += buckets.records
 
     def _health(self, home: Fetched, platform: str | None) -> dict[str, Any]:
         status = home.result.status
@@ -595,7 +682,13 @@ class Enricher:
                 f"{target.key}: {len(fetched) - len(ai_pages)} page(s) keep AI out — "
                 "read without the LLM"
             )
-        self._llm(target, ai_pages, buckets, found, result)
+        # The society's SU text is read with its pages, after them: a quote
+        # both hold is the site's.
+        su_page = self._su_page(target, buckets)
+        if su_page is not None:
+            ai_pages.append(su_page)
+        mapped = self._llm(target, ai_pages, buckets, found, result)
+        result.su_read = result.su_read or (mapped and su_page is not None)
 
     def _read_pages(
         self,
@@ -917,7 +1010,10 @@ class Enricher:
         buckets: SiteRecords,
         found: set[str],
         result: TargetResult,
-    ) -> None:
+    ) -> bool:
+        """The model's reading of `fetched` mapped onto their records;
+        whether it was (False: the call failed or the pages are not about
+        the organisation)."""
         assert self.llm is not None
         pages = [f for f in fetched if f.page is not None]
         prompt_pages = [PromptPage(f.kind, f.url, f.page.text) for f in pages if f.page]
@@ -936,7 +1032,7 @@ class Enricher:
         except Exception as error:  # validation failure or transport exhaustion
             result.stats.llm_failed += 1
             result.notes.append(f"{target.key}: LLM extraction failed ({type(error).__name__})")
-            return
+            return False
         if call.cached:
             result.stats.llm_cached += 1
         else:
@@ -957,10 +1053,11 @@ class Enricher:
             result.notes.append(
                 f"{target.key}: the LLM says {fetched[0].url} is not this organisation's site"
             )
-            return
+            return False
         ExtractionMapper(
             target, pages, buckets, call, found, links, result, sporty=is_sporty(target)
         ).map(extraction)
+        return True
 
     # -- Linktree ------------------------------------------------------------------------------
 
@@ -1336,7 +1433,9 @@ def enrich_all(
     """Enrich every target: host groups in parallel, each group in order."""
     groups: dict[str, list[Target]] = defaultdict(list)
     for target in targets:
-        groups[host_group(target.website or target.linktree or "")].append(target)
+        site = target.website or target.linktree
+        # A target with only its SU text fetches nothing: its own group.
+        groups[host_group(site) if site else f"su:{target.key}"].append(target)
 
     def run_group(members: list[Target]) -> list[TargetResult]:
         out = []

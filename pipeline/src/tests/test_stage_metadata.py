@@ -66,7 +66,8 @@ ANNOTATIONS: dict[str, tuple] = {
         "resolve", "societies", None, (RESOLVED,), (ALL,), XW, False, False, ()
     ),
     "enrich": (
-        "enrich", "societies", None, ("society_website", "linktree"), (RESOLVED,),
+        "enrich", "societies", None, ("society_website", "linktree", "su_profile"),
+        (RESOLVED,),
         ("requests/websites",), True, True,
         ("§13", "§14"),
     ),

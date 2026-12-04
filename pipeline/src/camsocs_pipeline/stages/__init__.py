@@ -258,11 +258,11 @@ STAGES: list[Stage] = [
     Stage(
         "enrich",
         fetches=True,
-        description="websites + Linktree → keyed enrichment observations",
+        description="websites + Linktree + SU text → keyed enrichment observations",
         phase="enrich",
         pillar="societies",
         reads=(RESOLVED,),
-        writes=("society_website", "linktree"),
+        writes=("society_website", "linktree", "su_profile"),
         sinks=("requests/websites",),
         network=True,
         llm=True,

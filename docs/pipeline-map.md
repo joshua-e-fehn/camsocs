@@ -140,6 +140,7 @@ flowchart LR
   dir__resolved -.-> stage_enrich
   stage_enrich --> dir_society_website
   stage_enrich --> dir_linktree
+  stage_enrich --> dir_su_profile
   sink_requests_websites -.-> stage_enrich
   sel_all_observations -.-> stage_classify
   stage_classify --> sel_all_observations

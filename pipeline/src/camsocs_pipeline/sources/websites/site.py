@@ -25,6 +25,26 @@ from camsocs_pipeline.sources.websites.page import Page
 EVIDENCE = "primary"
 
 
+#: The source type of an SU profile's text read with the society's pages.
+SU_PROFILE = "su_profile"
+#: Values read from SU text are `secondary`: the description can be years
+#: old, so a society's own website (primary) outranks it.
+SU_EVIDENCE = "secondary"
+
+
+@dataclass(frozen=True)
+class SuText:
+    """What the society wrote on its SU profile (short and long description,
+    as the `su_profile` harvest staged them: CRSids and chat invites already
+    withheld), read again by the model with its own pages. Nothing is
+    fetched for it."""
+
+    url: str
+    text: str
+    retrieved_at: datetime
+    content_sha256: str | None = None
+
+
 @dataclass
 class Target:
     """One resolved organisation to enrich."""
@@ -43,6 +63,8 @@ class Target:
     #: Other websites the registers state, in their order: read when the
     #: first answers dead, so a fallback is never shown unchecked.
     fallbacks: list[str] = field(default_factory=list)
+    #: The SU profile's text, when it has one (`SuText`).
+    su: SuText | None = None
 
     @property
     def words(self) -> set[str]:
@@ -159,6 +181,10 @@ class TargetResult:
     #: The website just read answered dead (404/410, a login wall, nothing).
     website_dead: bool = False
     linktree: list[Observation] = field(default_factory=list)
+    #: The model's readings of the SU profile's text (source type `su_profile`).
+    su_profile: list[Observation] = field(default_factory=list)
+    #: Whether the model read the SU text this run (with the site or alone).
+    su_read: bool = False
     partners: list[PartnerMention] = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)
     notes: list[str] = field(default_factory=list)
@@ -193,6 +219,39 @@ class SiteRecords:
             self.texts[url] = fetched.page.text if fetched.page else ""
         return self.by_url[url]
 
+    def su_page(self, su: SuText) -> Fetched:
+        """The SU profile's text as one more page read with the site: its
+        record has source type `su_profile` and the profile's URL, so what
+        the model reads there is attributed to the SU, not the site."""
+        fetched = Fetched(
+            SU_PROFILE,
+            FetchResult(
+                url=su.url,
+                final_url=su.url,
+                outcome="fetched",
+                status=200,
+                fetched_at=su.retrieved_at.isoformat(),
+                content_sha256=su.content_sha256,
+            ),
+            Page(url=su.url, text=su.text),
+        )
+        if su.url not in self.by_url:
+            record = Observation(
+                source_type=SU_PROFILE,
+                source_key=su.url,
+                source_url=su.url,
+                retrieved_at=su.retrieved_at,
+                content_sha256=su.content_sha256,
+                fetch=FetchInfo(http_status=200, robots_verdict="allowed"),
+                entity_type="organisation",
+                identity=IdentityHints(name=self.target.name, known_key=self.target.key),
+                entity_key=self.target.key,
+            )
+            self.by_url[su.url] = record
+            self.records.append(record)
+            self.texts[su.url] = su.text
+        return fetched
+
     def add(self, url: str, obs: FieldObs) -> None:
         record = self.by_url[url]
         if any(existing.field == obs.field for existing in record.fields):
@@ -216,10 +275,13 @@ def count_field(stats: Stats, obs: FieldObs) -> None:
 
 __all__ = [
     "EVIDENCE",
+    "SU_EVIDENCE",
+    "SU_PROFILE",
     "Fetched",
     "PartnerMention",
     "SiteRecords",
     "Stats",
+    "SuText",
     "Target",
     "TargetResult",
     "ai_reading",
