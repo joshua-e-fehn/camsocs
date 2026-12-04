@@ -141,7 +141,15 @@ from camsocs_pipeline.sources.termcards import (
     term_card_files,
     term_card_heading,
 )
-from camsocs_pipeline.sources.websites.discover import choose_pages, choose_second_hop, in_scope
+from camsocs_pipeline.sources.websites.discover import (
+    NAV_KIND,
+    choose_pages,
+    choose_second_hop,
+    fill_from_nav,
+    in_scope,
+    registrable_domain,
+    site_base,
+)
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
@@ -756,8 +764,14 @@ class Enricher:
         fetched = [home]
         unread: set[str] = set()  # kinds of page chosen but not read
         nofollow = "nofollow" in page.robots
-        chosen = choose_pages(home.url, page.links, nofollow=nofollow)
-        self._read_pages(chosen, fetched, buckets, unread)
+        also = scope_bases(target, home.url)
+        chosen = choose_pages(home.url, page.links, nofollow=nofollow, also=also)
+        self._read_pages(chosen.items(), fetched, buckets, unread)
+        # A small site's other navigation pages, while its kinds leave room.
+        filled = fill_from_nav(
+            home.url, page.links, read={home.url, *chosen.values()}, also=also, nofollow=nofollow
+        )
+        self._read_pages([(NAV_KIND, url) for url in filled], fetched, buckets, unread)
         if not nofollow:
             # One link further for the kinds the home page did not lead to:
             # a "Mailing lists" page under "Join", an FAQ under "About".
@@ -771,9 +785,10 @@ class Enricher:
                 home.url,
                 further,
                 found={item.kind for item in fetched} | unread,
-                read={home.url, *chosen.values()},
+                read={home.url, *chosen.values(), *filled},
+                also=also,
             )
-            self._read_pages(more, fetched, buckets, unread)
+            self._read_pages(more.items(), fetched, buckets, unread)
         result.stats.pages += len(fetched)
 
         website = parser_field(
@@ -821,15 +836,22 @@ class Enricher:
 
     def _read_pages(
         self,
-        chosen: Mapping[str, str],
+        chosen: Iterable[tuple[str, str]],
         fetched: list[Fetched],
         buckets: SiteRecords,
         unread: set[str],
     ) -> None:
-        """Fetch the `chosen` pages (kind → URL); a page that loads and may be
-        indexed is read, one that does not load is noted as `unread`."""
-        for kind, url in chosen.items():
+        """Fetch the `chosen` pages (kind, URL); a page that loads and may be
+        indexed is read, one that does not load is noted as `unread`. A page
+        that answers 404 is asked for once more with its trailing slash
+        toggled (``/Events`` → ``/Events/``): discovery compares URLs without
+        it, and some servers serve only one spelling."""
+        for kind, url in chosen:
             other = _fetch(self.client, kind, url)
+            if other.page is None and other.result.status == 404:
+                retry = _fetch(self.client, kind, _toggle_slash(url))
+                if retry.page is not None:
+                    other = retry
             if other.page is not None and not ({"noindex", "none"} & other.page.robots):
                 fetched.append(other)
                 buckets.page(other)
@@ -1703,6 +1725,44 @@ def _host_outage(results: list[TargetResult]) -> None:
                 "a host outage, not recorded dead"
             )
         result.lasting_failures = []
+
+
+def _toggle_slash(url: str) -> str:
+    """`url` with its path's trailing slash added, or removed."""
+    parts = urlsplit(url)
+    path = parts.path or "/"
+    path = path.rstrip("/") if path.endswith("/") and path != "/" else path + "/"
+    return urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+
+#: Builder hosts whose every subdomain is one owner's whole site.
+_OWNER_HOSTS = (".soc.srcf.net", ".wordpress.com", ".weebly.com", ".blogspot.com")
+
+
+def scope_bases(target: Target, final_url: str) -> tuple[str, ...]:
+    """Further bases the site's pages may lie under (`discover.in_scope`),
+    beside the home page as fetched: when the stated website is a host root
+    that redirects deeper into its own domain (``camlarp.co.uk`` →
+    ``/Cambridge_Larp_Society``, ``penguinclub.org.uk`` →
+    ``foh.penguinclub.org.uk``), the whole of that site; when the site is a
+    path on a builder host that is the owner's own subdomain
+    (``camsed.wordpress.com/about/``), that host's root. A society page
+    stated as a sub-path of a bigger site keeps its narrower scope."""
+    bases: list[str] = []
+    final = urlsplit(final_url)
+    stated = target.website
+    if stated and site_base(final_url):
+        there = urlsplit(stated)
+        if not site_base(stated) and registrable_domain(there.netloc) == registrable_domain(
+            final.netloc
+        ):
+            bases += [f"{final.scheme}://{final.netloc}/", stated]
+        elif host_of(final_url).endswith(_OWNER_HOSTS):
+            bases.append(f"{final.scheme}://{final.netloc}/")
+    elif stated and _canonical(stated) != _canonical(final_url) and not site_base(stated):
+        # A root that redirected to another host of its own domain.
+        bases.append(stated)
+    return tuple(bases)
 
 
 def _note_access(record: Observation, note: str) -> None:

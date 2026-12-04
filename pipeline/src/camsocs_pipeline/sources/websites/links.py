@@ -589,7 +589,7 @@ _ARCHIVE_PATH = re.compile(
 
 #: A home page's file name (``/index.html``, ``/home``): the site's root.
 #: The same pattern as `discover._HOME_FILE`.
-_HOME_FILE = re.compile(r"/(home|index|default)(\.(html?|php|aspx?|shtml))?/?$", re.I)
+_HOME_FILE = re.compile(r"/(home|index|default)(\.(html?|php|aspx?|shtml|phtml|cfm|jsp))?/?$", re.I)
 
 
 def is_site_root(url: str, named: Callable[[str], bool] | None = None) -> bool:
@@ -597,17 +597,19 @@ def is_site_root(url: str, named: Callable[[str], bool] | None = None) -> bool:
     else's): an empty path or a home file, or the root a free site builder
     gives one owner's site under a shared host — ``<user>.wixsite.com/<site>``,
     ``sites.google.com/view/<site>`` (or ``/site/<site>``, ``/<domain>/<site>``),
-    ``srcf.ucam.org/<society>``, any path of a ``<society>.soc.srcf.net``
-    host. A ``*.github.io`` or ``*.notion.site`` host may be a person's or a
-    college's with the society's page somewhere inside, so a path there is a
-    root only when `named` (whether a name is the society's) says so of the
-    host's own name, or, on github.io, of the one segment (the repository)."""
+    ``srcf.ucam.org/<society>``, any path of a ``<society>.soc.srcf.net``,
+    ``*.wordpress.com``, ``*.weebly.com`` or ``*.blogspot.com`` host. A
+    ``*.github.io`` or ``*.notion.site`` host may be a person's or a college's
+    with the society's page somewhere inside, so a path there is a root only
+    when `named` (whether a name is the society's) says so of the host's own
+    name, or, on github.io, of the one segment (the repository)."""
     host = _host(url)
     path = _HOME_FILE.sub("", urlsplit(url).path.rstrip("/") + "/")
     segments = [part for part in path.split("/") if part]
     if not segments:
         return True
-    if host.endswith(".soc.srcf.net"):
+    if host.endswith((".soc.srcf.net", ".wordpress.com", ".weebly.com", ".blogspot.com")):
+        # One blog or builder site per subdomain: the owner's whole site.
         return True
     if host.endswith((".notion.site", ".github.io")):
         if named is None:

@@ -75,6 +75,8 @@ PAGE_SHARE = {
     "regular": 1_200,
     "constitution": 1_200,
     "feedback": 500,
+    # A page read because the site's navigation links it (`discover.fill_from_nav`).
+    "page": 800,
 }
 MAX_LINKS = 40
 
