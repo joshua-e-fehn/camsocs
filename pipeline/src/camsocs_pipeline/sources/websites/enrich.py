@@ -1415,6 +1415,7 @@ class Enricher:
             result,
             sporty=is_sporty(target),
             chats=chats_readable(pages[0].url, target),
+            body_chats=body_chats_readable(pages[0].url, target),
         )
         mapper.map(extraction)
         result.page_texts.update(mapper.texts)
@@ -2058,6 +2059,13 @@ def chats_readable(home: str, target: Target) -> bool:
     the LLM: not on a foreign host (`_foreign_host`), and not on a college
     student union's site, which lists its societies' and residents' chats."""
     return not _foreign_host(home, target) and target.org_type not in STUDENT_UNION_TYPES
+
+
+def body_chats_readable(home: str, target: Target) -> bool:
+    """Whether a JCR's or MCR's own chat may be read off its own site (at
+    `home`) where other chats are not (`chats_readable`): only one the page
+    names as the body's (`mapping._body_chat`)."""
+    return not _foreign_host(home, target) and target.org_type in STUDENT_UNION_TYPES
 
 
 def _prompt_links(pages: list[Fetched]) -> list[Link]:

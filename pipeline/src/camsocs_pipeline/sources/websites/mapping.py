@@ -208,6 +208,13 @@ _AUTOMATIC = re.compile(
     r"member\b",
     re.I,
 )
+#: A quote saying membership comes without joining: "you automatically become
+#: a member", "all undergraduates are automatically members".
+_AUTOMATIC_JOIN = re.compile(
+    r"\bautomatic(ally)?\s+(become\s+|be\s+|are\s+|is\s+)?(an?\s+)?(\w+\s+)?members?(ship)?\b"
+    r"|\bmembership\s+is\s+automatic\b",
+    re.I,
+)
 #: A sentence saying who *may* be a member, not who is one.
 _NOT_AUTOMATIC = re.compile(
     r"\b(welcome[ds]?|eligible|can|may|able|invited|encouraged|entitled|allowed|wish(ing)?|want"
@@ -217,7 +224,10 @@ _NOT_AUTOMATIC = re.compile(
 #: A trial reading that says what a newcomer actually meets.
 _TRIAL_WORDS = re.compile(
     r"\b(tasters?|free\s+(\w+\s+)?(taster|session|trial|class|lesson|try)s?|first\s+session"
-    r"|pre-?season|trials?|try[- ]?outs?|auditions?|selection|selected)\b",
+    r"|pre-?season|trials?|try[- ]?outs?|auditions?|selection|selected|tubbing|inductions?"
+    r"|open\s+(days?|evenings?|sessions?|practices?|training)|(come\s+and\s+|have\s+)a\s+go"
+    r"|try\s+(it\s+)?out|first\s+(\w+\s+){0,2}(weeks?|sessions?|classes|lessons)\b[^.;]{0,40}"
+    r"\bfree)\b",
     re.I,
 )
 #: A trial timing named by term or week rather than by date, as written.
@@ -243,10 +253,18 @@ _NOT_OUR_CHAT = re.compile(
 #: An officer writing in the first person ("the many chats I will be sending").
 _FIRST_PERSON = re.compile(r"\bI\b(?!\.)|\bI'(ll|m|ve|d)\b")
 #: A link in text, with or without a scheme: a shortener (tiny.cc/x, bit.ly/x,
-#: forms.gle/x) leads to an invite as surely as the invite itself.
+#: forms.gle/x) leads to an invite as surely as the invite itself. A bare
+#: domain with no path ("your cam.ac.uk inbox") names a place, not a link.
 _URLISH = re.compile(
-    r"https?://|www\.|\b[\w-]+(\.[\w-]+)*\.(com|gg|me|org|uk|cc|ly|gle|ee|io|net|co|link|so|gd"
-    r"|to|at|in)\b(/[^\s)\]>\"']*)?",
+    r"https?://\S+|www\.\S+|\b[\w-]+(\.[\w-]+)*\.(com|gg|me|org|uk|cc|ly|gle|ee|io|net|co|link|so"
+    r"|gd|to|at|in)/[^\s)\]>\"']*",
+    re.I,
+)
+#: A sentence telling a reader how to get onto a mailing list.
+_LIST_JOIN = re.compile(
+    r"\b(sign(ing)?\s+up|subscrib(e|ing)|join(ing)?|(be|get)\s+added|add\s+you(rself)?|register"
+    r"|receive|get)\b[^.;!?]{0,60}\b(mailing[- ]?lists?|newsletters?|e-?mail\s+(list|bulletin)s?)\b"
+    r"|\b(mailing[- ]?lists?|newsletters?)\b[^.;!?]{0,40}\b(sign\s+up|subscribe|join)\b",
     re.I,
 )
 #: An address written so a scraper cannot read it: never decoded, never kept.
@@ -306,6 +324,25 @@ def _chat_said(platform: str, quote: str) -> bool:
     return any(re.search(p, quote, re.I) for p in patterns)
 
 
+def strip_markdown(text: str) -> str:
+    """`text` without markdown marks: a link or image as its label, no
+    emphasis, heading or bullet marks, no backslash escapes."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"(\*\*|\*)(?=\S)|(?<=\S)(\*\*|\*)", "", text)
+    text = re.sub(r"(?<!\w)(__|_)(?=\S)|(?<=\S)(__|_)(?!\w)", "", text)
+    text = re.sub(r"^\s*#+\s*", "", text, flags=re.M)
+    text = re.sub(r"^\s*[-*+]\s+", "", text, flags=re.M)
+    return re.sub(r"\\([\\`*_{}\[\]()#+\-.!])", r"\1", text)
+
+
+def _body_chat(platform: str, quote: str) -> bool:
+    """Whether `quote` names the chat as a JCR's or MCR's own: the body's
+    name right before the platform ("the MCR WhatsApp group", "our JCR
+    Discord"), not a society's or a year's chat it lists."""
+    word = _CHAT_WORDS[platform]
+    return bool(re.search(rf"\b(JCR|MCR|BCR|GCR)['’]?s?\s+(?i:{word})\b", quote))
+
+
 _PARTNER_TYPES = {
     "company": "company",
     "ngo": "ngo",
@@ -353,6 +390,7 @@ class ExtractionMapper:
         *,
         sporty: bool = False,
         chats: bool = True,
+        body_chats: bool = False,
     ) -> None:
         self.target = target
         self.pages = pages
@@ -367,8 +405,20 @@ class ExtractionMapper:
         #: not on a host not named after the society, where its chats are the
         #: host's, nor on a JCR's or MCR's, which lists residents' chats.
         self.chats = chats
+        #: On a JCR's or MCR's own site: a chat the quote names as the body's
+        #: own ("the Christ's MCR WhatsApp group") is still read.
+        self.body_chats = body_chats
         self.home = pages[0].url
         self.texts = {page.url: page.page.text if page.page else "" for page in pages}
+        for page in pages:
+            if (
+                page.kind == SU_PROFILE
+                and (plain := strip_markdown(self.texts[page.url])) != (self.texts[page.url])
+            ):
+                # The SU text is markdown; the model quotes what it reads as
+                # prose ("Weekly Round, Thursdays 8pm" for "**Weekly Round**,
+                # Thursdays 8pm"). Its quotes are checked against both.
+                self.texts[page.url] += "\n\n" + plain
         self.kinds = {page.url: page.kind for page in pages}
         self.people: set[str] = set()
         #: Fields the deterministic reading already claimed (the LLM never does).
@@ -562,6 +612,7 @@ class ExtractionMapper:
             if item is not None and (url := self.known_link(item.value)):
                 self.put(name, url, item.evidence_quote)
         self.membership(x)
+        self.automatic_join(x)
         self.trials(x)
         self.put_items("categories", [(c.value, c.evidence_quote) for c in x.categories])
         self.put_items("activityTypes", [(a.value, a.evidence_quote) for a in x.activity_types])
@@ -610,6 +661,17 @@ class ExtractionMapper:
             value = _membership_value(
                 x.membership, lambda text, limit: self.public_text(text, limit, names_ok=True)
             )
+            page_text = self.texts[self.locate(x.membership.evidence_quote)[0]]
+            if (
+                value
+                and any("pricePence" in tier for tier in value["tiers"])
+                and "eligibility" in value
+                and not _on_page(value["eligibility"], page_text)
+            ):
+                # Priced tiers are read from the page; who may join, in the
+                # model's own words, would make the whole reading inferred.
+                # The prices are kept and the paraphrase left out.
+                del value["eligibility"]
             # Who may join and what a fee note says are the model's words:
             # found only when those words are on the page, tiers or not.
             composed = tuple(value[k] for k in ("eligibility", "feeNote") if value and k in value)
@@ -627,6 +689,23 @@ class ExtractionMapper:
             value = {"tiers": [], "automatic": True, "eligibility": eligibility}
             if self.membership_said(value, quote):
                 self.put("membership", value, quote)
+
+    def automatic_join(self, x: OrgExtraction) -> None:
+        """How to join a body everyone in a group belongs to (a JCR, an MCR):
+        when the model gave no how-to-join, its verified membership quote
+        that says membership is automatic ("You automatically become a
+        member if you are a postgraduate student at …") is the answer, in
+        the page's own words."""
+        found = x.membership
+        if "howToJoin" in self.found or x.how_to_join is not None or found is None:
+            return
+        quote = found.evidence_quote or ""
+        if not _AUTOMATIC_JOIN.search(quote) or _PRICE.search(quote):
+            return
+        if self.locate(quote)[1] is EvidenceMatch.ABSENT:
+            return
+        if (text := self.public_text(quote, 300, names_ok=True)) and not _private_join_text(text):
+            self.put("howToJoin", text, quote)
 
     def membership_said(self, value: dict[str, Any] | None, quote: str | None) -> bool:
         """A membership reading of the society's own pages is kept; one quoted
@@ -693,6 +772,18 @@ class ExtractionMapper:
                 value["howToJoin"] = text
             elif how.strip():
                 self.withheld.setdefault("mailingList", self.locate(found.evidence_quote)[0])
+        elif not (how and how.strip()) and not found.signup_url:
+            # No how-to-join and no link given (a link refused leaves the
+            # list's route unknown, not described): a quote that itself says how
+            # to get onto the list is that how-to-join, as the page words it.
+            quote = " ".join((found.evidence_quote or "").split())
+            if (
+                _LIST_JOIN.search(quote)
+                and not _URLISH.search(quote)
+                and not _private_join_text(quote)
+                and (text := self.public_text(quote, 300, names_ok=True))
+            ):
+                value["howToJoin"] = text
         if "signupUrl" not in value and "howToJoin" not in value:
             return
         composed = (value["howToJoin"],) if "howToJoin" in value else ()
@@ -728,13 +819,15 @@ class ExtractionMapper:
         address or a phone number is left out, and links in the stored quote
         are withheld. None where the deterministic reader reads none
         (`self.chats`)."""
-        if not self.chats:
+        if not (self.chats or self.body_chats):
             return
         items: list[tuple[Any, str]] = []
         seen: set[str] = set()
         for chat in x.chat_channels:
             quote = chat.evidence_quote
             if chat.platform in seen or not _chat_said(chat.platform, quote):
+                continue
+            if not self.chats and not _body_chat(chat.platform, quote):
                 continue
             if self.locate(quote)[1] is EvidenceMatch.ABSENT:
                 continue
