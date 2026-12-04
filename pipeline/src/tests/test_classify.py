@@ -392,6 +392,31 @@ def test_a_reading_no_longer_made_is_restated_as_not_found() -> None:
     assert second.counts["restated"] == 1
 
 
+def test_a_model_reading_no_source_now_states_is_not_withdrawn() -> None:
+    records = su_society("org-quokka", QUOKKA, description=QUOKKA_TEXT)
+    answers = {QUOKKA: {**ANSWERS[QUOKKA], "audiences": [
+        {"value": "beginners", "evidence_quote": "watch quokka documentaries"}]}}  # fmt: skip
+    first = classify_records(records, llm=FakeLLM(lambda text, _: _reply(text, answers)))
+    assert values(first, "org-quokka")["audiences"][0].value == ["beginners"]
+
+    # A website now gives the categories, activities and tags: the model is
+    # not asked again, so its audiences reading stands (no other source
+    # states audiences); its categories, now the website's, are restated.
+    site = record(
+        "society_website", "org-quokka", QUOKKA,
+        parser_field("categories", ["science_tech"], extractor="t", evidence="primary"),
+        parser_field("activityTypes", ["talks"], extractor="t", evidence="primary"),
+        parser_field("tags", ["quokkas"], extractor="t", evidence="primary"),
+    )  # fmt: skip
+    llm = FakeLLM(lambda text, _: _reply(text, answers))
+    second = classify_records([*records, site], first.records, llm=llm)
+    assert llm.calls == []
+    quokka = values(second, "org-quokka")
+    assert "audiences" not in quokka
+    (categories,) = quokka["categories"]
+    assert (categories.value, categories.missing_reason) == (None, "not_found")
+
+
 # --- the stage -------------------------------------------------------------------------------
 
 

@@ -140,6 +140,9 @@ class _Plan:
     rules: list
     wanted: set[str]
     request: OrgRequest | None
+    #: The model was not asked because no field that triggers a request was
+    #: wanted (its other wanted fields are then not re-read this run).
+    untriggered: bool = False
 
 
 def _request(
@@ -205,7 +208,7 @@ def classify_records(
         request = _request(profile, wanted, ask_type, gate) if needs_model else None
         if request is not None and not request.texts:
             request = None
-        plans.append(_Plan(profile, rules, wanted, request))
+        plans.append(_Plan(profile, rules, wanted, request, untriggered=not needs_model))
 
     answers: dict[str, Answer] = {}
     stats: ClassifyStats | None = None
@@ -215,13 +218,19 @@ def classify_records(
     count("model_requests", len(requests))
 
     out = _Output()
-    #: Organisations whose model readings may be restated this run.
-    model_settled: set[str] = set()
+    #: Model readings not restated this run, per organisation: every field
+    #: (None) when it was asked but not answered; the still-wanted fields
+    #: when it was not asked because nothing that triggers a request was
+    #: wanted (an audience the model read is not withdrawn because the
+    #: site now gives the categories).
+    unsettled: dict[str, set[str] | None] = {}
     for plan in plans:
         key = plan.profile.key
         answer = answers.get(key)
-        if plan.request is None or answer is not None:
-            model_settled.add(key)
+        if plan.request is not None and answer is None:
+            unsettled[key] = None
+        elif plan.request is None and plan.untriggered:
+            unsettled[key] = set(plan.wanted)
         from_model = (
             claims_for(answer, plan.request, plan.wanted)
             if answer is not None and plan.request is not None
@@ -249,14 +258,17 @@ def classify_records(
                 for obs in items:
                     out.add(key, record, obs)
                     count(f"model:{obs.field}")
-    count("restated", _restate(out, previous, model_settled))
+    count("restated", _restate(out, previous, unsettled))
     return ClassifyResult(out.records(), dict(sorted(counts.items())), stats)
 
 
-def _restate(out: _Output, previous: Iterable[object], model_settled: set[str]) -> int:
+def _restate(
+    out: _Output, previous: Iterable[object], unsettled: dict[str, set[str] | None]
+) -> int:
     """A ``not_found`` claim for every value the last run claimed that this
     run does not, on the same record with the same method (module
-    docstring). Returns how many."""
+    docstring), but for the model's readings it did not settle
+    (`unsettled`). Returns how many."""
     restated = 0
     for record in previous:
         if not isinstance(record, Observation) or not record.entity_key:
@@ -266,8 +278,10 @@ def _restate(out: _Output, previous: Iterable[object], model_settled: set[str]) 
         for obs in record.fields:
             if obs.value is None or (obs.field, obs.method) in claimed:
                 continue
-            if obs.method == "llm" and record.entity_key not in model_settled:
-                continue
+            if obs.method == "llm" and record.entity_key in unsettled:
+                fields = unsettled[record.entity_key]
+                if fields is None or obs.field in fields:
+                    continue
             absent = missing_field(
                 obs.field, "not_found", extractor=obs.extractor, evidence=obs.evidence,
                 method=obs.method,
