@@ -200,6 +200,38 @@ def test_a_heading_announces_a_term_card_listed_as_text() -> None:
     assert term_card_heading(long, TODAY) is None
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Our Termcard for Michaelmas 2026 will be uploaded when confirmed:",
+        "Look out for our Michaelmas 2026 term card and future events!",
+        "Nothing on the Michaelmas 2026 term card yet \u2014 check back closer to term.",
+        "Michaelmas 2026 term card: TBC",
+    ],
+)
+def test_a_card_still_to_come_is_no_card(line: str) -> None:
+    assert term_card_heading(f"Events\n{line}\n", TODAY) is None
+    assert programme_line(line, TODAY) is None
+    assert not is_term_listing(f"Events\n{line}\n", TODAY)
+
+
+def test_a_screenshots_time_stamp_names_no_year() -> None:
+    assert current_term_named("screenshot-2026-05-27-at-11.43.04.png", TODAY) is None
+    assert current_term_named("IMG_20261014.jpg", TODAY) is None
+    assert current_term_named("termcard-2026.png", TODAY) is True
+
+
+def test_a_card_under_a_past_terms_heading_is_that_terms() -> None:
+    html = _page(
+        "<h2>UPDATED: Easter 2026 Termcard</h2>"
+        '<img src="/wp-content/uploads/2026/05/screenshot-2026-05-27-at-11.43.04.png">'
+    )
+    assert term_card_files(html, "https://cusap.example.org/", TODAY) == []
+    # Even when the file's own name gives this term.
+    named = _page('<h2>Easter 2026 Termcard</h2><img src="/cards/termcard-michaelmas-2026.png">')
+    assert term_card_files(named, SITE, TODAY) == []
+
+
 # --- a page listing this term's programme -----------------------------------------------------
 
 
@@ -225,6 +257,21 @@ def test_a_heading_announces_a_term_card_listed_as_text() -> None:
 )
 def test_listing_dates(text: str, expected: set[date]) -> None:
     assert listing_dates(text, TODAY) == expected
+
+
+def test_a_range_counts_by_its_start() -> None:
+    shop = (
+        "Oct 13, 2026\nPurchase ISO tasting glasses\nOctober 13, 2026 - December 24, 2026\n"
+        "Oct 13, 2026\nPurchase Guide to Blind Wine Tasting\n"
+        "October 13, 2026 - December 28, 2026\n"
+    )
+    assert listing_dates(shop, TODAY) == {date(2026, 10, 13)}
+    assert not is_term_listing(shop, TODAY)
+    assert listing_dates("Regatta on 16-18 October 2026", TODAY) == {date(2026, 10, 16)}
+    assert listing_dates("Talk - 3 December 2026\nQuiz - 10 December 2026", TODAY) == {
+        date(2026, 12, 3),
+        date(2026, 12, 10),
+    }
 
 
 def test_a_calendar_widgets_run_of_days_is_no_events() -> None:
@@ -280,6 +327,18 @@ def test_a_home_page_needs_an_upcoming_heading_and_a_date_to_come() -> None:
         ("Events 2026", False, False),
         ("Our 2026-27 season", True, False),
         ("Fixtures 2026-27", True, True),
+        ("Michaelmas Programme 2026", False, True),
+        # Applications, sponsors, training: not the term's programme.
+        ("Applications for the Innovation Programme 2026-27 are now closed.", False, False),
+        (
+            "We are thrilled that Team Consulting has returned as a sponsor for the 2026-27"
+            " Innovation Programme.",
+            False,
+            False,
+        ),
+        ("CUFC Training Schedule 2026\u201327", False, False),
+        # A programme that is a proper noun.
+        ("Innovation Programme 2026-27", False, False),
     ],
 )
 def test_programme_lines(text: str, home: bool, expected: bool) -> None:
@@ -355,6 +414,10 @@ def test_nothing_on_pages_of_other_kinds_or_past_paths() -> None:
         (f"{SITE}/events/guide-to-blind-wine-tasting-3/", False),
         (f"{SITE}/sponsored/from-week-13-to-bowl-season-a-guide", False),
         (f"{SITE}/archive/events/", False),
+        # Joining, sponsors, training: about something else.
+        (f"{SITE}/membership/", False),
+        (f"{SITE}/supporters-affiliates/", False),
+        (f"{SITE}/training/information", False),
     ],
 )
 def test_listing_paths(url: str, expected: bool) -> None:

@@ -1138,3 +1138,46 @@ def test_a_jcr_site_s_chat_invites_are_its_societies_not_its_own(
     )
     result = Enricher(polite(tmp_path), None).enrich(jcr)
     assert "chatChannels" not in by_field(result)
+
+
+def test_an_embedded_calendar_is_read_on_its_own_site_not_on_a_bigger_sites_page(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    frame = (
+        '<iframe src="https://calendar.google.com/calendar/embed?'
+        'src={cal}%40example.org&ctz=Europe%2FLondon"></iframe>'
+    )
+    page = (
+        "<html><head><title>Quokka Society</title></head><body><main>"
+        "<h1>Cambridge University Quokka Society</h1>"
+        "<p>The Cambridge University Quokka Society meets weekly.</p>{frame}"
+        "</main></body></html>"
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(
+        return_value=html(page.format(frame=frame.format(cal="quokka")))
+    )
+    net.get(url__startswith="https://quokkasoc.example/").mock(return_value=html("gone", 404))
+    net.get("https://jcr.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://jcr.example/societies-roster").mock(
+        return_value=html(page.format(frame=frame.format(cal="jcr.socs")))
+    )
+    net.get(url__startswith="https://jcr.example/").mock(return_value=html("gone", 404))
+
+    def calendars(website: str) -> list[str]:
+        target = Target(
+            key="org-quokka-society",
+            name="Cambridge University Quokka Society",
+            level="university",
+            website=website,
+        )
+        result = Enricher(polite(tmp_path / website.split("/")[2]), None).enrich(target)
+        return [
+            value
+            for record in result.website
+            for value in record.internal.get("google_calendar_ids", [])
+        ]
+
+    assert calendars("https://quokkasoc.example/") == ["quokka@example.org"]
+    # A JCR's societies roster embeds the JCR's calendar, not the society's.
+    assert calendars("https://jcr.example/societies-roster") == []

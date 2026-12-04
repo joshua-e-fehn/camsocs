@@ -847,13 +847,15 @@ class Enricher:
         for item in pages:
             assert item.page is not None
             # A calendar the page embeds (an <iframe>) is as much its own as
-            # one it links.
-            for frame in item.page.embedded_forms:
+            # one it links, on a society's own site. A sub-page of a bigger
+            # site (a JCR's societies roster) embeds the site's calendar, not
+            # the society's, and only its main content's links are read.
+            for frame in () if sub_page else item.page.embedded_forms:
                 feed = feed_of(frame)
                 if feed and feed.value not in feeds[feed.kind]:
                     feeds[feed.kind].append(feed.value)
             for link in item.page.links:
-                feed = feed_of(link.url)
+                feed = None if sub_page and link.region != "main" else feed_of(link.url)
                 if feed and feed.value not in feeds[feed.kind]:
                     feeds[feed.kind].append(feed.value)
                 listing = mailing_list_of(link.url)
@@ -1100,6 +1102,13 @@ _LISTING_KINDS = frozenset(_TERMCARD_KINDS)
 _TERM_CARD_WORDS = re.compile(r"term[\s_-]?cards?|termcards?", re.I)
 #: A path of past events or old posts: never this term's listing.
 _PAST_PATH = re.compile(r"(?<![a-z])(?:past|previous|archives?|old|tags?|category)(?![a-z])", re.I)
+#: A page about something other than the programme: joining, sponsors,
+#: training ("/membership/", "/supporters-affiliates/", "/training/").
+_OTHER_PATH = re.compile(
+    r"(?<![a-z])(?:membership|join|sponsors?|sponsorship|supporters?|affiliates?|partners?|"
+    r"training|apply|applications?|shop|store)(?![a-z])",
+    re.I,
+)
 
 
 #: Words of a listing's own slug ("key-dates-2026-27", "upcoming-ents").
@@ -1112,11 +1121,12 @@ _LISTING_SLUG = re.compile(
 
 def _listing_path(url: str) -> bool:
     """Whether a page's path can be a listing: never past events or old posts
-    (`_PAST_PATH`), never one post or event, whose last segment is a slug of
+    (`_PAST_PATH`), never a page about joining, sponsors, training or a shop
+    (`_OTHER_PATH`), never one post or event, whose last segment is a slug of
     four or more words ("guide-to-blind-wine-tasting-3") that names no
     listing."""
     path = urlsplit(url).path
-    if _PAST_PATH.search(path):
+    if _PAST_PATH.search(path) or _OTHER_PATH.search(path):
         return False
     last = unquote(path.rstrip("/").rsplit("/", 1)[-1])
     return len(re.split(r"[-_]+", last)) < 4 or bool(_LISTING_SLUG.search(last))

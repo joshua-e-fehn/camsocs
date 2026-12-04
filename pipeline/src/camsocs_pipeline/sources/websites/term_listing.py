@@ -16,14 +16,18 @@ coming term when either holds:
   fall on the date drops it (a "Saturday 15th November" left over from
   2025). A bare "Dec 2" is never counted, however near: the page may be last
   year's. A post's date ("Posted On December 3, 2026") and a calendar
-  widget's run of day headers are no event's.
+  widget's run of day headers are no event's. A range ("October 13, 2026 -
+  December 24, 2026", a shop item's sale period) counts by its start.
 - **A programme line** (`programme_line`): a short line names the current or
   a coming term with its year, or this academic year ("BATS Productions
   2026-2027", "CURFC Fixtures 2026-2027 Season", "Our Michaelmas '26
   Season"), beside a word for a programme. A plain year is not enough
   ("© 2026"). On the home page only the strong words count (term card,
   programme, fixtures, what's on, this term), not "season" or "events",
-  which a welcome or a news line uses.
+  which a welcome or a news line uses. Never a line that says the card is
+  still to come ("will be uploaded when confirmed"), one about
+  applications, membership, sponsors or training, or a "programme" that is
+  a proper noun ("the Innovation Programme 2026-27").
 
 A page about an earlier season (`extract.dating.page_dating`) never counts.
 """
@@ -34,7 +38,11 @@ import re
 from datetime import date
 
 from camsocs_pipeline.extract.dating import page_dating
-from camsocs_pipeline.sources.termcards import academic_start_year, current_term_named
+from camsocs_pipeline.sources.termcards import (
+    academic_start_year,
+    card_still_to_come,
+    current_term_named,
+)
 
 #: Distinct anchored dates in the current or next term a listing must give.
 MIN_DATES = 2
@@ -96,6 +104,27 @@ _STRONG_PROGRAMME = re.compile(
     r"(?![a-z])",
     re.I,
 )
+#: A line about something else that a season's year is written beside:
+#: applications, membership, sponsors, training ("Applications for the
+#: Innovation Programme 2026-27 are now closed", "CUFC Training Schedule
+#: 2026–27").
+_NOT_PROGRAMME = re.compile(
+    r"(?<![a-z])(?:applications?|apply|deadline|closed|membership|sponsors?|sponsorship|"
+    r"supporters?|training|recruit\w*)(?![a-z])",
+    re.I,
+)
+#: "Programme" as part of a proper noun ("the Innovation Programme"), not a
+#: term's programme ("Michaelmas Programme", "Our Programme").
+_NAMED_PROGRAMME = re.compile(
+    r"\b(?!(?:Term|Termly|Michaelmas|Lent|Easter|Our|The|Society|Club|Full|Weekly|Events?)\b)"
+    r"[A-Z][a-z]+\s+Programmes?\b"
+)
+#: The end of a date range ("October 13, 2026 - December 24, 2026"): a
+#: digit or a month right before a dash or "to".
+_RANGE_END = re.compile(rf"(?:\d|\b{_MONTH}\.?,?)\s*(?:[-–—]|to|until|till)\s*$", re.I)
+#: A range's first day written bare before the end's month ("16-18 October
+#: 2026"): the start is that day of the same month.
+_DAY_RANGE_START = re.compile(r"(?<![\d:.])(\d{1,2})(?:st|nd|rd|th)?\s*[-–—]\s*$")
 #: A post's date, not an event's: "Posted On December 3, 2026".
 _POSTED = re.compile(r"(?:posted|published|updated|written)(?: on)?\W*$", re.I)
 _COPYRIGHT = re.compile(r"©|\(c\)|copyright|all rights reserved", re.I)
@@ -142,17 +171,27 @@ def _without_day_grids(found: set[date]) -> set[date]:
 def listing_dates(text: str, today: date) -> set[date]:
     """The year-anchored dates `text` gives (module docstring), month and day
     on one line or on separate lines ("Oct\\n5\\n2026"), less a calendar
-    widget's runs of consecutive days (`_without_day_grids`)."""
+    widget's runs of consecutive days (`_without_day_grids`). A range counts
+    by its start only (`_RANGE_END`): a shop item on sale "October 13, 2026 -
+    December 24, 2026" is one date, not two."""
     flat = " ".join(text.split())
     found: set[date] = set()
     for match in _DAY_MONTH.finditer(flat):
-        if _POSTED.search(flat[max(0, match.start() - 24) : match.start()]):
+        before = flat[max(0, match.start() - 24) : match.start()]
+        if _POSTED.search(before):
             continue
         weekday, day, month, year = match.groups()
+        if _RANGE_END.search(before):
+            start = _DAY_RANGE_START.search(before)
+            if start is None or weekday or int(start.group(1)) >= int(day):
+                continue
+            # "16-18 October 2026": the range starts on the 16th.
+            day = start.group(1)
         if (anchored := _anchored(weekday, day, month, year, today)) is not None:
             found.add(anchored)
     for match in _MONTH_DAY.finditer(flat):
-        if _POSTED.search(flat[max(0, match.start() - 24) : match.start()]):
+        before = flat[max(0, match.start() - 24) : match.start()]
+        if _POSTED.search(before) or _RANGE_END.search(before):
             continue
         weekday, month, day, year = match.groups()
         if (anchored := _anchored(weekday, day, month, year, today)) is not None:
@@ -178,6 +217,10 @@ def programme_line(text: str, today: date, *, home: bool = False) -> str | None:
     for line in text.splitlines():
         line = line.strip()
         if not line or len(line) > MAX_LINE or _COPYRIGHT.search(line):
+            continue
+        # A card still to come, or a line about applications, membership,
+        # sponsors or training, or a programme that is a proper noun.
+        if card_still_to_come(line) or _NOT_PROGRAMME.search(line) or _NAMED_PROGRAMME.search(line):
             continue
         if words.search(line) and current_term_named(line, today, plain_years=False) is True:
             return line

@@ -88,6 +88,9 @@ _DATED_PATH = re.compile(r"/(20\d\d)[/-](0[1-9]|1[0-2])/")
 #: four digits inside an id ("a36b2019c…").
 _YEAR = re.compile(r"(?<![A-Za-z\d])(20\d\d)(?!\d)")
 _HOST = re.compile(r"https?://[^/\s]+", re.I)
+#: A full date or timestamp in a name ("screenshot-2026-05-27-at-11.43.04",
+#: "IMG_20260527", "2026.05.27"): when a file was made, not the term it is for.
+_DATE_STAMP = re.compile(r"(?<!\d)20\d\d([-_.]?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])(?!\d)")
 #: Wix media: ``static.wixstatic.com/media/…~mv2.png/v1/fill/…``.
 _WIX_MEDIA = re.compile(r"~mv2\.(?:png|jpe?g|webp|gif)(?:/|$)")
 _WIX_ORIGINAL = re.compile(r"^(.*~mv2\.(?:png|jpe?g|webp|gif))/v1/.*$", re.I)
@@ -189,6 +192,15 @@ _ORGANISATION_ALT = re.compile(
 _NOT_A_CARD_HEADING = re.compile(r"sponsor|partner|supporter|committee|our team|meet the", re.I)
 #: A heading over what is over: past cards, a photo gallery.
 _PAST_HEADING = re.compile(r"(?<![a-z])(?:past|previous|archive|gallery|photos)(?![a-z])", re.I)
+#: A line that says the card is not out yet ("Our Termcard for Michaelmas 2026
+#: will be uploaded when confirmed", "Look out for our Michaelmas 2026 term
+#: card", "Nothing on the Michaelmas 2026 term card yet").
+_NOT_YET = re.compile(
+    r"(?<![a-z])(?:will be|coming soon|look out|keep an eye|yet|when confirmed|to be confirmed|"
+    r"tbc|tba|nothing on|check back|watch this space|soon|in due course|not (?:yet )?"
+    r"(?:out|available|published|released|ready))(?![a-z])",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -287,7 +299,8 @@ def current_term_named(text: str, today: date, *, plain_years: bool = True) -> b
     ("Michaelmas 2026", "MT26", "Lent '27") is not over yet (`_TERM_OVER`), or
     the academic year it names ("2026-27") is this one or later, or — with
     `plain_years` and neither of those — a year it names is this calendar
-    year or later. False when it names only earlier ones, None when it names
+    year or later (a full date such as a screenshot's time stamp is no year
+    it names, `_DATE_STAMP`). False when it names only earlier ones, None when it names
     no term, academic year or year (a dated upload path is no name)."""
     text = _DATED_PATH.sub("/", _readable(text))
     terms = [
@@ -306,7 +319,8 @@ def current_term_named(text: str, today: date, *, plain_years: bool = True) -> b
     ]
     if seasons:
         return max(seasons) >= academic_start_year(today)
-    years = [int(year) for year in _YEAR.findall(_HOST.sub(" ", text))]
+    # A date stamp is when a file was made, not the term it is for.
+    years = [int(year) for year in _YEAR.findall(_DATE_STAMP.sub(" ", _HOST.sub(" ", text)))]
     if plain_years and years:
         return max(years) >= today.year
     return None
@@ -696,7 +710,11 @@ def _this_term_card(item: PageFile, today: date) -> bool:
     the term or year its own URL, alt text or label names
     (`current_term_named`), else by its dated upload path (at most
     `CARD_UPLOAD_DAYS` old), else by the heading right above it. A card that
-    gives none of these is not taken: it may be last year's."""
+    gives none of these is not taken: it may be last year's. Whatever its
+    own name says, a card right under a heading that names only past terms
+    ("UPDATED: Easter 2026 Termcard") is that term's."""
+    if item.headings and current_term_named(item.headings[-1], today) is False:
+        return False
     own = " ".join(filter(None, [item.url, item.alt, item.label]))
     named = current_term_named(own, today)
     if named is not None:
@@ -725,13 +743,23 @@ def term_card_files(html: str, base: str, today: date) -> list[PageFile]:
     return _newest_first(chosen)
 
 
+def card_still_to_come(line: str) -> bool:
+    """Whether a line says a card or programme is not out yet ("will be
+    uploaded when confirmed", "Look out for our …", "Nothing on … yet")."""
+    return bool(_NOT_YET.search(line))
+
+
 def term_card_heading(text: str, today: date) -> str | None:
     """A heading line of a page's text that announces the term card it
     lists as text, for the current or a coming term ("Termcard (Michaelmas
-    2026)"), or None."""
+    2026)"), or None. A line that says the card is still to come
+    (`_NOT_YET`) announces none."""
     for line in text.splitlines():
         line = line.strip()
         if not line or len(line) > MAX_HEADING_LINE or not _CARD_PAGE.search(line):
+            continue
+        # A promise of a card is no card.
+        if card_still_to_come(line):
             continue
         if current_term_named(line, today) is True:
             return line
@@ -878,6 +906,7 @@ __all__ = [
     "academic_start_year",
     "card_images",
     "card_stale_reason",
+    "card_still_to_come",
     "current_term_named",
     "dated_this_year",
     "fetch_card_file",
