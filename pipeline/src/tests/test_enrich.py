@@ -1138,3 +1138,87 @@ def test_a_jcr_site_s_chat_invites_are_its_societies_not_its_own(
     )
     result = Enricher(polite(tmp_path), None).enrich(jcr)
     assert "chatChannels" not in by_field(result)
+
+
+def test_a_contact_marked_form_on_another_page_is_the_contact_form(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="/about">About us</a></main></body></html>'
+    )
+    about = (
+        "<html><head><title>About - Quokka Society</title></head><body><main>"
+        "<h1>About the Quokka Society</h1><p>Who we are.</p>"
+        '<form action="./#contact"><input type="text" name="name">'
+        '<input type="email" name="email"><textarea name="message"></textarea></form>'
+        "</main></body></html>"
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    net.get("https://quokkasoc.example/about").mock(return_value=html(about))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://quokkasoc.example/about"
+
+
+def test_a_contact_form_link_outranks_a_feedback_form(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://forms.gle/feedback">Anonymous feedback</a>'
+        '<a href="/about">About us</a></main></body></html>'
+    )
+    about = (
+        "<html><head><title>About - Quokka Society</title></head><body><main>"
+        '<h1>About</h1><a href="https://forms.gle/quokkacontact">Contact form</a>'
+        "</main></body></html>"
+    )
+    net.get("https://quokkasoc.example/robots.txt").mock(return_value=html("", 404))
+    net.get("https://quokkasoc.example/").mock(return_value=html(home))
+    net.get("https://quokkasoc.example/about").mock(return_value=html(about))
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://forms.gle/quokkacontact"
+
+
+def test_a_feedback_form_link_is_read_when_no_contact_form_is(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    home = (
+        f"<html><head><title>Quokka Society</title></head><body><main>{QUOKKA_TEXT}"
+        '<a href="https://forms.office.com/e/quokka">Suggestions form</a>'
+        '<a href="https://forms.gle/eventfb">Event feedback</a></main></body></html>'
+    )
+    _quokka_site(net, home)
+    result = Enricher(polite(tmp_path), None).enrich(QUOKKA)
+    assert by_field(result)["contactFormUrl"].value == "https://forms.office.com/e/quokka"
+
+
+def test_a_wix_free_sites_contact_form_and_header_socials_are_its_own(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    site = "https://quokkas.wixsite.com/cuqs"
+    home = (
+        "<html><head><title>CUQS</title></head><body>"
+        '<header><a href="https://www.instagram.com/cuqs_cam/">Instagram</a>'
+        f'<a href="{site}/contact">Contact</a></header>'
+        f"<main>{QUOKKA_TEXT}</main></body></html>"
+    )
+    contact = (
+        "<html><head><title>Contact | CUQS</title></head><body><main><h1>Contact</h1>"
+        '<form class="wixui-form"><input type="text" name="name"><input type="email" '
+        'name="email"><textarea name="message"></textarea></form></main></body></html>'
+    )
+    net.get("https://quokkas.wixsite.com/robots.txt").mock(return_value=html("", 404))
+    net.get(site).mock(return_value=html(home))
+    net.get(f"{site}/contact").mock(return_value=html(contact))
+    target = Target(
+        key="org-quokka-society",
+        name="Quokka Society",
+        level="university",
+        org_type="society",
+        website=site,
+    )
+    fields = by_field(Enricher(polite(tmp_path), None).enrich(target))
+    assert fields["contactFormUrl"].value == f"{site}/contact"
+    assert any(s["platform"] == "instagram" for s in fields["socials"].value)

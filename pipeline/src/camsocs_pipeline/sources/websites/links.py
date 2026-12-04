@@ -12,8 +12,10 @@ rule) is decided once, in `sources.links` (`social_link`, `classify_email`).
 - **Chat channels** (`chat_invite`): invite links only (WhatsApp group or
   channel, Discord invite, Telegram, Slack, GroupMe). Only the platform is
   kept (data-model `chatChannels`); a ``wa.me/<number>`` is a person's phone.
-- **Contact forms** (`is_contact_form_link`): a form service link whose anchor
-  says contact / get in touch / message / enquiries.
+- **Contact forms** (`is_contact_form_link`, `contact_form_rank`): a form
+  service link whose anchor says contact / get in touch / message /
+  enquiries, or (a short anchor) questions / suggestions / feedback /
+  complaints; for a "click here" anchor, its sentence says so.
 - `NOT_SOCIETY_HANDLES`: accounts a society site links that are not the
   society's (the University, the SU, the site builder).
 """
@@ -156,12 +158,46 @@ _JOIN_TEXT = re.compile(
     r"\b(join( us| now| the club| the society)?|become a member|membership|sign ?up|register)\b",
     re.I,
 )
-_FORM_HOSTS = ("docs.google.com", "forms.gle", "forms.office.com", "jotform.com", "typeform.com")
-#: Form services a contact link may lead to (`_FORM_HOSTS` and a few more).
-_CONTACT_FORM_HOSTS = (*_FORM_HOSTS, "tally.so")
+_FORM_HOSTS = (
+    "docs.google.com",
+    "forms.gle",
+    "forms.office.com",
+    # Microsoft Forms' newer domain.
+    "forms.cloud.microsoft",
+    "jotform.com",
+    "typeform.com",
+)
+#: Form services a contact link may lead to (`_FORM_HOSTS` and a few more;
+#: Airtable only for its shared forms, `is_form_service`).
+_CONTACT_FORM_HOSTS = (*_FORM_HOSTS, "tally.so", "airtable.com")
 CONTACT_TEXT = re.compile(
     r"\b(contact( us| form| the (committee|society|club))?|get in touch|send (us )?a message|"
-    r"message us|enquir(y|ies)|inquir(y|ies))\b",
+    r"message us|enquir(y|ies)|inquir(y|ies)|"
+    # "Submit questions to …", "Send us your queries", "Ask us questions".
+    r"(submit|send|ask) (us )?(your )?(questions?|quer(y|ies))|"
+    # "Questions/feedback to your MCR Committee", "Feedback for the committee".
+    r"(questions?|feedback)( ?/ ?\w+)? (to|for) (the|your|our) (\w+ ){0,2}(committee|team|exec))\b",
+    re.I,
+)
+#: A hosted form's anchor (short, `MAX_FEEDBACK_ANCHOR`) that offers a way
+#: to write to the committee without saying "contact": questions,
+#: suggestions, feedback, complaints, concerns, an anonymous report. Only
+#: for form links, never a page's own text.
+FEEDBACK_TEXT = re.compile(
+    r"\b(questions?|suggestions?|feedback|complaints?|concerns?|"
+    r"anonymous(ly)? (report|form|feedback|questions?)|"
+    r"ask (us|the (committee|jcr|mcr|society|club)))\b",
+    re.I,
+)
+MAX_FEEDBACK_ANCHOR = 40
+_CONTACT_DETAILS = re.compile(r"\bcontact (info(rmation)?|details)\b", re.I)
+#: A form about one event, a speaker or a survey is no line to the committee.
+_NOT_CONTACT_FORM = re.compile(r"\b(events?|speakers?|surveys?)\b", re.I)
+#: An anchor that says nothing of its own ("click here", "this form", a bare
+#: URL): what the link is for is read from its sentence (`Link.context`).
+GENERIC_ANCHOR = re.compile(
+    r"^\s*(click )?(here|this|link|this link|the link|form|this form|the form|"
+    r"(https?://|www\.)\S*)?\s*[.!:]?\s*$",
     re.I,
 )
 
@@ -186,12 +222,45 @@ def is_form_service(url: str) -> bool:
         return False
     if host == "docs.google.com":
         return path.startswith("/forms/")
+    if host == "airtable.com":
+        # A shared form (``/shr…``) or a form view; never a base or a table.
+        return path.startswith("/shr") or "/form" in path
     return len(path.strip("/")) > 0
 
 
-def is_contact_form_link(url: str, text: str) -> bool:
-    """A hosted form whose anchor says it is for contacting the society."""
-    return is_form_service(url) and bool(CONTACT_TEXT.search(text))
+def contact_form_rank(url: str, text: str, context: str = "") -> int | None:
+    """How plainly a hosted form link is for writing to the society: 0 when
+    its anchor says contact (`CONTACT_TEXT`), 1 when a short anchor offers
+    questions, suggestions, feedback or complaints (`FEEDBACK_TEXT`), None
+    when it is no such form. An anchor that says nothing ("click here", a
+    bare URL) is judged by its sentence, `context`. Feedback on an event, a
+    speaker suggestion or a survey is no line to the committee."""
+    if not is_form_service(url):
+        return None
+    words = text.strip()
+    in_sentence = not words or bool(GENERIC_ANCHOR.match(words))
+    if in_sentence:
+        words = context.strip()
+        short = bool(words)
+    else:
+        short = len(words) <= MAX_FEEDBACK_ANCHOR
+    if _CONTACT_DETAILS.search(words):
+        return None  # a form collecting the reader's contact details
+    said = CONTACT_TEXT.search(words)
+    # In a sentence a bare "contact" ("get in contact with the captain") may
+    # be about somebody else; it must say contact us / get in touch there.
+    if said and not (in_sentence and said.group(0).lower() == "contact"):
+        return 0
+    if short and FEEDBACK_TEXT.search(words) and not _NOT_CONTACT_FORM.search(words):
+        return 1
+    return None
+
+
+def is_contact_form_link(url: str, text: str, context: str = "") -> bool:
+    """A hosted form whose anchor (or, for "click here", its sentence) says
+    it is for contacting the society or for questions, suggestions, feedback
+    or complaints (`contact_form_rank`)."""
+    return contact_form_rank(url, text, context) is not None
 
 
 def chat_invite(url: str) -> str | None:
@@ -219,20 +288,50 @@ def chat_invite(url: str) -> str | None:
     return None
 
 
+#: A home page's file name (``/index.html``, ``/home``): the site's root.
+#: The same pattern as `discover._HOME_FILE`.
+_HOME_FILE = re.compile(r"/(home|index|default)(\.(html?|php|aspx?|shtml))?/?$", re.I)
+
+
+def is_site_root(url: str) -> bool:
+    """Whether `url` is the root of a whole site (not a page of somebody
+    else's): an empty path or a home file, or the root a free site builder
+    gives one owner's site under a shared host — ``<user>.wixsite.com/<site>``,
+    ``sites.google.com/view/<site>`` (or ``/site/<site>``, ``/<domain>/<site>``),
+    ``<user>.github.io/<repo>``, ``srcf.ucam.org/<society>``, any path of a
+    ``<society>.soc.srcf.net`` or ``*.notion.site`` host."""
+    host = _host(url)
+    path = _HOME_FILE.sub("", urlsplit(url).path.rstrip("/") + "/")
+    segments = [part for part in path.split("/") if part]
+    if not segments:
+        return True
+    if host.endswith(".soc.srcf.net") or host.endswith(".notion.site"):
+        return True
+    if host.endswith(".wixsite.com") or host.endswith(".github.io") or host == "srcf.ucam.org":
+        return len(segments) == 1
+    if host == "sites.google.com":
+        return len(segments) == 2
+    return False
+
+
 def is_termcard_link(url: str, text: str) -> bool:
     return bool(re.search(r"term ?card", f"{text} {url}", re.I))
 
 
 __all__ = [
     "CONTACT_TEXT",
+    "FEEDBACK_TEXT",
+    "GENERIC_ANCHOR",
     "NOT_SOCIETY_HANDLES",
     "TICKETING_HOSTS",
     "Feed",
     "chat_invite",
+    "contact_form_rank",
     "feed_of",
     "is_contact_form_link",
     "is_form_service",
     "is_join_link",
+    "is_site_root",
     "is_termcard_link",
     "mailing_list_of",
 ]

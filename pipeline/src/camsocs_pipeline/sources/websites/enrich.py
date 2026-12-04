@@ -110,10 +110,12 @@ from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
     NOT_SOCIETY_HANDLES,
     chat_invite,
+    contact_form_rank,
     feed_of,
     is_contact_form_link,
     is_form_service,
     is_join_link,
+    is_site_root,
     is_termcard_link,
     mailing_list_of,
 )
@@ -679,7 +681,9 @@ class Enricher:
         # A "website" that is a page of a bigger site (a club's page on its
         # parent club's or the RAF's site): the header, navigation and footer
         # belong to that site, so only the page's own content counts.
-        sub_page = urlsplit(fetched[0].url).path.strip("/") != ""
+        # A free site builder's root (``<user>.wixsite.com/<site>``, an SRCF
+        # society host) is one owner's whole site, not a page of another's.
+        sub_page = not is_site_root(fetched[0].url)
 
         # Socials: links and JSON-LD sameAs, one choice per platform.
         # Candidates are counted per account however a page wrote the link
@@ -1124,11 +1128,17 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
 
     In order: the contact page holding a message form or an embedded hosted
     form (its own URL); the home page holding a message form where it speaks
-    of contacting (a one-page site); a hosted form linked as "contact us" from
-    the home or contact page. On a site that is a sub-page of somebody else's
-    (a college's page for its society) the page's forms may be the host's, so
-    only a form link in the page's own content counts there."""
-    by_kind = {item.kind: item for item in pages if item.page is not None}
+    of contacting or marks the form as its contact form (a one-page site);
+    any other page read whose message form is marked as the contact form
+    (`Page.contact_form_marked`: ``form#contact-form``, a "Contact us"
+    heading); a hosted form linked as "contact us" from any page read (home
+    and contact first), else one linked for questions, suggestions, feedback
+    or complaints (`contact_form_rank`). On a site that is a sub-page of
+    somebody else's (a college's page for its society) the page's forms may
+    be the host's, so only a form link in the page's own content counts
+    there."""
+    read = [item for item in pages if item.page is not None]
+    by_kind = {item.kind: item for item in read}
     if not sub_page:
         # A feedback / suggestions page's form is a message to the society too.
         for kind in ("contact", "feedback"):
@@ -1147,19 +1157,26 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
             home is not None
             and home.page is not None
             and home.page.message_form
-            and CONTACT_TEXT.search(home.page.text)
+            and (home.page.contact_form_marked or CONTACT_TEXT.search(home.page.text))
         ):
             return home.url, home.url
-    for kind in ("home", "contact", "feedback"):
-        item = by_kind.get(kind)
-        if item is None or item.page is None:
-            continue
+        marked = next((i for i in read if i.page is not None and i.page.contact_form_marked), None)
+        if marked is not None:
+            return marked.url, marked.url
+    first = [by_kind[k] for k in ("home", "contact", "feedback") if k in by_kind]
+    ordered = first + [item for item in read if item not in first]
+    best: tuple[int, str, str] | None = None
+    for item in ordered:
+        assert item.page is not None
         for link in item.page.links:
             if sub_page and link.region != "main":
                 continue
-            if is_contact_form_link(link.url, link.text):
-                return link.url, item.url
-    return None
+            rank = contact_form_rank(link.url, link.text, link.context)
+            if rank is not None and (best is None or rank < best[0]):
+                best = (rank, link.url, item.url)
+                if rank == 0:
+                    return link.url, item.url
+    return (best[1], best[2]) if best is not None else None
 
 
 def _structured_emails(structured: dict[str, list[dict[str, Any]]]) -> list[str]:
