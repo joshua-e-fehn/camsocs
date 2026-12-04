@@ -569,7 +569,8 @@ _EMAIL_INPUT = (
 _HIDDEN = re.compile(r"--hidden|\bhidden\b|display:\s*none|\btrue\b", re.I)
 
 
-def _marks(node: LexborNode, *names: str) -> str:
+def _attrs(node: LexborNode, *names: str) -> str:
+    """The values of `node`'s attributes `names`, joined by spaces."""
     return " ".join(node.attributes.get(name) or "" for name in names)
 
 
@@ -579,7 +580,7 @@ def _ancestor_marks(form: LexborNode, depth: int = 5) -> str:
     for _ in range(depth):
         if current is None or current.tag in ("body", "html"):
             break
-        marks.append(_marks(current, "id", "class", "aria-label", "data-definition-name"))
+        marks.append(_attrs(current, "id", "class", "aria-label", "data-definition-name"))
         current = current.parent
     return " ".join(marks)
 
@@ -603,7 +604,7 @@ def _form_words(form: LexborNode) -> tuple[list[str], str]:
         size = 0
         while sibling is not None and size < MAX_CONTEXT:
             if sibling.tag not in ("-text", "script", "style", "-comment", "form") and not (
-                _HIDDEN.search(_marks(sibling, "class", "style", "aria-hidden"))
+                _HIDDEN.search(_attrs(sibling, "class", "style", "aria-hidden"))
             ):
                 piece = _flat(sibling.text(separator=" "))
                 if piece:
@@ -676,7 +677,7 @@ def _signup_forms(tree: LexborHTMLParser, url: str) -> list[SignupForm]:
             continue
         if not _has_email_field(form):
             continue
-        own = _marks(form, "id", "class", "name", "action", "data-name")
+        own = _attrs(form, "id", "class", "name", "action", "data-name")
         if _NOT_SIGNUP_MARKS.search(own) or _NOT_SIGNUP_MARKS.search(_ancestor_marks(form, 3)):
             continue
         raw_action = (form.attributes.get("action") or "").strip()
@@ -697,7 +698,7 @@ def _signup_forms(tree: LexborHTMLParser, url: str) -> list[SignupForm]:
         # The form itself says it is a list sign-up: a list host's action, or
         # its id, class or action (a builder's widget name is weaker).
         marked = (action is not None and mailing_list_of(action) is not None) or bool(
-            _SIGNUP_MARKS.search(_marks(form, "id", "class", "action"))
+            _SIGNUP_MARKS.search(_attrs(form, "id", "class", "action"))
         )
         if _JETPACK.search(f"{own} {wrapper}"):
             signup = bool(MAILING_TEXT.search(label))
