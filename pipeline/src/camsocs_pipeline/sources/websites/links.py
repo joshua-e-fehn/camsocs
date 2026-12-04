@@ -510,6 +510,24 @@ def is_join_link(url: str, text: str) -> bool:
     return host == "cambridgesu.co.uk" and ("/shop/" in path or "join" in path)
 
 
+_STRICT_JOIN = re.compile(
+    r"(?:join(?:\s+(?:us|now|the\s+(?:club|society)|(?P<name>[\w&'’-]+)))?"
+    r"(?:\s+(?:today|now))?|become\s+a\s+member|membership\s+sign[- ]?ups?)\s*[!.]?",
+    re.I,
+)
+
+
+def strict_join_anchor(text: str, name_words: set[str] | frozenset[str]) -> bool:
+    """Whether a link's whole anchor asks the reader to join: "Join", "Join
+    us", "Join KCBC today", "Become a member". A word after "join" must be
+    one of the organisation's names (`name_words`, lower case)."""
+    match = _STRICT_JOIN.fullmatch(" ".join(text.split()))
+    if match is None:
+        return False
+    name = match.group("name")
+    return name is None or name.lower() in name_words
+
+
 def is_form_service(url: str) -> bool:
     """A link to a hosted form (Google Forms, Microsoft Forms, Jotform, …)."""
     host = _host(url)

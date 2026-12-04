@@ -158,6 +158,7 @@ from camsocs_pipeline.sources.websites.discover import (
 )
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
+    MAILING_TEXT,
     NOT_SOCIETY_HANDLES,
     chat_anchor,
     chat_invite,
@@ -175,6 +176,7 @@ from camsocs_pipeline.sources.websites.links import (
     members_only,
     says_mailing_list,
     shared_list_host,
+    strict_join_anchor,
 )
 from camsocs_pipeline.sources.websites.linktree import linktree_links
 from camsocs_pipeline.sources.websites.mapping import (
@@ -1160,6 +1162,16 @@ class Enricher:
                         ),
                     )
                     found.add("termcardUrl")
+        if "joinUrl" not in found and (join := _own_join_page(pages, target, sub_page)):
+            # No join form or SU shop link: a page of the site itself that a
+            # link asks the reader to join by ("Join KCBC today").
+            buckets.add(
+                join[1],
+                parser_field(
+                    "joinUrl", join[0], extractor=f"{PARSER}.join_page", evidence=EVIDENCE
+                ),
+            )
+            found.add("joinUrl")
         if "termcardUrl" not in found:
             termcard = _termcard_on_pages(pages, read_on, lambda url: not _sub_page(url, target))
             if termcard is not None:
@@ -1936,6 +1948,26 @@ def _contact_form(pages: list[Fetched], *, sub_page: bool) -> tuple[str, str] | 
             return best[1], best[2]
     if not sub_page and partner is not None:
         return partner.url, partner.url
+    return None
+
+
+def _own_join_page(pages: list[Fetched], target: Target, sub_page: bool) -> tuple[str, str] | None:
+    """(join page, page it is linked on): the first link to a page of the
+    site whose whole anchor asks the reader to join (`strict_join_anchor`),
+    in the navigation or the content (the content only on a sub-page), and
+    not to the page itself or the home page."""
+    home = pages[0].url
+    for item in pages:
+        assert item.page is not None
+        for link in item.page.links:
+            regions = ("main",) if sub_page else ("main", "nav", "header")
+            if link.region not in regions or not strict_join_anchor(link.text, target.words):
+                continue
+            if MAILING_TEXT.search(link.text) or not in_scope(link.url, home):
+                continue
+            if link.url.rstrip("/") in (home.rstrip("/"), item.url.rstrip("/")):
+                continue
+            return link.url, item.url
     return None
 
 

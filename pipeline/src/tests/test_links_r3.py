@@ -71,3 +71,13 @@ def test_a_subscribe_links_base64_calendar_id_is_decoded() -> None:
     # An id that is no encoded address stays as given.
     feed = feed_of("https://calendar.google.com/calendar/embed?src=abcdefghijklmnopqrstu")
     assert feed is not None and feed.value == "abcdefghijklmnopqrstu"
+
+
+def test_a_whole_anchor_that_asks_to_join_is_strict() -> None:
+    from camsocs_pipeline.sources.websites.links import strict_join_anchor
+
+    words = {"kcbc", "kings", "boat"}
+    for text in ("Join", "Join us!", "Join KCBC today", "Become a member", "Join the club"):
+        assert strict_join_anchor(text, words), text
+    for text in ("Join our mailing list", "Join the team", "Join Oxford", "Why join?"):
+        assert not strict_join_anchor(text, words), text
