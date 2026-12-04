@@ -1507,6 +1507,9 @@ def redact_claims(
         kind = PUBLIC_TEXT_FIELDS.get((claim.entity_type, claim.field))
         if kind is None or claim.value is None:
             continue
+        if kind == "mailing" and not _texts(kind, claim.value):
+            # A sign-up link alone has no text to read: left as it was.
+            continue
         entity_types = types.get(claim.entity_key, set())
         if kind == "title" and claim.entity_type == "event" and claim.entity_key in works:
             # A show's or a talk's name is no private person's: as written.
