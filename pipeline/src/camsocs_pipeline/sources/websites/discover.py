@@ -306,14 +306,23 @@ def site_base(url: str) -> str:
     return _HOME_FILE.sub("", urlsplit(url).path.rstrip("/") + "/").rstrip("/")
 
 
-def private_path(url: str) -> bool:
+#: A document file read as a document (`websites.documents`), never as a page.
+DOCUMENT_FILE = re.compile(r"\.pdf$", re.I)
+
+
+def private_path(url: str, *, document: bool = False) -> bool:
     """Whether `url` is a page never followed: a file, a login or members'
     area, a feed, a tag or author archive, a category archive other than
-    events, the site's legal pages, a page about one person."""
+    events, the site's legal pages, a page about one person. `document`: a
+    PDF (`DOCUMENT_FILE`) is no file to refuse, every other rule holds."""
     parts = urlsplit(url)
     path_query = f"{parts.path}?{parts.query}"
+    if document and DOCUMENT_FILE.search(parts.path):
+        is_file = False
+    else:
+        is_file = bool(_FILE.search(parts.path))
     if (
-        _FILE.search(parts.path)
+        is_file
         or _PRIVATE.search(path_query)
         or _NEVER.search(path_query)
         or _LEGAL.search(_CAMEL.sub("-", path_query))
@@ -327,12 +336,16 @@ def private_path(url: str) -> bool:
     return not listing or bool(_PAST.search(slug))
 
 
-def in_scope(url: str, home: str, *, also: tuple[str, ...] = ()) -> bool:
+def in_scope(url: str, home: str, *, also: tuple[str, ...] = (), document: bool = False) -> bool:
     """Same host as `home` (``www.`` aside), or as one of `also` (the stated
     website when the site redirected elsewhere), and, for a sub-page site,
-    under its path."""
+    under its path. `document`: `url` is a PDF read as a document
+    (`websites.documents`): in scope by the very same rules, a page's
+    file type aside."""
     target = urlsplit(url)
-    if target.scheme not in ("http", "https") or private_path(url):
+    if target.scheme not in ("http", "https") or private_path(url, document=document):
+        return False
+    if document and not DOCUMENT_FILE.search(target.path):
         return False
     for base_url in (home, *also):
         base = urlsplit(base_url)
@@ -540,6 +553,7 @@ def fill_from_nav(
 
 
 __all__ = [
+    "DOCUMENT_FILE",
     "KINDS",
     "MAX_SECOND_HOP",
     "MIN_PAGES",
