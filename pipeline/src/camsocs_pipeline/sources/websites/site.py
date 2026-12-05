@@ -4,6 +4,7 @@ fetched, the observations per page, the counts — shared by the enricher
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from camsocs_pipeline.models.observation import (
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
 from camsocs_pipeline.sources.links import host_of, name_tokens
 from camsocs_pipeline.sources.policy import SOCIETY_WEBSITE, FetchPurpose, ai_optout_override
+from camsocs_pipeline.sources.su import academic_year_of
 from camsocs_pipeline.sources.websites.page import Page
 
 #: An organisation's own website or Linktree is its own channel.
@@ -30,6 +32,33 @@ SU_PROFILE = "su_profile"
 #: Values read from SU text are `secondary`: the description can be years
 #: old, so a society's own website (primary) outranks it.
 SU_EVIDENCE = "secondary"
+
+
+#: A year in text, unless it dates the society's history ("founded in 1998",
+#: "since 2015") or names a statute ("the Charities Act 2011", "the Data
+#: Protection Act 2018"), which say nothing about when the text was written.
+_YEAR = re.compile(r"\b(20[0-9]{2})\b")
+_HISTORY = re.compile(
+    r"(found|establish|since|formed|began|begun|started|created|history|anniversary|origin)"
+    r"\w*\W+(\w+\W+){0,3}$",
+    re.IGNORECASE,
+)
+_STATUTE = re.compile(r"\b(Act|Acts|Regulations|Order)\s+(of\s+)?$")
+
+
+def names_past_year(text: str, retrieved_at: datetime) -> bool:
+    """Whether `text` names a year before the academic year it was read in
+    ("2020" or "2025-26" read in 2026-27), other than a founding year or a
+    statute's ("the Charities Act 2011")."""
+    current = int(academic_year_of(retrieved_at)[:4])
+    for match in _YEAR.finditer(text):
+        year = int(match.group(1))
+        before = text[max(0, match.start() - 60) : match.start()]
+        if year >= current or _HISTORY.search(before) or _STATUTE.search(before):
+            continue
+        # "2025-26" read in 2026-27 is past; "2026-27" starts with the current year.
+        return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -76,6 +105,9 @@ class Fetched:
     kind: str
     result: FetchResult
     page: Page | None = None
+    #: A document's link: its anchor, file name and a bare anchor's sentence
+    #: (`documents.DocumentLink.words`), which may date it.
+    words: str = ""
 
     @property
     def url(self) -> str:
@@ -155,6 +187,8 @@ class Stats:
     llm_seconds: float = 0.0
     llm_failed: int = 0
     llm_skipped_robots: int = 0
+    #: The society's own documents read (`websites.documents`).
+    documents: int = 0
     fields_found: int = 0
     fields_inferred: int = 0
     fields_missing: int = 0
@@ -201,6 +235,13 @@ class TargetResult:
     #: reading's quote is checked against it before it is carried forward
     #: (`enrich.carry_forward`).
     page_texts: dict[str, str] = field(default_factory=dict)
+    #: The society's documents read this run (`websites.documents`), by URL:
+    #: their kind (``constitution``), so an earlier reading of a document is
+    #: carried forward only where the document may give the field.
+    documents: dict[str, str] = field(default_factory=dict)
+    #: Those of them written for an earlier academic year
+    #: (`documents.document_dated`, which reads their link too).
+    dated_documents: set[str] = field(default_factory=set)
 
 
 class SiteRecords:
@@ -301,6 +342,7 @@ __all__ = [
     "count_field",
     "fetch_info",
     "host_of",
+    "names_past_year",
     "when",
     "with_note",
 ]
