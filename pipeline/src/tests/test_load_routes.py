@@ -114,6 +114,15 @@ class TestPlan:
         [person] = plan_observations([record]).people
         assert person.academic_year == "2026-27"
 
+    def test_staging_only_document_markers_never_reach_the_internal_patch(self) -> None:
+        read = org(internal={"document": "constitution"})
+        withdrawn = org(internal={"document": "handbook", "retracted": True})
+        mixed = org(internal={"document": "fees", "su_org_id": "6789"})
+        plan = plan_observations([read, withdrawn, mixed])
+        assert [patch.to_wire() for patch in plan.org_internal] == [
+            {"orgKey": "org-cu-german-society", "suOrgId": "6789"}
+        ]
+
     def test_internal_identifiers_relationships_and_broker_rows(self) -> None:
         record = org(
             internal={"su_org_id": "6789", "ics_urls": ["https://cugs.org/cal.ics"]},

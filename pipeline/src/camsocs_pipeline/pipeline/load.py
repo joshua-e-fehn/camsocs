@@ -1565,14 +1565,22 @@ def _merged_notes(previous: str | None, fetch: FetchInfo | None) -> str | None:
     return "; ".join(merged) or None
 
 
+#: Markers a source keeps on its staged records for its own next run, never
+#: stored on the organisation: the website reader marks a read of a linked
+#: document with its kind (``document``) and a withdrawn earlier read with
+#: ``retracted``.
+STAGING_ONLY_INTERNAL = frozenset({"document", "retracted"})
+
+
 def _plan_organisation(plan: LoadPlan, record: Observation) -> None:
     key = record.entity_key
     assert key is not None  # is_keyed
     seen_at = epoch_ms(record.retrieved_at)
-    if record.internal:
-        plan.org_internal.append(
-            OrgInternalPatch.model_validate({**record.internal, "org_key": key})
-        )
+    internal = {
+        name: value for name, value in record.internal.items() if name not in STAGING_ONLY_INTERNAL
+    }
+    if internal:
+        plan.org_internal.append(OrgInternalPatch.model_validate({**internal, "org_key": key}))
     for rel in record.relationships:
         other = rel.to_identity.known_key
         assert other is not None  # is_keyed
