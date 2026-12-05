@@ -111,9 +111,10 @@ PAGE_SHARE = {
     "page": 800,
 }
 #: Share of a society's own document (a PDF its pages link, page kind
-#: ``document:<kind>``, `sources.websites.documents`): a long constitution
-#: keeps its head and then its fact lines (`_cut`: membership, fees, kit…),
-#: never the whole budget.
+#: ``document:<kind>``, `sources.websites.documents`), and also its cap: a
+#: long constitution keeps its head and then its fact lines (`_cut`:
+#: membership, fees, kit…) within these characters, and is never given what
+#: shorter pages leave over (that goes to the site's own pages).
 DOCUMENT_SHARE = 1_500
 #: The page kind prefix of a document.
 DOCUMENT_KIND_PREFIX = "document:"
@@ -508,13 +509,24 @@ def budget_pages(pages: list[PromptPage], budget: int = TEXT_BUDGET) -> list[Pro
     """Cut each page's text to its share of `budget`, giving what short pages
     leave over to the longer ones. The site's repeated chrome is removed
     first (`strip_site_chrome`), and a page still too long keeps its head and
-    then the lines that hold facts the fields ask for (`_cut`)."""
+    then the lines that hold facts the fields ask for (`_cut`). A document
+    is held to `DOCUMENT_SHARE` characters."""
     pages = strip_site_chrome(pages)
     shares = {i: _share(page) for i, page in enumerate(pages)}
     total = sum(shares.values()) or 1
     allowance = {i: budget * share / total for i, share in shares.items()}
-    spare = sum(max(0.0, allowance[i] - len(page.text)) for i, page in enumerate(pages))
-    hungry = [i for i, page in enumerate(pages) if len(page.text) > allowance[i]]
+    spare = 0.0
+    for i, page in enumerate(pages):
+        if page.kind.startswith(DOCUMENT_KIND_PREFIX) and allowance[i] > DOCUMENT_SHARE:
+            # A document never takes more than its share (`DOCUMENT_SHARE`).
+            spare += allowance[i] - DOCUMENT_SHARE
+            allowance[i] = DOCUMENT_SHARE
+    spare += sum(max(0.0, allowance[i] - len(page.text)) for i, page in enumerate(pages))
+    hungry = [
+        i
+        for i, page in enumerate(pages)
+        if len(page.text) > allowance[i] and not page.kind.startswith(DOCUMENT_KIND_PREFIX)
+    ]
     out: list[PromptPage] = []
     for i, page in enumerate(pages):
         limit = allowance[i] + (spare / len(hungry) if i in hungry else 0)

@@ -122,6 +122,8 @@ MAX_BACKOFF = 300.0
 MAX_REDIRECTS = 5
 #: A society page or PDF larger than this is not what we are looking for.
 MAX_BYTES = 25 * 1024 * 1024
+#: Marks a response whose body passed the fetch's `max_bytes` (`PoliteClient.fetch`).
+TOO_LARGE = "camsocs_too_large"
 
 #: Hosts a site redirects to when a page needs a login. Never followed.
 LOGIN_HOSTS = frozenset(
@@ -484,6 +486,7 @@ class PoliteClient:
         headers: Mapping[str, str] | None = None,
         purpose: FetchPurpose = GENERAL,
         store: bool = True,
+        max_bytes: int | None = None,
     ) -> FetchResult:
         """Fetch `url` under every rule in the module docstring.
 
@@ -496,7 +499,10 @@ class PoliteClient:
         policy exception covers the URL. `store=False`: the body is never
         written to (or read from) the raw cache — for a response that carries
         data we must not keep (the University's programme list names staff
-        contacts, source-research §10).
+        contacts, source-research §10). `max_bytes`: a body larger than this
+        is not downloaded whole: refused on its Content-Length, else read
+        only until it passes the cap, never cached, and recorded as a failure
+        (`http_error`, "larger than the size cap").
 
         Each call is one logical fetch for the stage's statistics
         (`camsocs_pipeline.fetch_stats`): its outcome under the host class,
@@ -504,7 +510,7 @@ class PoliteClient:
         """
         _require_http(url)
         with fetch_stats.fetch_trace() as trace:
-            result = self._fetch(url, fresh_for, accept, headers, purpose, store)
+            result = self._fetch(url, fresh_for, accept, headers, purpose, store, max_bytes)
         _record(result, url, purpose, trace)
         return result
 
@@ -516,6 +522,7 @@ class PoliteClient:
         headers: Mapping[str, str] | None,
         purpose: FetchPurpose,
         store: bool,
+        max_bytes: int | None = None,
     ) -> FetchResult:
         refused = never_fetched(url) or self._address_refusal(url)
         if refused is not None:
@@ -550,7 +557,12 @@ class PoliteClient:
 
             conditional = cached if current == url else None
             response, error = self._request(
-                current, policy.delay, accept, conditional, extra_headers=headers
+                current,
+                policy.delay,
+                accept,
+                conditional,
+                extra_headers=headers,
+                max_bytes=max_bytes,
             )
             if response is None:
                 result = self._result(
@@ -789,6 +801,7 @@ class PoliteClient:
         follow: bool = False,
         extra_headers: Mapping[str, str] | None = None,
         form: Mapping[str, str] | None = None,
+        max_bytes: int | None = None,
     ) -> tuple[httpx.Response | None, str | None]:
         """One logical request with retries, inside the host's slot: a GET,
         or a form POST when `form` is given.
@@ -816,7 +829,9 @@ class PoliteClient:
             fetch_stats.note_contacted(url)
             for attempt in range(self.max_retries + 1):
                 try:
-                    if form is None:
+                    if form is None and max_bytes is not None:
+                        response = self._get_capped(url, headers, follow, max_bytes)
+                    elif form is None:
                         response = self._client.get(url, headers=headers, follow_redirects=follow)
                     else:
                         response = self._client.post(
@@ -850,6 +865,45 @@ class PoliteClient:
                     self._sleep(wait)
                     backoff = min(backoff * 2, MAX_BACKOFF)
         return None, last_error
+
+    def _get_capped(
+        self, url: str, headers: Mapping[str, str], follow: bool, max_bytes: int
+    ) -> httpx.Response:
+        """A GET whose body is read only up to `max_bytes`: a larger one (by
+        its Content-Length, or once read past the cap) is answered as an
+        empty response marked `TOO_LARGE`, its connection closed."""
+        request = self._client.build_request("GET", url, headers=headers)
+        response = self._client.send(request, stream=True, follow_redirects=follow)
+        too_large = False
+        chunks: list[bytes] = []
+        try:
+            length = response.headers.get("content-length", "")
+            if length.isdigit() and int(length) > max_bytes:
+                too_large = True
+            else:
+                size = 0
+                for chunk in response.iter_bytes():
+                    size += len(chunk)
+                    if size > max_bytes:
+                        too_large = True
+                        break
+                    chunks.append(chunk)
+        finally:
+            response.close()
+        # The body is already decoded: its encoding and length headers no
+        # longer describe it.
+        kept = [
+            (name, value)
+            for name, value in response.headers.multi_items()
+            if name.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+        ]
+        return httpx.Response(
+            response.status_code,
+            headers=kept,
+            content=b"" if too_large else b"".join(chunks),
+            request=request,
+            extensions={TOO_LARGE: True} if too_large else {},
+        )
 
     # -- classification and cache ---------------------------------------------
 
@@ -904,6 +958,19 @@ class PoliteClient:
                 self._record_negative(url, result)
             return result
 
+        if response.extensions.get(TOO_LARGE):
+            # Never downloaded whole, never cached: recorded, so a lasting
+            # one is visible (`failing_since`).
+            result = self._result(
+                url,
+                final_url,
+                "http_error",
+                status,
+                detail="larger than the size cap",
+                override=override,
+            )
+            self._record_negative(url, result)
+            return result
         body = response.content
         if len(body) > MAX_BYTES:
             return self._result(

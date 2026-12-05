@@ -93,7 +93,7 @@ import logging
 import re
 import threading
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -165,11 +165,15 @@ from camsocs_pipeline.sources.websites.discover import (
     site_base,
 )
 from camsocs_pipeline.sources.websites.documents import (
+    MAX_DOCUMENTS,
+    DocumentLink,
     allowed_fields,
     choose_documents,
+    dated_membership,
     document_dated,
     document_kind,
     is_document,
+    page_document,
     read_document,
 )
 from camsocs_pipeline.sources.websites.links import (
@@ -200,6 +204,7 @@ from camsocs_pipeline.sources.websites.mapping import (
     SU_FIELDS,
     ExtractionMapper,
     names_past_year,
+    quote_names_someone,
 )
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
 from camsocs_pipeline.sources.websites.site import (
@@ -849,15 +854,18 @@ class Enricher:
 
         fetched = [home]
         unread: set[str] = set()  # kinds of page chosen but not read
+        # Pages chosen as pages that answered with a PDF (an extension-less
+        # ``/constitution``): read as documents, with the model.
+        pdf_pages: list[Fetched] = []
         nofollow = "nofollow" in page.robots
         also = scope_bases(target, home.url)
         chosen = choose_pages(home.url, page.links, nofollow=nofollow, also=also)
-        self._read_pages(chosen.items(), fetched, buckets, unread)
+        self._read_pages(chosen.items(), fetched, buckets, unread, pdf_pages)
         # A small site's other navigation pages, while its kinds leave room.
         filled = fill_from_nav(
             home.url, page.links, read={home.url, *chosen.values()}, also=also, nofollow=nofollow
         )
-        self._read_pages([(NAV_KIND, url) for url in filled], fetched, buckets, unread)
+        self._read_pages([(NAV_KIND, url) for url in filled], fetched, buckets, unread, pdf_pages)
         if not nofollow:
             # One link further for the kinds the home page did not lead to:
             # a "Mailing lists" page under "Join", an FAQ under "About".
@@ -874,7 +882,7 @@ class Enricher:
                 read={home.url, *chosen.values(), *filled},
                 also=also,
             )
-            self._read_pages(more.items(), fetched, buckets, unread)
+            self._read_pages(more.items(), fetched, buckets, unread, pdf_pages)
         result.stats.pages += len(fetched)
 
         website = parser_field(
@@ -892,7 +900,7 @@ class Enricher:
         site_purpose = SOCIETY_WEBSITE.bound_to(fetched[0].url)
         # The society's own documents its pages link (a constitution, a
         # handbook): read by the model only, so fetched only when there is one.
-        documents = self._documents(target, fetched, buckets, result, also, site_purpose)
+        documents = self._documents(target, fetched, buckets, result, also, site_purpose, pdf_pages)
         # §14: a page reaches the model only if its host lets AI read it (no
         # AI crawler disallowed from that URL, no `ai-input=no`) and the page
         # itself does not say `noai` — or the D3 society override lifts that
@@ -927,23 +935,44 @@ class Enricher:
         result: TargetResult,
         also: tuple[str, ...],
         purpose: FetchPurpose,
+        pdf_pages: Iterable[Fetched] = (),
     ) -> list[Fetched]:
-        """The society's own documents (`websites.documents`): the PDFs its
-        pages read link, in the site's scope, at most two, fetched like its
-        pages (robots, the D3 override, the cache) and read when they have a
-        text layer within the size caps. Each gets a record of its own."""
+        """The society's own documents (`websites.documents`): a page chosen
+        as a page that answered with a PDF, then the PDFs its pages read
+        link, in the site's scope, at most two and one per kind, fetched
+        like its pages (robots, the D3 override, the cache) and read when
+        they have a text layer within the size caps. Each gets a record of
+        its own, marked ``internal["document"]`` (its kind), so a later run
+        that no longer reads it retracts its readings (`restate_readings`)."""
         out: list[Fetched] = []
+        home = fetched[0].url
         read_at = when(fetched[0].result)
-        for link in choose_documents(fetched, fetched[0].url, read_at, also=also):
-            document, skipped = read_document(self.client, link, purpose, fresh_for=FRESH_FOR)
+        links: list[DocumentLink] = [
+            link for page in pdf_pages if (link := page_document(page, home)) is not None
+        ]
+        links += choose_documents(fetched, home, read_at, also=also)
+        kinds: set[str] = set()
+        for link in links:
+            if link.kind in kinds or len(kinds) >= MAX_DOCUMENTS:
+                continue
+            document, skipped = read_document(
+                self.client, link, purpose, home, also=also, fresh_for=FRESH_FOR
+            )
             if document is None:
                 result.notes.append(f"{target.key}: document {link.url} not read ({skipped})")
                 continue
             if document.url in buckets.by_url:
                 continue  # the same file under another link
-            buckets.page(document)
+            kinds.add(link.kind)
+            kind = document_kind(document.kind)
+            buckets.page(document).internal["document"] = kind
             out.append(document)
-            result.documents[document.url] = document_kind(document.kind)
+            result.documents[document.url] = kind
+            assert document.page is not None
+            if document_dated(
+                document.url, document.page.text, read_at, kind=kind, words=document.words
+            ):
+                result.dated_documents.add(document.url)
             result.stats.documents += 1
         return out
 
@@ -958,9 +987,11 @@ class Enricher:
         fetched: list[Fetched],
         buckets: SiteRecords,
         unread: set[str],
+        pdf_pages: list[Fetched] | None = None,
     ) -> None:
         """Fetch the `chosen` pages (kind, URL); a page that loads and may be
-        indexed is read, one that does not load is noted as `unread`. A page
+        indexed is read, one that does not load is noted as `unread` (one
+        that is a PDF of a document's kind goes to `pdf_pages`). A page
         that answers 404 is asked for once more with its trailing slash
         toggled (``/Events`` → ``/Events/``): discovery compares URLs without
         it, and some servers serve only one spelling."""
@@ -975,6 +1006,8 @@ class Enricher:
                 buckets.page(other)
             elif other.page is None:
                 unread.add(kind)
+                if pdf_pages is not None and page_document(other, url) is not None:
+                    pdf_pages.append(other)
 
     @staticmethod
     def _stated_url_record(target: Target, home: Fetched, buckets: SiteRecords) -> str:
@@ -2469,6 +2502,7 @@ def carry_forward(
     texts: Mapping[str, str],
     *,
     kinds: Mapping[str, str] | None = None,
+    dated: Collection[str] | None = None,
 ) -> int:
     """Keep an earlier model reading the model left out this time, instead of
     restating it as not found, when it is still true of the page: this run's
@@ -2484,7 +2518,8 @@ def carry_forward(
     year carries none of its dated fields, nor any value on a quote naming
     one; nor does a society's document (`kinds`: document URL → its kind,
     `websites.documents`) carry a field it may not give, all dated ones on
-    a dated document, nor a value on a quote naming a past year. The
+    a dated document (nor a dated document's prices or fee notes), nor a
+    value on a quote naming a past year or a person (`quote_names_someone`). The
     carried claim keeps its model and prompt version; its quote is checked
     again. Only the latest earlier reading of each page and field
     counts, and only one made under the current prompt version: a reading a
@@ -2511,8 +2546,9 @@ def carry_forward(
         text = texts[record.source_url]
         stale_su = record.source_type == SU_PROFILE and names_past_year(text, record.retrieved_at)
         document = kinds.get(record.source_url) if kinds else None
-        dated_document = document is not None and document_dated(
-            record.source_url, text, record.retrieved_at
+        dated_document = document is not None and (
+            record.source_url in (dated or ())
+            or document_dated(record.source_url, text, record.retrieved_at, kind=document)
         )
         for index, obs in enumerate(record.fields):
             if (
@@ -2540,6 +2576,13 @@ def carry_forward(
             if document is not None and (
                 obs.field not in allowed_fields(document, dated_document)
                 or names_past_year(before.evidence_quote, record.retrieved_at)
+                or quote_names_someone(before.evidence_quote, own_words=_own_words(record))
+                or (
+                    dated_document
+                    and obs.field == "membership"
+                    and isinstance(before.value, dict)
+                    and dated_membership(before.value) != before.value
+                )
             ):
                 continue
             if not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
@@ -2565,6 +2608,7 @@ def restate_readings(
     *,
     texts: Mapping[str, str] | None = None,
     documents: Mapping[str, str] | None = None,
+    dated_documents: Collection[str] | None = None,
 ) -> int:
     """Append to this run's page observations a ``missing`` / ``not_found``
     claim for every value an earlier run read off the same page for the same
@@ -2574,10 +2618,21 @@ def restate_readings(
     reading that is still true of its page is first carried forward
     (`carry_forward`) rather than restated. Returns how many claims were
     added or carried. `documents`: the documents read this run and their
-    kinds (`carry_forward`)."""
+    kinds (`carry_forward`), and `dated_documents` those of them that are
+    dated. With `documents` (the website readings), a society document an
+    earlier run's model read (a record marked ``internal["document"]``) that
+    this run's model reading of its site did not read again — no longer
+    linked or chosen, replaced by a new upload, gone, refused — has its
+    readings retracted: a record of its own is appended to `current` (which
+    must then be a list) with each earlier value restated as not found."""
+    target = current if isinstance(current, list) else None
     current = list(current)
     previous = list(previous)
-    carried = carry_forward(current, previous, texts, kinds=documents) if texts else 0
+    carried = (
+        carry_forward(current, previous, texts, kinds=documents, dated=dated_documents)
+        if texts
+        else 0
+    )
     pages: dict[tuple[str, str], Observation] = {}
     for record in current:
         if record.entity_key and _read_again(record):
@@ -2609,7 +2664,90 @@ def restate_readings(
             page.fields.append(absent)
             claimed[key].add((obs.field, obs.method))
             restated += 1
+    if documents is not None and target is not None:
+        restated += _retract_documents(target, current, previous, set(pages), model_read)
     return restated + carried
+
+
+def _retract_documents(
+    out: list[Observation],
+    current: list[Observation],
+    previous: list[object],
+    read: set[tuple[str, str]],
+    model_read: set[tuple[str, str]],
+) -> int:
+    """`restate_readings`'s retraction of documents not read again: for each
+    entity whose site the model read this run, every earlier model value on
+    one of its documents this run did not read (the latest reading of each
+    field only) is restated as not found on a record of the document's
+    own, dated this run."""
+    entities = {entity: page for (entity, _url), page in _pages_by_entity(current, model_read)}
+    latest: dict[tuple[str, str], dict[str, FieldObs]] = {}
+    records: dict[tuple[str, str], Observation] = {}
+    for record in sorted(
+        (r for r in previous if isinstance(r, Observation) and r.entity_key),
+        key=lambda r: r.retrieved_at,
+    ):
+        key = (record.entity_key or "", record.source_url)
+        if (
+            key[0] not in entities
+            or key in read
+            or record.source_type != "society_website"
+            or not record.internal.get("document")
+        ):
+            continue
+        records[key] = record
+        fields = latest.setdefault(key, {})
+        for obs in record.fields:
+            if obs.method == "llm":
+                fields[obs.field] = obs
+    retracted = 0
+    for key, fields in latest.items():
+        stale = [obs for obs in fields.values() if obs.value is not None]
+        if not stale:
+            continue
+        earlier, home = records[key], entities[key[0]]
+        absent: list[FieldObs] = []
+        for obs in stale:
+            claim = missing_field(
+                obs.field, "not_found", extractor=obs.extractor, evidence=obs.evidence,
+                method="llm",
+            )  # fmt: skip
+            claim.prompt_version = obs.prompt_version
+            absent.append(claim)
+        out.append(
+            earlier.model_copy(
+                update={
+                    # Dated this run, so it outranks the earlier reading;
+                    # its fetch is the last one (this run read nothing).
+                    "retrieved_at": home.retrieved_at,
+                    "fields": absent,
+                    "relationships": [],
+                    "broker": {},
+                    "internal": {"document": earlier.internal["document"], "retracted": True},
+                }
+            )
+        )
+        retracted += len(absent)
+    return retracted
+
+
+def _pages_by_entity(
+    current: list[Observation], model_read: set[tuple[str, str]]
+) -> list[tuple[tuple[str, str], Observation]]:
+    """(entity, url) → record of this run's pages the model read."""
+    return [
+        ((record.entity_key or "", record.source_url), record)
+        for record in current
+        if (record.entity_key or "", record.source_url) in model_read
+    ]
+
+
+def _own_words(record: Observation) -> tuple[str, ...]:
+    """Words of the society's own name, as a record knows it."""
+    return tuple(
+        re.findall(r"[^\W\d_]+", f"{record.identity.name or ''} {record.entity_key or ''}")
+    )
 
 
 __all__ = [

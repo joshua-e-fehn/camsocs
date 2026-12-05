@@ -31,9 +31,12 @@ are pages of kind ``document:<kind>`` with records of their own. A quote an
 HTML page and a document both hold is the page's. A document gives only the
 fields `documents.allowed_fields` lets it (a constitution its membership
 rules only), sessions only where `documents.sessions_allowed`, never
-committee members, partners or needs; a dated document no dated field and no
-priced membership; no value is read from one on a quote that names a past
-year or a person the model listed (an officer a constitution names).
+committee members, partners or needs; a dated document no dated field and of
+its membership only who may join (`documents.dated_membership`); no value is
+read from one on a quote that names a past year or may name a person
+(`quote_names_someone`: an officer a constitution names). A quote found on
+no page, when documents were read, is held to every document's rules; and
+with documents in the prompt no (quote-less) tags are kept.
 
 Every reading of a site restates every LLM field for every page it read: a
 page that gave a value this time gets it, one that did not gets a
@@ -46,18 +49,20 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
 from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
+from camsocs_pipeline.extract.redact import names_someone
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
 from camsocs_pipeline.sources.websites.documents import (
     allowed_fields,
+    dated_membership,
     document_dated,
     document_kind,
     is_document,
@@ -441,8 +446,13 @@ class ExtractionMapper:
         for page in pages:
             if is_document(page.kind):
                 read_at = buckets.by_url[page.url].retrieved_at
-                dated = document_dated(page.url, self.texts[page.url], read_at)
-                self.documents[page.url] = (document_kind(page.kind), dated)
+                kind = document_kind(page.kind)
+                dated = document_dated(
+                    page.url, self.texts[page.url], read_at, kind=kind, words=page.words
+                )
+                self.documents[page.url] = (kind, dated)
+        #: Words of the society's own name: never a person's (`names_someone`).
+        self.own_words = tuple(re.findall(r"[^\W\d_]+", f"{target.name} {target.key}"))
 
     # -- attribution ---------------------------------------------------------------------
 
@@ -498,9 +508,40 @@ class ExtractionMapper:
         that names a person the model listed (an officer) is refused too."""
         if url not in self.su_urls and url not in self.documents:
             return False
-        if url in self.documents and any(_names(name, quote or "") for name in self.people):
+        if url in self.documents and self.names_someone(quote):
             return True
         return bool(quote) and names_past_year(quote or "", self.buckets.by_url[url].retrieved_at)
+
+    def names_someone(self, quote: str | None) -> bool:
+        """Whether a quote may name a person (`redact.names_someone`): one
+        the model listed, a personal address or CRSid, or a name by the D1
+        rule. A document names its officers; such a quote is never stored."""
+        return quote_names_someone(quote, sorted(self.people), self.own_words)
+
+    def keeps(self, name: str, url: str, match: EvidenceMatch, quote: str | None) -> bool:
+        """Whether a value of `name` quoted as `quote` (found at `url`, by
+        `match`) is kept: `allowed` there and no dated or naming quote
+        (`su_dated_quote`). A quote found on no page, when documents were
+        read with the pages, may be a document's quoted loosely: it is held
+        to every rule of every document read (the fields all of them may
+        give, a dated one's rules, no named person)."""
+        if not self.allowed(name, url) or self.su_dated_quote(url, quote):
+            return False
+        if match is not EvidenceMatch.ABSENT or not self.documents:
+            return True
+        if any(name not in allowed_fields(*document) for document in self.documents.values()):
+            return False
+        if self.names_someone(quote):
+            return False
+        dated = any(dated for _kind, dated in self.documents.values())
+        return not (dated and names_past_year(quote or "", self.buckets.by_url[url].retrieved_at))
+
+    def dated_at(self, url: str, match: EvidenceMatch) -> bool:
+        """Whether a value read at `url` may be a dated document's: read
+        there, or quoted from no page while a dated document was read."""
+        if url in self.documents:
+            return self.documents[url][1]
+        return match is EvidenceMatch.ABSENT and any(d for _k, d in self.documents.values())
 
     def put(
         self,
@@ -518,15 +559,16 @@ class ExtractionMapper:
         hold an invite or a shortener to one)."""
         if value is None or name in self.found:
             return
-        url, _match = self.locate(quote)
-        if not self.allowed(name, url) or self.su_dated_quote(url, quote):
+        url, match = self.locate(quote)
+        if not self.keeps(name, url, match, quote):
             return
-        if (
-            name == "membership"
-            and self.documents.get(url, ("", False))[1]
-            and any("pricePence" in tier for tier in (value.get("tiers") or []))
-        ):
-            return  # a dated document's prices are a past year's
+        if name == "membership" and self.dated_at(url, match):
+            # A dated document's prices (a free membership too) and notes are
+            # a past year's; who may join is a standing rule.
+            value = dated_membership(value)
+            if value is None:
+                return
+            composed = tuple(text for text in composed if text in value.values())
         source_type, evidence = self.origin(url)
         obs = llm_field(
             name,
@@ -566,29 +608,40 @@ class ExtractionMapper:
         """A list value, item by item (`llm_items_field`); ``no_links`` as in
         `put`."""
         # Items quoted from the SU text are not this reading's to claim.
-        items = [
-            item
-            for item in items
-            if self.allowed(name, (url := self.locate(item[1])[0]))
-            and not self.su_dated_quote(url, item[1])
+        located = [(item, *self.locate(item[1])) for item in items]
+        located = [
+            (item, url, match)
+            for item, url, match in located
+            if self.keeps(name, url, match, item[1])
         ]
-        if not items or name in self.found:
+        if not located or name in self.found:
             return
-        votes = Counter(self.locate(quote)[0] for _value, quote in items)
-        url = votes.most_common(1)[0][0]
-        source_type, evidence = self.origin(url)
-        obs = llm_items_field(
-            name,
-            items,
-            source_texts=list(self.texts.values()),
-            source_type=source_type,
-            model=self.call.model,
-            prompt_version=self.call.prompt_version,
-            evidence=evidence,
-        )
-        if no_links:
-            obs.evidence_quote = _withhold_links(obs.evidence_quote)
-        self.buckets.add(url, obs)
+        # A document's items are its own, with its own source URL; the
+        # pages' items are one value, at the page most of them came from.
+        groups: dict[str, list[tuple[Any, str]]] = {}
+        pages = [(item, url) for item, url, _match in located if url not in self.documents]
+        if pages:
+            votes = Counter(url for _item, url in pages)
+            groups[votes.most_common(1)[0][0]] = [item for item, _url in pages]
+        for item, url, _match in located:
+            if url in self.documents:
+                groups.setdefault(url, []).append(item)
+        for url, group in groups.items():
+            source_type, evidence = self.origin(url)
+            obs = llm_items_field(
+                name,
+                group,
+                source_texts=(
+                    [self.texts[url]] if url in self.documents else list(self.texts.values())
+                ),
+                source_type=source_type,
+                model=self.call.model,
+                prompt_version=self.call.prompt_version,
+                evidence=evidence,
+            )
+            if no_links:
+                obs.evidence_quote = _withhold_links(obs.evidence_quote)
+            self.buckets.add(url, obs)
         self.found.add(name)
 
     def public_text(self, text: str | None, limit: int, *, names_ok: bool = False) -> str | None:
@@ -651,7 +704,14 @@ class ExtractionMapper:
             for tag in x.tags
             if _KEBAB.match(tag.strip().lower()) and len(tag) <= 40
         ]
-        if tags and "tags" not in self.found and self.home not in self.su_urls:
+        # Tags have no quote: with documents in the prompt, they could be
+        # read off a document they may not come from, so none are kept.
+        if (
+            tags
+            and "tags" not in self.found
+            and self.home not in self.su_urls
+            and not self.documents
+        ):
             self.buckets.add(
                 self.home,
                 llm_field(
@@ -1107,6 +1167,28 @@ def _says_membership(value: dict[str, Any] | None, quote: str | None) -> bool:
     return stated or bool(quote and re.search(r"\bmember", quote, re.IGNORECASE))
 
 
+#: A personal address in a quote, or where one was withheld (`withhold_private`).
+_PERSONAL_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+|\[personal email withheld\]")
+#: A CRSid written on its own ("fe123"): one person's.
+_CRSID = re.compile(r"(?<![\w.@/-])[a-z]{2,5}[0-9]{1,5}(?![\w@])")
+
+
+def quote_names_someone(
+    quote: str | None, people: Sequence[str] = (), own_words: Sequence[str] = ()
+) -> bool:
+    """Whether a document's quote may name a person: one of `people` (whom
+    the model listed), a personal address (or where one was withheld), a
+    CRSid, or a name by the D1 rule (`redact.names_someone`; `own_words`:
+    the society's own name). Constitutions and handbooks name their
+    officers: such a quote is never stored."""
+    text = quote or ""
+    if any(_names(name, text) for name in people if name.strip()):
+        return True
+    if _PERSONAL_ADDRESS.search(text) or _CRSID.search(text):
+        return True
+    return names_someone(text, list(people), own_words)
+
+
 def _names(name: str, text: str) -> bool:
     """Whether `text` names the person `name` (a whole-word match; a single
     first name must also match its capital, so "Joy" is not "enjoy")."""
@@ -1289,4 +1371,11 @@ def _plausible_name(name: str) -> bool:
     )
 
 
-__all__ = ["FREE_TEXT_FIELDS", "LLM_FIELDS", "PEOPLE_PAGES", "SU_FIELDS", "ExtractionMapper"]
+__all__ = [
+    "FREE_TEXT_FIELDS",
+    "LLM_FIELDS",
+    "PEOPLE_PAGES",
+    "SU_FIELDS",
+    "ExtractionMapper",
+    "quote_names_someone",
+]

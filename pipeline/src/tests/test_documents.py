@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import respx
@@ -208,6 +209,12 @@ TARGET = Target(
     website=f"{SITE}/",
 )
 HOME_TEXT = "Cambridge University Quokka Society. We love quokkas."
+#: Lines that give a short test document its text layer (`MIN_TEXT_CHARS`).
+FILLER = [
+    "The Society welcomes students from every college and every course to its meetings.",
+    "Quokkas are small marsupials found on islands off the coast of Western Australia.",
+    "Our members share an interest in quokkas, their habitat and their conservation.",
+]
 
 
 def map_reply(reply: dict[str, Any], documents: dict[str, list[str]]) -> tuple[SiteRecords, Any]:
@@ -454,5 +461,412 @@ def test_a_forbidden_or_html_document_is_not_read(tmp_path: Path, net: respx.Moc
     purpose = SOCIETY_WEBSITE.bound_to(f"{SITE}/")
     for name in ("forbidden", "login"):
         link = DocumentLink("constitution", f"{SITE}/{name}.pdf", f"{SITE}/", "Constitution", 0)
-        document, reason = read_document(client, link, purpose)
+        document, reason = read_document(client, link, purpose, f"{SITE}/")
         assert document is None and reason, name
+
+
+# --- review fixes (2026-12-05) ----------------------------------------------------------------
+
+
+def test_a_redirect_off_the_site_is_not_the_societys_document(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    from camsocs_pipeline.sources.policy import SOCIETY_WEBSITE
+    from camsocs_pipeline.sources.websites.documents import read_document
+
+    college = "https://www.college.example/files/college-rules.pdf"
+    store = "https://static1.squarespace.com/static/5b81/t/68e6/1759930566143/Constitution.pdf"
+    for host in (SITE, "https://www.college.example", "https://static1.squarespace.com"):
+        net.get(f"{host}/robots.txt").mock(return_value=html(""))
+    net.get(f"{SITE}/files/constitution.pdf").mock(
+        return_value=httpx.Response(302, headers={"location": college})
+    )
+    net.get(college).mock(return_value=pdf(make_pdf(CONSTITUTION)))
+    # A Squarespace site's own file path, served from its file store.
+    net.get(f"{SITE}/s/Constitution.pdf").mock(
+        return_value=httpx.Response(302, headers={"location": store})
+    )
+    net.get(store).mock(return_value=pdf(make_pdf(CONSTITUTION)))
+    client = polite(tmp_path)
+    purpose = SOCIETY_WEBSITE.bound_to(f"{SITE}/")
+
+    def read(path: str) -> tuple[Any, str | None]:
+        link = DocumentLink("constitution", f"{SITE}{path}", f"{SITE}/", "Constitution", 0)
+        return read_document(client, link, purpose, f"{SITE}/")
+
+    assert read("/files/constitution.pdf") == (None, "redirected outside the site")
+    document, reason = read("/s/Constitution.pdf")
+    assert reason is None and document is not None and document.url == store
+
+
+def test_an_oversize_document_is_never_downloaded_whole(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    from camsocs_pipeline.sources.policy import SOCIETY_WEBSITE
+    from camsocs_pipeline.sources.websites.documents import read_document
+
+    net.get(f"{SITE}/robots.txt").mock(return_value=html(""))
+    big = make_pdf(CONSTITUTION) + b"%" + b"x" * MAX_DOCUMENT_BYTES
+    net.get(f"{SITE}/big.pdf").mock(return_value=pdf(big))
+
+    def chunks() -> Any:
+        yield make_pdf(CONSTITUTION)
+        for _ in range(MAX_DOCUMENT_BYTES // 65_536 + 2):
+            yield b"%" + b"x" * 65_535
+
+    # No Content-Length: read only until it passes the cap.
+    net.get(f"{SITE}/streamed.pdf").mock(
+        side_effect=lambda _request: httpx.Response(
+            200,
+            headers={"content-type": "application/pdf"},
+            content=chunks(),
+        )
+    )
+    client = polite(tmp_path)
+    purpose = SOCIETY_WEBSITE.bound_to(f"{SITE}/")
+    for name in ("big", "streamed"):
+        link = DocumentLink("handbook", f"{SITE}/{name}.pdf", f"{SITE}/", "Handbook", 0)
+        document, reason = read_document(client, link, purpose, f"{SITE}/")
+        assert document is None and reason == "http_error (larger than the size cap)", name
+        body, meta = client.cache_paths(f"{SITE}/{name}.pdf")
+        assert not body.exists() and not meta.exists(), name
+        assert meta.with_suffix(".last-failure.json").exists(), name
+
+
+def test_reflow_is_linear_and_a_document_of_too_much_text_is_not_read() -> None:
+    import time
+
+    from camsocs_pipeline.sources.websites.documents import MAX_DOCUMENT_CHARS
+
+    # Text placed word by word: one paragraph of 60,000 lines.
+    words = "\n".join(["word"] * 60_000)
+    started = time.monotonic()
+    out = reflow("Start\n" + words)
+    assert time.monotonic() - started < 2.0
+    assert out == "Start word" + " word" * 59_999
+    # A hyphenated run joins too.
+    assert reflow("a mem-\nber-\nship") == "a membership"
+    pages = MAX_DOCUMENT_PAGES - 1
+    per_page = MAX_DOCUMENT_CHARS // pages // 90 + 2
+    long = make_pdf_pages([["x" * 90 for _ in range(per_page)]] * pages)
+    assert extract_text(long).skipped == "more text than the document cap"
+
+
+def test_a_statute_or_a_digit_date_in_the_name_and_the_link_date_a_document() -> None:
+    from camsocs_pipeline.sources.websites.site import names_past_year
+
+    # A statute's year says nothing about when a constitution was written.
+    clause = "within the meaning of Schedule 3 to the Charities Act 2011, the Society"
+    assert not names_past_year(clause, READ_AT)
+    assert not document_dated(f"{SITE}/c.pdf", f"Rules. {clause}.", READ_AT)
+    assert names_past_year("Amended by the Committee in 2019.", READ_AT)
+    # A date written in digits in a file name is a date, no builder's id.
+    url = f"{SITE}/wp-content/uploads/2025/10/2025-10-09-2025-MCR-Freshers-Welcome.pdf"
+    assert document_dated(url, "Welcome.", READ_AT)
+    # The link's own words ("Freshers week OCT 2025 event card").
+    assert document_dated(f"{SITE}/s/f.pdf", "Welcome.", READ_AT, words="Freshers OCT 2025")
+    # A novices' guide uploaded before July of this academic year's start
+    # year is last year's; a constitution only a year before.
+    read = datetime(2026, 12, 5, tzinfo=UTC)
+    for month in ("2025/10", "2026/02", "2026/06"):
+        guide = f"{SITE}/wp-content/uploads/{month}/novice-guide.pdf"
+        assert document_dated(guide, "Sessions every Tuesday.", read, kind="novices"), month
+        assert not document_dated(guide, "Rules.", read, kind="constitution"), month
+    late = f"{SITE}/wp-content/uploads/2026/09/novice-guide.pdf"
+    assert not document_dated(late, "Sessions every Tuesday.", read, kind="novices")
+
+
+def test_no_rules_guide_or_term_card_is_chosen_as_a_document() -> None:
+    """Picks a replay over the cached sites found wrong (review 2026-12-05)."""
+    cases = [
+        # (page kind, link, its context)
+        (
+            "home",
+            Link("https://www.cambridgedancers.org/info/RiskOnline.pdf", "Online", "footer"),
+            "Constitution Health & Safety Online",
+        ),
+        (
+            "home",
+            Link("https://curpc.soc.srcf.net/files/curpc2_codeofconduct.pdf", "PDF", "main"),
+            "Constitution: DOCX or HTML",
+        ),
+        (
+            "novices",
+            Link(
+                "https://culnc.org/wp-content/uploads/2023/09/2.-CULNC-Code-of-Conduct-2023-24"
+                ".docx-1-4.pdf",
+                ".",
+                "main",
+            ),
+            "",
+        ),
+        (
+            "novices",
+            Link(
+                "https://chaosscience.org.uk/wp-content/uploads/Experiment_files_logos/"
+                "Sunset-Model.pdf",
+                "",
+                "main",
+            ),
+            "",
+        ),
+        (
+            "membership",
+            Link(
+                "https://www.cuvc.org/_files/ugd/7a5a9d_fbf08651874d443ea90983534ea1b4f6.pdf",
+                "here",
+                "main",
+            ),
+            "Please read our Selection Policy here.",
+        ),
+        (
+            "termcard",
+            Link("https://www.peterhousemcr.co.uk/s/Freshers-Events-Card.pdf", "Card", "main"),
+            "",
+        ),
+        (
+            "home",
+            Link(
+                f"{SITE}/files/acme-graduate-brochure.pdf", "Acme Capital graduate brochure", "main"
+            ),
+            "Our sponsors keep membership fees low: read the Acme Capital graduate brochure.",
+        ),
+        (
+            "kit",
+            Link(f"{SITE}/files/Branded-Kit-Catalogue.pdf", "Merchandise Shop", "main"),
+            "",
+        ),
+        ("equipment", Link(f"{SITE}/files/actors.pdf", "Actor's Handbook", "main"), ""),
+        ("home", Link(f"{SITE}/files/tea_2026.pdf", "Freshers' Tea 2026 Slides", "main"), ""),
+    ]
+    for kind, link, context in cases:
+        home = f"{urlsplit(link.url).scheme}://{urlsplit(link.url).netloc}/"
+        link = Link(link.url, link.text, link.region, context=context)
+        page = fetched(kind, f"{home}page", [link])
+        assert choose_documents([page], home, READ_AT) == [], link.url
+    # A bare anchor still takes its sentence's kind, or its page's.
+    page = fetched(
+        "constitution",
+        f"{SITE}/rules",
+        [
+            Link(f"{SITE}/files/a.pdf", "here", "main", context="Read our constitution here."),
+            Link(f"{SITE}/files/b.pdf", "Download", "main"),
+        ],
+    )
+    chosen = choose_documents([page], f"{SITE}/", READ_AT, limit=5)
+    assert [(d.url, d.kind, d.strength) for d in chosen] == [
+        (f"{SITE}/files/a.pdf", "constitution", 1)
+    ]
+
+
+def test_a_dated_document_gives_no_free_membership_but_its_standing_rules() -> None:
+    novices = [
+        "Quokka Club Novice Guide 2025-2026",
+        "There is no membership fee.",
+        "Membership is open to all students of the University.",
+        *FILLER,
+    ]
+    for tiers in ([], [{"label": "Membership", "period": "free"}],
+                  [{"label": "Membership", "price_pence": 0, "period": "free"}]):  # fmt: skip
+        reply = {
+            "membership": {"tiers": tiers, "evidence_quote": "There is no membership fee."},
+        }
+        buckets, _ = map_reply(reply, {"novices": novices})
+        membership = fields_at(buckets, f"{SITE}/files/novices.pdf")["membership"]
+        assert membership.value is None and membership.missing_reason == "not_found", tiers
+    reply = {
+        "membership": {
+            "tiers": [{"label": "Membership", "price_pence": 1500, "period": "year"}],
+            "fee_note": "No fee for novices.",
+            "eligibility": "Membership is open to all students of the University.",
+            "evidence_quote": "Membership is open to all students of the University.",
+        }
+    }
+    buckets, _ = map_reply(reply, {"novices": novices})
+    membership = fields_at(buckets, f"{SITE}/files/novices.pdf")["membership"]
+    assert membership.value == {
+        "tiers": [],
+        "eligibility": "Membership is open to all students of the University.",
+    }
+    assert membership.status != "inferred"
+
+
+def test_a_documents_quote_naming_an_officer_is_never_stored() -> None:
+    # The model lists no committee: the name is found by rule.
+    reply = {
+        "membership": {
+            "eligibility": "Members are registered by the Secretary.",
+            "evidence_quote": "The Secretary for the year is Jane Example, who keeps the "
+            "register of members.",
+        },
+    }
+    buckets, _ = map_reply(reply, {"constitution": CONSTITUTION})
+    assert fields_at(buckets, f"{SITE}/files/constitution.pdf")["membership"].value is None
+    novices = [
+        "Novice guide",
+        "No experience is needed: most of our members had never rowed before.",
+        "For more information, contact our captain Florrie Example fe123@cam.ac.uk to join "
+        "the novice squad.",
+        *FILLER,
+    ]
+    for quote in (
+        "For more information, contact our captain Florrie Example fe123@cam.ac.uk to join "
+        "the novice squad.",
+        "No experience is needed: most of our members had never rowed before.",
+    ):
+        reply = {"beginner_friendly": {"value": True, "evidence_quote": quote}}
+        buckets, _ = map_reply(reply, {"novices": novices})
+        found = fields_at(buckets, f"{SITE}/files/novices.pdf")["beginnerFriendly"]
+        stored = [obs.evidence_quote for r in buckets.records for obs in r.fields]
+        assert not any("Florrie" in (q or "") for q in stored)
+        assert (found.value is True) is quote.startswith("No experience"), quote
+
+
+def test_a_loosely_quoted_value_obeys_the_documents_rules() -> None:
+    # The quotes are the model's paraphrase of the 2019 guide: found nowhere.
+    reply = {
+        "trials": {
+            "required": True,
+            "dates": ["12 October"],
+            "evidence_quote": "Trials for the first team are on 12 October at University Parks",
+        },
+        "membership": {
+            "tiers": [{"label": "Membership", "price_pence": 1500, "period": "year"}],
+            "evidence_quote": "Membership costs £15 a year",
+        },
+        "tags": ["quokkas"],
+    }
+    buckets, _ = map_reply(reply, {"freshers": FRESHERS_2019})
+    for url in (f"{SITE}/", f"{SITE}/files/freshers.pdf"):
+        at = fields_at(buckets, url)
+        assert all(
+            at[name].value is None for name in ("trials", "membership", "tags") if name in at
+        )
+    # Beside a constitution, a loose quote gives only what a constitution may.
+    reply = {
+        "how_to_join": {
+            "value": "Sign up at the Freshers Fair.",
+            "evidence_quote": "Sign up at the Freshers' Fair",
+        },
+    }
+    buckets, _ = map_reply(reply, {"constitution": CONSTITUTION})
+    assert fields_at(buckets, f"{SITE}/")["howToJoin"].value is None
+    # Without documents, the same loose quote is still read (inferred).
+    buckets, _ = map_reply(reply, {})
+    assert fields_at(buckets, f"{SITE}/")["howToJoin"].status == "inferred"
+
+
+def test_a_documents_list_items_are_its_own() -> None:
+    buckets = SiteRecords(TARGET, "society_website")
+    home_text = "Our men's team and our open team race every weekend."
+    pages = [fetched("home", f"{SITE}/", text=home_text)]
+    handbook = ["Club handbook", "We have a women's team that trains on the river.", *FILLER]
+    text = extract_text(make_pdf(handbook)).text or ""
+    pages.append(fetched("document:handbook", f"{SITE}/files/handbook.pdf", text=text))
+    for page in pages:
+        buckets.page(page)
+    reply = {
+        "sport": {
+            "gender_categories": [
+                {"value": "men", "evidence_quote": "Our men's team"},
+                {"value": "open", "evidence_quote": "our open team race every weekend"},
+                {"value": "women", "evidence_quote": "We have a women's team"},
+            ]
+        }
+    }
+    call = OrgCall(OrgExtraction.model_validate(reply), "bulk-model-1", "org_v2", False, 0.0)
+    mapper = ExtractionMapper(
+        TARGET, pages, buckets, call, set(), [], TargetResult(TARGET), sporty=True
+    )
+    mapper.map(call.extraction)
+    assert fields_at(buckets, f"{SITE}/")["sport.genderCategories"].value == ["men", "open"]
+    at_doc = fields_at(buckets, f"{SITE}/files/handbook.pdf")["sport.genderCategories"]
+    assert at_doc.value == ["women"] and at_doc.quote_check in ("exact", "normalised")
+
+
+def test_a_document_no_longer_read_has_its_readings_retracted() -> None:
+    from camsocs_pipeline.claims import llm_field
+    from camsocs_pipeline.sources.websites.enrich import restate_readings
+
+    old = f"{SITE}/wp-content/uploads/2025/09/novice-guide-2025.pdf"
+    text = "Sessions every Tuesday."
+
+    def record(url: str, at: datetime, fields: list[Any], document: str | None) -> Observation:
+        return Observation(
+            source_type="society_website", source_key=url, source_url=url, retrieved_at=at,
+            fetch=FetchInfo(http_status=200), entity_type="organisation",
+            identity=IdentityHints(name="Quokka Society"), entity_key="org-quokka-society",
+            fields=fields, internal={"document": document} if document else {},
+        )  # fmt: skip
+
+    reading = llm_field(
+        "timeCommitment", "Weekly.", quote=text, source_text=text,
+        source_type="society_website", model="m", prompt_version="org_v2", evidence="primary",
+    )  # fmt: skip
+    earlier = [record(old, datetime(2025, 10, 1, tzinfo=UTC), [reading], "novices")]
+    home_reading = llm_field(
+        "description", "We love quokkas.", quote="We love quokkas.", source_text=HOME_TEXT,
+        source_type="society_website", model="m", prompt_version="org_v2", evidence="primary",
+    )  # fmt: skip
+    now = [record(f"{SITE}/", READ_AT, [home_reading], None)]
+    assert restate_readings(now, earlier, documents={}) == 1
+    (retracted,) = [r for r in now if r.source_url == old]
+    (claim,) = retracted.fields
+    assert (claim.field, claim.value, claim.missing_reason) == ("timeCommitment", None, "not_found")
+    assert retracted.retrieved_at == READ_AT
+    # Retracted once: a later run finds nothing left to retract.
+    assert restate_readings([record(f"{SITE}/", READ_AT, [home_reading], None)],
+                            [*earlier, retracted], documents={}) == 0  # fmt: skip
+    # A site not read by the model this run retracts nothing.
+    quiet = [record(f"{SITE}/", READ_AT, [], None)]
+    assert restate_readings(quiet, earlier, documents={}) == 0
+
+
+def test_a_document_never_takes_more_than_its_share_of_the_prompt() -> None:
+    from camsocs_pipeline.extract.org import DOCUMENT_SHARE, PromptPage, budget_pages
+
+    clauses = "\n".join(f"{n}. Membership clause number {n} of the rules." for n in range(400))
+    pages = [
+        PromptPage("home", f"{SITE}/", "Cambridge University Quokka Society. " * 14),
+        PromptPage("document:constitution", f"{SITE}/c.pdf", clauses),
+        PromptPage("about", f"{SITE}/about", "About the quokkas. " * 2_000),
+    ]
+    _home, document, about = budget_pages(pages)
+    assert len(document.text) <= DOCUMENT_SHARE
+    # What the document may not take goes to the site's own long pages (it
+    # was 5,500 characters of the about page when the document took half).
+    assert len(about.text) > 8_000
+
+
+def test_a_page_that_is_a_pdf_is_read_as_a_document(tmp_path: Path, net: respx.MockRouter) -> None:
+    home = (
+        "<html><head><title>Quokka Society</title></head><body><main>"
+        "<h1>Cambridge University Quokka Society</h1><p>The Quokka Society brings together "
+        "students at the University of Cambridge who love quokkas.</p>"
+        '<a href="/constitution">Constitution</a>'
+        "</main></body></html>"
+    )
+    net.get(f"{SITE}/robots.txt").mock(return_value=html(""))
+    net.get(f"{SITE}/").mock(return_value=html(home))
+    net.get(f"{SITE}/constitution").mock(return_value=pdf(make_pdf(CONSTITUTION)))
+    net.get(url__startswith=SITE).mock(return_value=httpx.Response(404, text="gone"))
+    eligibility = "2.1 Membership is open to all students of the University of Cambridge."
+
+    def respond(text: str, _tier: str) -> dict[str, Any]:
+        assert "document:constitution" in text
+        return {
+            "is_about_organisation": True,
+            "membership": {"eligibility": eligibility[4:], "evidence_quote": eligibility},
+        }
+
+    target = Target(
+        key="org-quokka-society", name="Quokka Society", level="university",
+        org_type="society", website=f"{SITE}/",
+    )  # fmt: skip
+    result = Enricher(polite(tmp_path), FakeLLM(respond), cache_dir=tmp_path / "c").enrich(target)
+    doc = f"{SITE}/constitution"
+    assert result.documents == {doc: "constitution"}
+    (record,) = [r for r in result.website if r.source_url == doc]
+    assert record.internal["document"] == "constitution"
+    (membership,) = [f for f in record.fields if f.field == "membership"]
+    assert membership.value["eligibility"] == eligibility[4:]

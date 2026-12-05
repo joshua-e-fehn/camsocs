@@ -116,12 +116,14 @@ def run(ctx: StageContext) -> None:
     # carried forward rather than restated (`carry_forward`).
     texts = {url: text for result in results for url, text in result.page_texts.items()}
     documents = {url: kind for result in results for url, kind in result.documents.items()}
+    dated = {url for result in results for url in result.dated_documents}
     restated_readings = (
         restate_readings(
             website,
             ctx.staging.read_part_history("society_website", part),
             texts=texts,
             documents=documents,
+            dated_documents=dated,
         )
         + restate_readings(linktree, ctx.staging.read_part_history("linktree", part))
         + restate_readings(su_text, ctx.staging.read_part_history(SU_PROFILE, part), texts=texts)

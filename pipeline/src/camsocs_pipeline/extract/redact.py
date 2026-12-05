@@ -858,6 +858,53 @@ def _risky(text: str, safe: set[str], keep: Sequence[str]) -> bool:
     return False
 
 
+def names_someone(text: str, private: Sequence[str] = (), safe: Iterable[str] = ()) -> bool:
+    """Whether `text` may name a private person, by rule alone (no model): it
+    names one of `private`, the fallback (`rule_redact`) would change or
+    withhold it, or a full name (two candidate words in a row) stands in a
+    sentence with a role word, a contact verb or a credit ("The Secretary
+    for the year is Jane Example", which `_risky` reads as too far from
+    its role). For a quote that must never be stored naming one: an
+    officer a society's constitution or handbook names (`websites.documents`)."""
+    if not text or not text.strip():
+        return False
+    if any(contains_name(text, name) for name in private if name.strip()):
+        return True
+    redaction = rule_redact(RedactRequest(text, private=tuple(private), safe=tuple(safe)))
+    if redaction.text is None or redaction.redactions:
+        return True
+    words = {_norm_word(word) for word in safe}
+    tokens = list(_WORD.finditer(text))
+    breaks = [match.end() for match in _SENTENCE_END.finditer(text)]
+
+    def sentence(position: int) -> int:
+        return sum(1 for end in breaks if end <= position)
+
+    triggers = {sentence(match.start()) for match in _RISK_TRIGGER.finditer(text)}
+    # Runs of capitalised words, each ending in a word that may be a name:
+    # "Jane Example", never "Lady Margaret Boat Club" (an organisation's
+    # name ends in a known word) nor "the Lower Boats Captain".
+    run: list[re.Match[str]] = []
+    for token in [*tokens, None]:
+        if (
+            token is not None
+            and _CAPITALISED.fullmatch(token.group(0))
+            and (not run or text[run[-1].end() : token.start()] in (" ", "\t"))
+        ):
+            run.append(token)
+            continue
+        candidates = [_is_candidate(text, word.start(), word.end(), words, ()) for word in run]
+        if (
+            len(run) >= 2
+            and candidates[-1]
+            and candidates[-2]
+            and sentence(run[0].start()) in triggers
+        ):
+            return True
+        run = [token] if token is not None and _CAPITALISED.fullmatch(token.group(0)) else []
+    return False
+
+
 # --- links ----------------------------------------------------------------------------------------
 
 _MARKDOWN_LINK = re.compile(r"\[(?P<label>[^\]\n]*)\]\((?P<url>https?://[^\s)]+)\)")
@@ -1757,6 +1804,7 @@ __all__ = [
     "candidate_names",
     "caps_names",
     "contains_name",
+    "names_someone",
     "needs_model",
     "private_names",
     "published_speakers",
