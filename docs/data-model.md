@@ -123,7 +123,7 @@ One row per group. This covers societies, clubs, JCRs/MCRs and boat clubs, and a
 | description | string? | Long description in markdown (the subset `webapp/lib/rich-text.ts` reads: paragraphs, line breaks, headings, lists, bold, italic, http(s) and mailto links; never rendered as HTML). Redacted like `shortDescription` (D1) |
 | howToJoin | string? | Redacted (D1), as are `timeCommitment`, `accessibilityNote`, the labels and notes of `membership`, `trials.note`, a session's `note` and an event's `description` |
 | joinUrl | string? | |
-| membership | `{ tiers: { label, pricePence?, period?: "life"\|"year"\|"term"\|"one_off"\|"free", note? }[], bursaryNote?, collegeReimbursable?: boolean, eligibility?: string, automatic?: boolean, feeNote?: string }`? | `period` only when the source states it, never assumed. `tiers` may be empty when the source says who may join (`eligibility`), that everyone in a group is a member (`automatic`, only on a quote that says so: "made up of all the undergraduates"), or mentions a fee without an amount (`feeNote`). A quote saying there is no fee gives one `free` tier |
+| membership | `{ tiers: { label, pricePence?, period?: "life"\|"year"\|"term"\|"one_off"\|"free", note? }[], bursaryNote?, collegeReimbursable?: boolean, eligibility?: string, automatic?: boolean, feeNote?: string }`? | `period` only when the source states it, never assumed. `tiers` may be empty when the source says who may join (`eligibility`), that everyone in a group is a member (`automatic`, only on a quote that says so: "made up of all the undergraduates"), or mentions a fee without an amount (`feeNote`). A quote saying there is no fee gives one `free` tier. Also read from a PDF the society's own pages link (a constitution, a handbook, a freshers' or novices' guide: source-research §14 "Documents"), with that PDF's URL as `sourceUrl`; a constitution gives membership only, as a standing rule, and a document that names an earlier academic year gives no priced tier |
 | beginnerFriendly | boolean? | |
 | trials | `{ required: boolean, appliesTo?: string, dates?: string[], note? }`? | Trials, auditions, selection or taster arrangements; `appliesTo` names the team the trials select for when not the whole group. `dates` are as the source wrote them ("open on 4th October"), ISO `YYYY-MM-DD` only when it gave a full date; the UI formats ISO and shows the rest verbatim |
 | timeCommitment | string? | Free text, e.g. "2 trainings/week + Wed matches" |
@@ -413,6 +413,8 @@ These are never returned by public queries.
   | yielded | string[] |
   | robotsVerdict | `allowed \| disallowed \| crawl_delay` — what robots.txt says for us, honestly, even when a D3 override let the fetch go ahead |
   | robotsCheckedAt | number |
+
+  A society's own document (a PDF its website links, source-research §14 "Documents") is a `society_website` source of its own: `url` the PDF's, its `contentSha256` the file's, read under the same robots.txt and D3 rules as the site's pages.
 
   `SOURCE_TYPES` = su_directory, su_profile, proctors_register, sport_az, sport_club_page, sport_guide_pdf, camdram, talks_list, society_website, linktree, college_list, cucbc, playwaze, uni_events_api, ics_feed, luma, su_whatson, mailing_list_email, instagram_api, termcard, wayback, manual. URLs of `mailing_list_email` and `manual` sources are internal.
 - **orgInternal**: one row per organisation.
