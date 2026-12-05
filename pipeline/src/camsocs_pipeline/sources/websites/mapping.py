@@ -26,6 +26,15 @@ gives no sessions, trials, prices or how-to-join (`names_past_year`,
 itself names a past year. Were it ever read with the
 society's pages, a quote both hold would be theirs (`locate`).
 
+A society's own **documents** (PDFs its pages link, `websites.documents`)
+are pages of kind ``document:<kind>`` with records of their own. A quote an
+HTML page and a document both hold is the page's. A document gives only the
+fields `documents.allowed_fields` lets it (a constitution its membership
+rules only), sessions only where `documents.sessions_allowed`, never
+committee members, partners or needs; a dated document no dated field and no
+priced membership; no value is read from one on a quote that names a past
+year or a person the model listed (an officer a constitution names).
+
 Every reading of a site restates every LLM field for every page it read: a
 page that gave a value this time gets it, one that did not gets a
 ``not_found`` (``not_published`` where the value was withheld because it names
@@ -38,7 +47,6 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable
-from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -48,7 +56,14 @@ from camsocs_pipeline.extract.org import DAYS, OrgCall, OrgExtraction
 from camsocs_pipeline.keys import session_key
 from camsocs_pipeline.models.observation import IdentityHints, Observation, RelObs
 from camsocs_pipeline.resolve.names import company_name
-from camsocs_pipeline.sources.su import academic_year_of
+from camsocs_pipeline.sources.websites.documents import (
+    allowed_fields,
+    document_dated,
+    document_kind,
+    is_document,
+    restated_fields,
+    sessions_allowed,
+)
 from camsocs_pipeline.sources.websites.links import chat_invite, is_form_service, mailing_list_of
 from camsocs_pipeline.sources.websites.page import Link
 from camsocs_pipeline.sources.websites.site import (
@@ -60,6 +75,7 @@ from camsocs_pipeline.sources.websites.site import (
     SiteRecords,
     Target,
     TargetResult,
+    names_past_year,
 )
 
 #: Page kinds whose named people are committee members.
@@ -106,29 +122,6 @@ SU_FIELDS = (
 #: field, nothing is read from the SU text on a quote that itself names a
 #: past year (`ExtractionMapper.su_dated_quote`).
 SU_DATED_FIELDS = ("trials", "membership", "howToJoin")
-
-#: A year in text, unless it dates the society's history ("founded in 1998",
-#: "since 2015"), which says nothing about when the text was written.
-_YEAR = re.compile(r"\b(20[0-9]{2})\b")
-_HISTORY = re.compile(
-    r"(found|establish|since|formed|began|begun|started|created|history|anniversary|origin)"
-    r"\w*\W+(\w+\W+){0,3}$",
-    re.IGNORECASE,
-)
-
-
-def names_past_year(text: str, retrieved_at: datetime) -> bool:
-    """Whether `text` names a year before the academic year it was read in
-    ("2020" or "2025-26" read in 2026-27), other than a founding year."""
-    current = int(academic_year_of(retrieved_at)[:4])
-    for match in _YEAR.finditer(text):
-        year = int(match.group(1))
-        if year >= current or _HISTORY.search(text[max(0, match.start() - 60) : match.start()]):
-            continue
-        # "2025-26" read in 2026-27 is past; "2026-27" starts with the current year.
-        return True
-    return False
-
 
 #: Fields only the sports-club reading claims (and restates).
 SPORT_FIELDS = ("sport.genderCategories", "sport.venues", "sport.kitCostNote")
@@ -443,15 +436,23 @@ class ExtractionMapper:
             for url in self.su_urls
             if names_past_year(self.texts[url], buckets.by_url[url].retrieved_at)
         }
+        #: The society's documents read with its pages: url → (kind, dated).
+        self.documents: dict[str, tuple[str, bool]] = {}
+        for page in pages:
+            if is_document(page.kind):
+                read_at = buckets.by_url[page.url].retrieved_at
+                dated = document_dated(page.url, self.texts[page.url], read_at)
+                self.documents[page.url] = (document_kind(page.kind), dated)
 
     # -- attribution ---------------------------------------------------------------------
 
     def locate(self, quote: str | None) -> tuple[str, EvidenceMatch]:
         """The page holding `quote` (exact first), else the home page / ABSENT.
-        The society's own pages come before its SU text: a quote both hold
-        is the site's."""
+        The society's own pages come before its documents, and both before
+        its SU text: a quote both hold is the site's."""
         for group in (
-            [url for url in self.texts if url not in self.su_urls],
+            [url for url in self.texts if url not in self.su_urls and url not in self.documents],
+            [url for url in self.texts if url in self.documents],
             [url for url in self.texts if url in self.su_urls],
         ):
             best: tuple[str, EvidenceMatch] | None = None
@@ -476,23 +477,30 @@ class ExtractionMapper:
         """Whether a value of `name` read at `url` is kept (`SU_FIELDS`)."""
         if url in self.stale_su and name in SU_DATED_FIELDS:
             return False
+        if url in self.documents:
+            return name in allowed_fields(*self.documents[url])
         return self.restated(name, url)
 
     def restated(self, name: str, url: str) -> bool:
         """Whether this reading speaks for `name` at `url` at all: every LLM
-        field on the society's pages, `SU_FIELDS` on the SU text. A stale SU
-        text's dated fields are restated (as not found) though never read."""
+        field on the society's pages, `SU_FIELDS` on the SU text, a
+        document's on a document (`documents.restated_fields`). A stale SU
+        text's or a dated document's dated fields are restated (as not
+        found) though never read."""
+        if url in self.documents:
+            return name in restated_fields(self.documents[url][0])
         return url not in self.su_urls or name in SU_FIELDS
 
     def su_dated_quote(self, url: str, quote: str | None) -> bool:
-        """Whether `quote`, read on the SU text at `url`, names an earlier
-        academic year ("£10 for the 2019-20 year"): then it says nothing
-        current, whatever the field."""
-        return (
-            url in self.su_urls
-            and bool(quote)
-            and names_past_year(quote or "", self.buckets.by_url[url].retrieved_at)
-        )
+        """Whether `quote`, read on the SU text or a document at `url`,
+        names an earlier academic year ("£10 for the 2019-20 year"): then it
+        says nothing current, whatever the field. On a document, a quote
+        that names a person the model listed (an officer) is refused too."""
+        if url not in self.su_urls and url not in self.documents:
+            return False
+        if url in self.documents and any(_names(name, quote or "") for name in self.people):
+            return True
+        return bool(quote) and names_past_year(quote or "", self.buckets.by_url[url].retrieved_at)
 
     def put(
         self,
@@ -513,6 +521,12 @@ class ExtractionMapper:
         url, _match = self.locate(quote)
         if not self.allowed(name, url) or self.su_dated_quote(url, quote):
             return
+        if (
+            name == "membership"
+            and self.documents.get(url, ("", False))[1]
+            and any("pricePence" in tier for tier in (value.get("tiers") or []))
+        ):
+            return  # a dated document's prices are a past year's
         source_type, evidence = self.origin(url)
         obs = llm_field(
             name,
@@ -721,7 +735,10 @@ class ExtractionMapper:
     def membership_said(self, value: dict[str, Any] | None, quote: str | None) -> bool:
         """A membership reading of the society's own pages is kept; one quoted
         from its SU text only when it says something (`_says_membership`)."""
-        return self.locate(quote)[0] not in self.su_urls or _says_membership(value, quote)
+        url = self.locate(quote)[0]
+        if url not in self.su_urls and url not in self.documents:
+            return True
+        return _says_membership(value, quote)
 
     def trials(self, x: OrgExtraction) -> None:
         """Trials as the model read them. A reading that says no trials are
@@ -933,6 +950,7 @@ class ExtractionMapper:
             url, match = self.locate(person.evidence_quote)
             if (
                 match is EvidenceMatch.ABSENT
+                or url in self.documents
                 or check_quote(name, self.texts[url]) is EvidenceMatch.ABSENT
             ):
                 continue
@@ -954,6 +972,11 @@ class ExtractionMapper:
                 continue
             url, match = self.locate(session.evidence_quote)
             if match is EvidenceMatch.ABSENT or url in self.stale_su:
+                continue
+            if url in self.documents and (
+                not sessions_allowed(*self.documents[url])
+                or self.su_dated_quote(url, session.evidence_quote)
+            ):
                 continue
             day = DAYS.index(session.day) if session.day else None
             start = (
@@ -1015,7 +1038,12 @@ class ExtractionMapper:
             seen: set[str] = set()
             for item in items:
                 url, match = self.locate(item.evidence_quote)
-                if match is EvidenceMatch.ABSENT or item.item in seen or url in self.su_urls:
+                if (
+                    match is EvidenceMatch.ABSENT
+                    or item.item in seen
+                    or url in self.su_urls
+                    or url in self.documents
+                ):
                     continue
                 seen.add(item.item)
                 entries = self.buckets.by_url[url].broker.setdefault(kind, [])
@@ -1040,6 +1068,7 @@ class ExtractionMapper:
             if (
                 match is EvidenceMatch.ABSENT
                 or url in self.su_urls
+                or url in self.documents
                 or check_quote(name, self.texts[url]) is EvidenceMatch.ABSENT
             ):
                 continue

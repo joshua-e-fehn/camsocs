@@ -110,6 +110,22 @@ PAGE_SHARE = {
     # A page read because the site's navigation links it (`discover.fill_from_nav`).
     "page": 800,
 }
+#: Share of a society's own document (a PDF its pages link, page kind
+#: ``document:<kind>``, `sources.websites.documents`): a long constitution
+#: keeps its head and then its fact lines (`_cut`: membership, fees, kit…),
+#: never the whole budget.
+DOCUMENT_SHARE = 1_500
+#: The page kind prefix of a document.
+DOCUMENT_KIND_PREFIX = "document:"
+#: Said to the model, among the organisation's context lines, only when a
+#: document is read with the pages (so every other prompt, and its cached
+#: reply, is unchanged): what a document's page block is.
+DOCUMENT_CONTEXT = (
+    "Pages whose kind starts with 'document:' are PDF documents the organisation "
+    "links from its own site. A constitution states standing rules (who may be a "
+    "member, how membership works), not this year's arrangements; a document that "
+    "names an earlier year describes that year."
+)
 MAX_LINKS = 40
 
 DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
@@ -507,6 +523,8 @@ def budget_pages(pages: list[PromptPage], budget: int = TEXT_BUDGET) -> list[Pro
 
 
 def _share(page: PromptPage) -> int:
+    if page.kind.startswith(DOCUMENT_KIND_PREFIX):
+        return DOCUMENT_SHARE
     share = PAGE_SHARE.get(page.kind, 1_000)
     if page.kind == "about" and _HISTORY_URL.search(page.url):
         return min(share, HISTORY_SHARE)
@@ -639,6 +657,9 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
 
 __all__ = [
     "DAYS",
+    "DOCUMENT_CONTEXT",
+    "DOCUMENT_KIND_PREFIX",
+    "DOCUMENT_SHARE",
     "FIELD_SEMANTICS",
     "PROMPT_VERSION",
     "SPORT_FIELDS",
