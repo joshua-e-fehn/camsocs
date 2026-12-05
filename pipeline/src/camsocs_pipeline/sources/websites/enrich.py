@@ -51,6 +51,12 @@ website and/or a Linktree:
    ``noai``) is overridden for a society's own pages (D3), and the page's
    `sources` row says ``ai_optout_override:society``. talks.cam and tbc.xyz
    never reach the model.
+   With the pages go at most two of the society's own **documents**: PDFs
+   its pages link inside the site's scope (a constitution, a handbook, a
+   freshers' guide), read when they have a text layer within the size caps,
+   each a page of kind ``document:<kind>`` with a record of its own; what
+   each may give is ruled in `documents` (a constitution only its
+   membership rules, a dated document no dated field).
    The society's SU profile text (short and long description, as the SU
    harvest staged it) is read in a call of its own when it has a cue
    (`SU_CUES`) and the SU's AI opt-outs allow it, never beside the site's
@@ -108,6 +114,7 @@ from camsocs_pipeline.extract.dating import page_dating
 from camsocs_pipeline.extract.evidence import EvidenceMatch, check_quote
 from camsocs_pipeline.extract.llm import LLMClient
 from camsocs_pipeline.extract.org import (
+    DOCUMENT_CONTEXT,
     PROMPT_VERSION,
     PromptPage,
     extract_org,
@@ -156,6 +163,14 @@ from camsocs_pipeline.sources.websites.discover import (
     in_scope,
     registrable_domain,
     site_base,
+)
+from camsocs_pipeline.sources.websites.documents import (
+    allowed_fields,
+    choose_documents,
+    document_dated,
+    document_kind,
+    is_document,
+    read_document,
 )
 from camsocs_pipeline.sources.websites.links import (
     CONTACT_TEXT,
@@ -874,13 +889,16 @@ class Enricher:
 
         if self.llm is None:
             return
+        site_purpose = SOCIETY_WEBSITE.bound_to(fetched[0].url)
+        # The society's own documents its pages link (a constitution, a
+        # handbook): read by the model only, so fetched only when there is one.
+        documents = self._documents(target, fetched, buckets, result, also, site_purpose)
         # §14: a page reaches the model only if its host lets AI read it (no
         # AI crawler disallowed from that URL, no `ai-input=no`) and the page
         # itself does not say `noai` — or the D3 society override lifts that
         # opt-out, which its `sources` row then records. Checked per page.
         ai_pages = []
-        site_purpose = SOCIETY_WEBSITE.bound_to(fetched[0].url)
-        for item in fetched:
+        for item in [*fetched, *documents]:
             reading = ai_reading(self.client, item.page, site_purpose)
             if reading == "refused":
                 continue
@@ -893,12 +911,41 @@ class Enricher:
                 f"{target.key}: robots.txt keeps AI agents out — read without the LLM"
             )
             return
-        if len(ai_pages) < len(fetched):
+        if len(ai_pages) < len(fetched) + len(documents):
             result.notes.append(
-                f"{target.key}: {len(fetched) - len(ai_pages)} page(s) keep AI out — "
-                "read without the LLM"
+                f"{target.key}: {len(fetched) + len(documents) - len(ai_pages)} page(s) keep "
+                "AI out — read without the LLM"
             )
-        self._llm(target, ai_pages, buckets, found, result)
+        extra = [DOCUMENT_CONTEXT] if any(is_document(item.kind) for item in ai_pages) else []
+        self._llm(target, ai_pages, buckets, found, result, extra_context=extra)
+
+    def _documents(
+        self,
+        target: Target,
+        fetched: list[Fetched],
+        buckets: SiteRecords,
+        result: TargetResult,
+        also: tuple[str, ...],
+        purpose: FetchPurpose,
+    ) -> list[Fetched]:
+        """The society's own documents (`websites.documents`): the PDFs its
+        pages read link, in the site's scope, at most two, fetched like its
+        pages (robots, the D3 override, the cache) and read when they have a
+        text layer within the size caps. Each gets a record of its own."""
+        out: list[Fetched] = []
+        read_at = when(fetched[0].result)
+        for link in choose_documents(fetched, fetched[0].url, read_at, also=also):
+            document, skipped = read_document(self.client, link, purpose, fresh_for=FRESH_FOR)
+            if document is None:
+                result.notes.append(f"{target.key}: document {link.url} not read ({skipped})")
+                continue
+            if document.url in buckets.by_url:
+                continue  # the same file under another link
+            buckets.page(document)
+            out.append(document)
+            result.documents[document.url] = document_kind(document.kind)
+            result.stats.documents += 1
+        return out
 
     def _failing_since(self, url: str) -> datetime | None:
         """When the client's cache says `url` began failing (None if unknown)."""
@@ -2417,7 +2464,11 @@ def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
 
 
 def carry_forward(
-    current: Iterable[Observation], previous: Iterable[object], texts: Mapping[str, str]
+    current: Iterable[Observation],
+    previous: Iterable[object],
+    texts: Mapping[str, str],
+    *,
+    kinds: Mapping[str, str] | None = None,
 ) -> int:
     """Keep an earlier model reading the model left out this time, instead of
     restating it as not found, when it is still true of the page: this run's
@@ -2431,8 +2482,11 @@ def carry_forward(
     named audiences and genders, how often, a venue — never a judgement such
     as a category). An SU text that names a past academic
     year carries none of its dated fields, nor any value on a quote naming
-    one. The carried claim keeps its model and prompt version; its quote is
-    checked again. Only the latest earlier reading of each page and field
+    one; nor does a society's document (`kinds`: document URL → its kind,
+    `websites.documents`) carry a field it may not give, all dated ones on
+    a dated document, nor a value on a quote naming a past year. The
+    carried claim keeps its model and prompt version; its quote is checked
+    again. Only the latest earlier reading of each page and field
     counts, and only one made under the current prompt version: a reading a
     later run retracted (a ``not_found``), or one made under an older
     prompt the current one has since dropped, stays retracted. Returns how
@@ -2456,6 +2510,10 @@ def carry_forward(
         key = record.entity_key or ""
         text = texts[record.source_url]
         stale_su = record.source_type == SU_PROFILE and names_past_year(text, record.retrieved_at)
+        document = kinds.get(record.source_url) if kinds else None
+        dated_document = document is not None and document_dated(
+            record.source_url, text, record.retrieved_at
+        )
         for index, obs in enumerate(record.fields):
             if (
                 obs.method != "llm"
@@ -2476,6 +2534,11 @@ def carry_forward(
                 continue
             if stale_su and (
                 obs.field in SU_DATED_FIELDS
+                or names_past_year(before.evidence_quote, record.retrieved_at)
+            ):
+                continue
+            if document is not None and (
+                obs.field not in allowed_fields(document, dated_document)
                 or names_past_year(before.evidence_quote, record.retrieved_at)
             ):
                 continue
@@ -2501,6 +2564,7 @@ def restate_readings(
     previous: Iterable[object],
     *,
     texts: Mapping[str, str] | None = None,
+    documents: Mapping[str, str] | None = None,
 ) -> int:
     """Append to this run's page observations a ``missing`` / ``not_found``
     claim for every value an earlier run read off the same page for the same
@@ -2509,10 +2573,11 @@ def restate_readings(
     (the pages' text as the model read them this run), an earlier model
     reading that is still true of its page is first carried forward
     (`carry_forward`) rather than restated. Returns how many claims were
-    added or carried."""
+    added or carried. `documents`: the documents read this run and their
+    kinds (`carry_forward`)."""
     current = list(current)
     previous = list(previous)
-    carried = carry_forward(current, previous, texts) if texts else 0
+    carried = carry_forward(current, previous, texts, kinds=documents) if texts else 0
     pages: dict[tuple[str, str], Observation] = {}
     for record in current:
         if record.entity_key and _read_again(record):
