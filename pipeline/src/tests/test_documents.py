@@ -25,7 +25,7 @@ from camsocs_pipeline.sources.websites.documents import (
     reflow,
 )
 from camsocs_pipeline.sources.websites.enrich import Enricher, Target, carry_forward
-from camsocs_pipeline.sources.websites.mapping import ExtractionMapper
+from camsocs_pipeline.sources.websites.mapping import ExtractionMapper, quote_names_someone
 from camsocs_pipeline.sources.websites.page import Link, Page
 from camsocs_pipeline.sources.websites.site import Fetched, SiteRecords, TargetResult
 from tests.fakes import FakeLLM, make_pdf, make_pdf_pages
@@ -720,6 +720,77 @@ def test_a_documents_quote_naming_an_officer_is_never_stored() -> None:
         stored = [obs.evidence_quote for r in buckets.records for obs in r.fields]
         assert not any("Florrie" in (q or "") for q in stored)
         assert (found.value is True) is quote.startswith("No experience"), quote
+
+
+def test_a_constitutions_capitalised_terms_name_no_one() -> None:
+    # Review 2026-12-05: real constitutions' membership clauses, refused
+    # because "Senior", "Council" or "Statute" stood near "Tutors" or "by".
+    for quote, own in (
+        (
+            "Associate membership may be granted at the discretion of the MCR Committee and "
+            "approved by the Postgraduate and Senior Tutors of the College.",
+            ("St", "Catharine", "MCR"),
+        ),
+        (
+            "The Robinson College Students' Association (RCSA) shall be the association of "
+            "resident junior members recognised by College Council under Statute XLI.",
+            ("Robinson", "College", "Students", "Association", "rcsa"),
+        ),
+        (
+            "PBC accepts the policy and procedure relating to Child Protection, as set out by "
+            "British Rowing, and requires all members to accept them as a condition of "
+            "membership.",
+            (),
+        ),
+        (
+            "Honorary Membership may be granted by a General Meeting to former Junior Treasurers.",
+            (),
+        ),
+        ("Ordinary Members shall be all students of Trinity Hall.", ()),
+        ("Membership is open to all members of St John's College.", ()),
+    ):
+        assert not quote_names_someone(quote, own_words=own), quote
+        assert not quote_names_someone(quote), quote
+
+
+def test_a_handbooks_credit_or_payee_names_someone() -> None:
+    # Review 2026-12-05: a handbook's credit line with no role word of its
+    # own, and names after "payable to", "with" or "thanks to".
+    for quote in (
+        "Saakshi Bhat, Sponsorship Exec",
+        "Join as many societies as you can! Saakshi Bhat, Sponsorship Exec",
+        "Kriti Khanna, Treasurer",
+        "Ali Khan, Head of Outreach",
+        "Membership is £10 a year, payable to Anna Kowalski.",
+        "Lessons with Maria Gonzalez on Saturdays, beginners welcome.",
+        "Thanks to Hannah Lee for organising.",
+        "Membership is approved by Jane Example each year.",
+        "Anna is our President.",
+        "The Secretary for the year is Jane Example, who keeps the register of members.",
+    ):
+        assert quote_names_someone(quote), quote
+
+
+def test_a_constitutions_associate_membership_clause_is_kept() -> None:
+    clause = (
+        "Associate membership may be granted at the discretion of the Committee and approved "
+        "by the Postgraduate and Senior Tutors of the College."
+    )
+    reply = {
+        "membership": {
+            "eligibility": "Associate membership needs the Senior Tutor's approval.",
+            "evidence_quote": clause,
+        },
+    }
+    buckets, _ = map_reply(reply, {"constitution": [*CONSTITUTION, clause]})
+    membership = fields_at(buckets, f"{SITE}/files/constitution.pdf")["membership"]
+    assert membership.value["eligibility"].startswith("Associate membership")
+    # A handbook's credit line is still never stored.
+    credit = "Join as many societies as you can! Saakshi Bhat, Sponsorship Exec"
+    reply = {"beginner_friendly": {"value": True, "evidence_quote": credit}}
+    buckets, _ = map_reply(reply, {"novices": ["Novice guide", credit, *FILLER]})
+    stored = [obs.evidence_quote for r in buckets.records for obs in r.fields]
+    assert not any("Saakshi" in (q or "") for q in stored)
 
 
 def test_a_loosely_quoted_value_obeys_the_documents_rules() -> None:

@@ -243,6 +243,7 @@ REPLACEMENT_WORDS = frozenset(
     teachers tutor tutors trainer trainers player players singer singers dancer dancers
     actor actors musician musicians writer author staff volunteer volunteers
     vice-president co-president vice-captain vice-chair co-chair head lead men women
+    exec execs
     """.split()  # noqa: SIM905 (a word list reads better as text)
 )
 
@@ -250,7 +251,7 @@ _ROLE_HEAD = (
     r"president|chair(?:person|man|woman)?|secretary|treasurer|captain|officer|"
     r"rep(?:resentative)?|co-?ordinator|convenor|convener|organi[sz]er|founder|director|"
     r"producer|editor(?:-in-chief)?|coach|manager|conductor|leader|webmaster|steward|"
-    r"librarian|archivist|ambassador|liaison|chaplain|instructor|tutor|trainer|"
+    r"librarian|archivist|ambassador|liaison|chaplain|instructor|tutor|trainer|exec|"
     r"committee member"
 )
 #: A role word, case-insensitive, with an optional prefix ("Vice-President").
@@ -260,11 +261,12 @@ _CONTACT = (
     r"get in touch with|write to|chat to|chat with)\b)"
 )
 #: A credit: whoever follows it is named for a part in a show or an event.
-_CREDIT = (
+_CREDIT_VERB = (
     r"(?i:\b(?:directed|produced|written|designed|choreographed|conducted|composed|devised|"
     r"adapted|starring|featuring|presented|performed|hosted|led|organised|organized)\b"
-    r"(?:[ \t]+by)?)|\b(?:[Bb]y|[Ff]t\.?|[Ff]eat\.?)(?=[ \t]+[A-ZÀ-ÖØ-Þ])"
+    r"(?:[ \t]+by)?)"
 )
+_CREDIT = rf"{_CREDIT_VERB}|\b(?:[Bb]y|[Ff]t\.?|[Ff]eat\.?)(?=[ \t]+[A-ZÀ-ÖØ-Þ])"
 _UPPER = "A-ZÀ-ÖØ-Þ"
 _LOWER = "a-zß-öø-ÿ"
 _HONORIFIC = r"(?:Mr|Mrs|Ms|Mx|Dr|Prof|Professor|Sir|Dame|Lord|Lady|Rev|Revd|Cllr)\.?"
@@ -858,29 +860,96 @@ def _risky(text: str, safe: set[str], keep: Sequence[str]) -> bool:
     return False
 
 
+#: Words a society's constitution capitalises that are no one's name: its
+#: bodies, offices, kinds of member and the University's statutes
+#: ("approved by the Postgraduate and Senior Tutors", "recognised by College
+#: Council under Statute XLI"). Safe for `names_someone` only.
+CONSTITUTION_WORDS = frozenset(
+    """
+    senior junior associate associates honorary ordinary life full council councils statute
+    statutes ordinance ordinances regent regents house proctor proctors tutor tutors
+    governing body bodies referendum referenda constitution article articles clause clauses
+    schedule schedules standing orders order bylaw bylaws amendment amendments resolution
+    resolutions quorum vote votes officers postgraduate fellows fellow master mistress
+    principal warden president presidents dean deans bursar bursars
+    i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx xxi xxii xxiii
+    xxiv xxv xxx xl xli xlii l motion motions matter matters agent agents returning
+    reserved substantive scheme schemes policy policies procedure procedures cycle budget
+    review reviews election elections ballot ballots executive extraordinary emergency
+    assembly minutes report reports accounts account grant grants finance finances
+    affiliates non-affiliates concerned safety protection code conduct complaint complaints
+    disciplinary appeal appeals panel board trustee trustees dinner section sections
+    webmaster webmasters steward stewards librarian archivist ambassador ambassadors liaison
+    chaplain shall should must notify responsible
+    """.split()  # noqa: SIM905 (a word list reads better as text)
+)
+#: Words after which a full name is a person paid, thanked or taught by
+#: ("payable to Anna Kowalski", "Lessons with Maria Gonzalez").
+_NAME_LEAD_IN = re.compile(
+    r"(?i:\b(?:payable|paid|pay|thanks|thank\s+you|grateful|given|sent|transfer)\s+to|"
+    r"\bwith|\bfrom|\bby|\bft\.?|\bfeat\.?|\bcourtesy\s+of|\bthanks|\bvia|\bc/o)[ \t]+$"
+)
+#: A full name then a comma and a title, closing its line ("Saakshi Bhat,
+#: Sponsorship Exec"): a committee list's or a handbook's credit.
+_NAME_COMMA_TITLE = re.compile(
+    rf"[ \t]*,[ \t]*[{_UPPER}][\w'’&-]*(?:[ \t]+(?:of|for|and|&|the)?[ \t]*[{_UPPER}][\w'’&-]*)"
+    rf"{{0,4}}[ \t]*\.?[ \t]*(?:\n|$)"
+)
+#: What puts a full name anywhere in its sentence under suspicion.
+_NAME_TRIGGER = re.compile(rf"{_ROLE}|{_CONTACT}|{_CREDIT_VERB}")
+#: A name, "is"/"was", then a role: "Anna is our President".
+_NAME_IS_ROLE = re.compile(
+    rf"(?<![\w'’])(?P<name>{_NAME})[ \t]+(?:is|was|will[ \t]+be|has[ \t]+been)[ \t]+"
+    rf"(?:our|the|this[ \t]+year'?s)[ \t]+(?:[\w'’-]+[ \t]+){{0,2}}?{_ROLE}"
+)
+
+
 def names_someone(text: str, private: Sequence[str] = (), safe: Iterable[str] = ()) -> bool:
-    """Whether `text` may name a private person, by rule alone (no model): it
-    names one of `private`, the fallback (`rule_redact`) would change or
-    withhold it, or a full name (two candidate words in a row) stands in a
-    sentence with a role word, a contact verb or a credit ("The Secretary
-    for the year is Jane Example", which `_risky` reads as too far from
-    its role). For a quote that must never be stored naming one: an
-    officer a society's constitution or handbook names (`websites.documents`)."""
+    """Whether `text` may name a private person, by rule alone (no model).
+    For a quote that must never be stored naming one: an officer a
+    society's constitution or handbook names (`websites.documents`). It
+    names one of `private`; or the fallback (`rule_redact`) removes a name
+    from it; or a name precedes "is our <role>"; or a full name (two
+    candidate words in a row) stands in a sentence with a role word, a
+    contact verb or a credit ("The Secretary for the year is Jane
+    Example"), after "payable to", "with", "thanks to" …, or before a comma
+    and a title closing its line ("Saakshi Bhat, Sponsorship Exec").
+
+    The fallback's withholding alone is no proof: it withholds any
+    capitalised word near "by" or a role word, and a constitution is full
+    of them ("approved by the Postgraduate and Senior Tutors"); the words
+    a constitution capitalises (`CONSTITUTION_WORDS`) are no one's name."""
     if not text or not text.strip():
         return False
     if any(contains_name(text, name) for name in private if name.strip()):
         return True
+    safe = [*safe, *CONSTITUTION_WORDS]
     redaction = rule_redact(RedactRequest(text, private=tuple(private), safe=tuple(safe)))
-    if redaction.text is None or redaction.redactions:
+    if redaction.redactions:
         return True
     words = {_norm_word(word) for word in safe}
+
+    def candidate(match: re.Match[str]) -> bool:
+        return _is_candidate(text, match.start(), match.end(), words, ())
+
+    for match in _NAME_IS_ROLE.finditer(text):
+        name = match.group("name")
+        offset = match.start("name")
+        if any(
+            _is_candidate(text, offset + word.start(), offset + word.end(), words, ())
+            for word in _WORD.finditer(name)
+        ):
+            return True
     tokens = list(_WORD.finditer(text))
     breaks = [match.end() for match in _SENTENCE_END.finditer(text)]
 
     def sentence(position: int) -> int:
         return sum(1 for end in breaks if end <= position)
 
-    triggers = {sentence(match.start()) for match in _RISK_TRIGGER.finditer(text)}
+    # A bare "by" counts only right before the name ("approved by Jane
+    # Example", `_NAME_LEAD_IN`): a constitution's sentences are full of
+    # "by" ("Child Protection, as set out by British Rowing").
+    triggers = {sentence(match.start()) for match in _NAME_TRIGGER.finditer(text)}
     # Runs of capitalised words, each ending in a word that may be a name:
     # "Jane Example", never "Lady Margaret Boat Club" (an organisation's
     # name ends in a known word) nor "the Lower Boats Captain".
@@ -893,12 +962,15 @@ def names_someone(text: str, private: Sequence[str] = (), safe: Iterable[str] = 
         ):
             run.append(token)
             continue
-        candidates = [_is_candidate(text, word.start(), word.end(), words, ()) for word in run]
         if (
             len(run) >= 2
-            and candidates[-1]
-            and candidates[-2]
-            and sentence(run[0].start()) in triggers
+            and candidate(run[-1])
+            and candidate(run[-2])
+            and (
+                sentence(run[0].start()) in triggers
+                or _NAME_LEAD_IN.search(text[: run[0].start()])
+                or _NAME_COMMA_TITLE.match(text, run[-1].end())
+            )
         ):
             return True
         run = [token] if token is not None and _CAPITALISED.fullmatch(token.group(0)) else []
