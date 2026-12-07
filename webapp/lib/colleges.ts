@@ -61,6 +61,20 @@ export type CollegeFormal = {
   /** The published student and guest price in pounds; null when none is. */
   priceGbp: FormalPrice | null
   bookingDeadline: string | null
+  /** Structured booking portal details (ENG-354): system, direct URL when public,
+   * login requirement and opening window when published. */
+  bookingPortal: FormalBookingPortal
+}
+
+export const BOOKING_SYSTEMS = ["upay", "college_portal", "college_intranet"] as const
+export type BookingSystem = (typeof BOOKING_SYSTEMS)[number]
+
+export type FormalBookingPortal = {
+  system: BookingSystem
+  name: string
+  url: string | null
+  login: string
+  opens: string | null
 }
 
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const
@@ -205,6 +219,10 @@ function toCollege(raw: RawCollege): CollegeInfo {
       })),
       nightsStatus: oneOf(NIGHTS_STATUSES, formal.nightsStatus, "nights status"),
       visitorRoute: oneOf(VISITOR_ROUTES, formal.visitorRoute, "visitor route"),
+      bookingPortal: {
+        ...formal.bookingPortal,
+        system: oneOf(BOOKING_SYSTEMS, formal.bookingPortal.system, "booking system"),
+      },
     },
   }
 }

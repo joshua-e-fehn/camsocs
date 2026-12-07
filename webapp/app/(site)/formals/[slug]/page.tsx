@@ -1,4 +1,4 @@
-import { ArrowRightIcon } from "lucide-react"
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -237,16 +237,74 @@ export default async function FormalCollegePage({ params }: Props) {
 
         <section id="booking" aria-labelledby="booking-title" className={SECTION}>
           <h2 id="booking-title" className={SECTION_HEAD}>
-            Booking and deadline
+            How to book &amp; deadline
           </h2>
+          <div className="flex flex-col gap-3 rounded-xl border bg-card/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-0.5">
+              <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                Booking system
+              </p>
+              <p className="font-medium">{formal.bookingPortal.name}</p>
+              <p className="text-sm text-muted-foreground">{formal.bookingPortal.login}</p>
+            </div>
+            {formal.bookingPortal.url ? (
+              <ExternalLink
+                href={formal.bookingPortal.url}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:self-center"
+              >
+                Open {formal.bookingPortal.system === "upay" ? "Upay" : "booking portal"}
+                <ArrowUpRightIcon aria-hidden className="size-4" />
+              </ExternalLink>
+            ) : (
+              <ExternalLink
+                href={formal.primarySourceUrl}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-lg border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 sm:self-center"
+              >
+                College formal hall page
+                <ArrowUpRightIcon aria-hidden className="size-4" />
+              </ExternalLink>
+            )}
+          </div>
           <dl className={FACTS}>
             <Fact label="How to book">{formal.bookingSummary}</Fact>
             {formal.booking && <Fact label="Booking">{formal.booking}</Fact>}
+            {formal.bookingPortal.opens && <Fact label="Opens">{formal.bookingPortal.opens}</Fact>}
             <Fact label="Deadline">{formal.bookingDeadline ?? "Not published."}</Fact>
             <Fact label="Guests">{formal.guestNote}</Fact>
             {formal.guests && <Fact label="Guest rules">{formal.guests}</Fact>}
             <Fact label="Main rule">{formal.rulesSummary}</Fact>
           </dl>
+          <ol className="grid gap-2.5 text-sm sm:grid-cols-3">
+            <li className="flex flex-col gap-1 rounded-xl border p-3.5">
+              <span className="font-mono text-xs text-muted-foreground uppercase">
+                1. {college.shortName} member
+              </span>
+              <span className="text-pretty">
+                Book yourself and any guests through {formal.bookingPortal.name}.
+              </span>
+            </li>
+            <li className="flex flex-col gap-1 rounded-xl border p-3.5">
+              <span className="font-mono text-xs text-muted-foreground uppercase">
+                2. Guest of a member
+              </span>
+              <span className="text-pretty">
+                Ask a {college.shortName} member to book your ticket with your name and dietary
+                needs.
+              </span>
+            </li>
+            <li className="flex flex-col gap-1 rounded-xl border p-3.5">
+              <span className="font-mono text-xs text-muted-foreground uppercase">
+                3. No host there
+              </span>
+              <span className="text-pretty">
+                Watch{" "}
+                <a href="#society-formals" className={LINK}>
+                  society formals at {college.shortName}
+                </a>{" "}
+                below, or join your own JCR/MCR’s swaps.
+              </span>
+            </li>
+          </ol>
           {formal.nightsGaps.length > 0 && (
             <p className="text-sm text-muted-foreground">
               Not published:{" "}
