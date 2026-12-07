@@ -348,6 +348,10 @@ export default async function FormalCollegePage({ params }: Props) {
             <Link href={`${FORMALS_PATH}#swaps`} className={LINK}>
               Formal swaps
             </Link>
+            {" · "}
+            <Link href="/formals/swaps" className={LINK}>
+              Guest-spot &amp; swap board (@cam.ac.uk)
+            </Link>
           </p>
         </section>
 
