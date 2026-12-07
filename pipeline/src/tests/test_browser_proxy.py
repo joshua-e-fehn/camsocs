@@ -214,3 +214,35 @@ def test_the_next_checked_address_is_tried_when_one_does_not_answer(origin) -> N
         proxy.close()
     assert answer.startswith(b"HTTP/1.1 200")
     assert len(seen) == 1
+
+
+def test_a_server_that_keeps_the_connection_is_answered_as_closing() -> None:
+    # The browser must not send its next request on this connection: the
+    # proxy would neither check nor answer it.
+    server = socket.create_server(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+
+    def serve() -> None:
+        conn, _ = server.accept()
+        conn.recv(65536)
+        conn.sendall(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n"
+            b"Keep-Alive: timeout=60\r\n\r\nok"
+        )
+        threading.Event().wait(3)  # keeps it open
+        conn.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    proxy = proxy_for({"society.example": ["127.0.0.1"]}, public={"127.0.0.1"})
+    try:
+        with socket.create_connection(("127.0.0.1", int(urlsplit(proxy.address).port or 0))) as c:
+            c.settimeout(5)
+            c.sendall(b"GET http://society.example:%d/ HTTP/1.1\r\n\r\n" % port)
+            answer = b""
+            while not answer.endswith(b"ok"):
+                answer += c.recv(4096)
+    finally:
+        proxy.close()
+        server.close()
+    head = answer.split(b"\r\n\r\n")[0].lower()
+    assert b"connection: close" in head and b"keep-alive" not in head

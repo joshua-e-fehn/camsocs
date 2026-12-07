@@ -132,17 +132,22 @@ _LOADING = re.compile(r"\bloading\b|please wait|\bfetching\b|one moment", re.IGN
 LOADING_TEXT = 600
 
 
-def complete_render(text: str, *, settled: bool) -> bool:
-    """Whether a render's parsed text is the page, not a skeleton: at least
-    `THIN_TEXT` characters; no "Loading…" notice in a short one; and,
-    when the network never went quiet, at least twice that. A skeleton read
+def complete_render(text: str, *, settled: bool, links: int = 0) -> bool:
+    """Whether a render's parsed text is the page, not a skeleton. Never
+    under `EMPTY_TEXT` characters, nor a short one with a "Loading…" notice.
+    A settled render (the network went quiet, or its text stopped changing)
+    is the page with `THIN_TEXT` characters or more than `THIN_LINKS` links
+    (a short page with its navigation drawn: an events page whose events are
+    an embed); an unsettled one only with twice `THIN_TEXT`. A skeleton read
     as the page would retract what earlier runs read there."""
     text = text.strip()
-    if len(text) < THIN_TEXT:
+    if len(text) < EMPTY_TEXT:
         return False
     if len(text) < LOADING_TEXT and _LOADING.search(text):
         return False
-    return settled or len(text) >= 2 * THIN_TEXT
+    if settled:
+        return len(text) >= THIN_TEXT or links > THIN_LINKS
+    return len(text) >= 2 * THIN_TEXT
 
 
 def host_refusal(url: str) -> str | None:

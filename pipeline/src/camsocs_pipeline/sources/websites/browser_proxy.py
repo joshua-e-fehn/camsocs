@@ -199,7 +199,34 @@ def _read_more(client: socket.socket, count: int) -> bytes:
 
 
 def _relay(source: socket.socket, target: socket.socket) -> None:
-    """Copy `source` to `target` until `source` closes or sits idle."""
+    """Copy a response from `source` to `target` until `source` closes or
+    sits idle, its head saying ``Connection: close``: the browser never
+    sends a next request on this connection, even when the server would
+    keep it alive (it would be neither checked nor answered)."""
+    data = b""
+    while b"\r\n\r\n" not in data and len(data) <= MAX_HEAD:
+        try:
+            chunk = source.recv(65536)
+        except OSError:
+            chunk = b""
+        if not chunk:
+            if data:
+                target.sendall(data)
+            return
+        data += chunk
+    head, sep, rest = data.partition(b"\r\n\r\n")
+    if sep:
+        lines = [
+            line
+            for line in head.split(b"\r\n")
+            if line.split(b":", 1)[0].strip().lower() not in _HOP_HEADERS
+        ]
+        data = b"\r\n".join([*lines, b"Connection: close", b"Proxy-Connection: close"])
+        data += b"\r\n\r\n" + rest
+    try:
+        target.sendall(data)
+    except OSError:
+        return
     while True:
         try:
             data = source.recv(65536)

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
@@ -503,3 +504,50 @@ def test_only_addresses_written_in_plain_text_somewhere_count_as_plain() -> None
     assert plain_addresses(html, [bundle, decoded]) == {"hello@quokka.example"}
     assert plain_addresses(html, []) == set()
     assert plain_addresses("<p>no address</p>", [bundle]) == set()
+
+
+# -- verification of the second review (2026-12-07) ------------------------------------------------
+
+
+def test_a_short_settled_page_with_its_navigation_drawn_is_complete() -> None:
+    events = "Upcoming Events. Browse and register for our community events. Contact us."
+    assert complete_render(events, settled=True, links=24)
+    assert not complete_render(events, settled=False, links=24)
+    assert not complete_render("Menu", settled=True, links=24)
+    assert not complete_render("Loading… Home About Events Join", settled=True, links=24)
+
+
+def test_an_address_inside_a_longer_one_is_not_written_in_plain_text() -> None:
+    from camsocs_pipeline.sources.websites.render_worker import plain_addresses
+
+    html = "<p>president@soc.example vicepresident@soc.example info@soc.org</p>"
+    bundle = b'["vicepresident@soc.example", "info@soc.org.uk"]'
+    assert plain_addresses(html, [bundle]) == {"vicepresident@soc.example"}
+
+
+def test_a_decoded_address_is_withheld_from_the_rendered_html() -> None:
+    from camsocs_pipeline.sources.websites.render_worker import WITHHELD, withhold_decoded
+
+    html = "<p>Write to hello@soc.example or President@Soc.example</p>"
+    out = withhold_decoded(html, {"hello@soc.example"})
+    assert "hello@soc.example" in out and "president@" not in out.lower()
+    assert WITHHELD in out
+
+
+def test_a_decoded_address_reaches_neither_the_text_nor_the_structured_data(
+    tmp_path: Path, net
+) -> None:
+    app = APP.replace(
+        "</main>",
+        "<p>Treasurer: treasurer@quokka.example</p></main>"
+        '<script type="application/ld+json">{"@context": "https://schema.org", '
+        '"@type": "Organization", "name": "Quokka Society", '
+        '"email": "mailto:president@quokka.example"}</script>',
+    )
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    with renderer(tmp_path, FakeBrowser({"https://quokka.example/": app}, decoded=True)) as r:
+        page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
+    assert page.rendered and page.page is not None
+    assert "@quokka.example" not in page.page.text
+    assert "president@" not in json.dumps(page.page.structured)

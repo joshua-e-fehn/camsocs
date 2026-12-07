@@ -672,6 +672,25 @@ def _fetch(
     return fetched
 
 
+_RENDERED_ADDRESS = re.compile(
+    r"(?<![a-z0-9._%+-])[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.IGNORECASE
+)
+
+
+def _without_addresses(value: Any, kept: set[str]) -> Any:
+    """`value` (structured data) with every address not in `kept` dropped:
+    strings holding one become empty."""
+    if isinstance(value, dict):
+        return {key: _without_addresses(item, kept) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_without_addresses(item, kept) for item in value]
+    if isinstance(value, str) and any(
+        m.group(0).lower() not in kept for m in _RENDERED_ADDRESS.finditer(value)
+    ):
+        return ""
+    return value
+
+
 def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> None:
     """Read an app-shell page as the browser renders it (`render.py`), in its
     host's turn. A page that does not render, leaves its host, or renders
@@ -689,7 +708,7 @@ def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> Non
     if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
         page = parse_page(rendered.final_url, rendered.html)
         if len(page.text) <= len(served.text) or not complete_render(
-            page.text, settled=rendered.settled
+            page.text, settled=rendered.settled, links=len(page.links)
         ):
             page = None
     if page is None or rendered is None:
@@ -706,6 +725,14 @@ def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> Non
     page.main_emails = [e for e in page.main_emails if e in kept]
     page.attributed_emails = [e for e in page.attributed_emails if e in kept]
     page.obfuscated_emails = max(page.obfuscated_emails, served.obfuscated_emails)
+    # Nor in what the model reads, or the page's structured data.
+    page.text = _RENDERED_ADDRESS.sub(
+        lambda m: m.group(0) if m.group(0).lower() in kept else "[email withheld]", page.text
+    )
+    page.structured = {
+        syntax: [_without_addresses(item, kept) for item in items]
+        for syntax, items in page.structured.items()
+    }
     fetched.page = page
     fetched.rendered = True
 
