@@ -111,6 +111,8 @@ class Fetched:
     words: str = ""
     #: The page was read as a headless browser rendered it (`render.py`).
     rendered: bool = False
+    #: The page is an app's shell that did not render: not read this run.
+    render_failed: bool = False
 
     @property
     def url(self) -> str:

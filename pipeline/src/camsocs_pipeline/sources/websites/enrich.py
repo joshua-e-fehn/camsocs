@@ -668,16 +668,38 @@ def _fetch(
     if _is_html(result):
         fetched.page = parse_page(fetched.url, result.text)
         if renderer is not None and needs_rendering(result, fetched.page):
-            rendered = renderer.render(fetched.url)
-            if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
-                page = parse_page(rendered.final_url, rendered.html)
-                if len(page.text) > len(fetched.page.text):
-                    # Read at the URL fetched (the app's own routing may
-                    # rewrite it): the record stays the page's.
-                    page.url = fetched.url
-                    fetched.page = page
-                    fetched.rendered = True
+            _rendered(client, renderer, fetched)
     return fetched
+
+
+def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> None:
+    """Read an app-shell page as the browser renders it (`render.py`), in its
+    host's turn. A page that does not render, or renders to no more text, or
+    leaves its host, is not read this run (`Fetched.render_failed`): its
+    shell would read as a page that says nothing and retract what earlier
+    runs read there. Addresses the served page hid from harvesters are never
+    read off the render, whose scripts may have decoded them (AGENTS.md)."""
+    served = fetched.page
+    assert served is not None
+    rendered = renderer.render(fetched.url, paced=lambda: client.paced(fetched.url))
+    page = None
+    if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
+        page = parse_page(rendered.final_url, rendered.html)
+    if page is None or len(page.text) <= len(served.text):
+        fetched.page = None
+        fetched.render_failed = True
+        return
+    # Read at the URL fetched (the app's own routing may rewrite it): the
+    # record stays the page's.
+    page.url = fetched.url
+    if served.obfuscated_emails:
+        kept = set(served.emails)
+        page.emails = [e for e in page.emails if e in kept]
+        page.main_emails = [e for e in page.main_emails if e in kept]
+        page.attributed_emails = [e for e in page.attributed_emails if e in kept]
+        page.obfuscated_emails = max(page.obfuscated_emails, served.obfuscated_emails)
+    fetched.page = page
+    fetched.rendered = True
 
 
 # --- per-organisation result -----------------------------------------------------------------
@@ -823,6 +845,11 @@ class Enricher:
         home_record.internal["website_health"] = self._health(
             home, home.page.platform if home.page else None
         )
+        if home.render_failed:
+            # An app's shell that did not render: not read this run, so
+            # what earlier runs read on the site stands.
+            result.notes.append(f"{target.key}: {home.url} needs a browser and did not render")
+            return
         if home.page is None:
             result.stats.unreachable += 1
             what = "unreachable" if outcome == "disallowed_by_robots" else outcome

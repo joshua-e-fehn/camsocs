@@ -6,15 +6,15 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
-
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
-from camsocs_pipeline.sources.websites import render as render_module
 from camsocs_pipeline.sources.websites.enrich import Enricher, Target, _fetch
 from camsocs_pipeline.sources.websites.page import parse_page
 from camsocs_pipeline.sources.websites.render import (
     RENDERED_NOTE,
+    BrowserUnavailable,
     Renderer,
+    RenderFailed,
+    blocked_resource,
     needs_rendering,
     request_refusal,
 )
@@ -60,11 +60,12 @@ class FakeBrowser:
         self.final = final or {}
         self.opened: list[str] = []
 
-    def __call__(self, url: str, user_agent: str, refusal) -> tuple[str, str]:
+    def __call__(self, url: str, user_agent: str, proxy: str) -> tuple[str, str]:
         assert user_agent == UA
+        assert proxy.startswith("http://127.0.0.1:")
         self.opened.append(url)
         if url not in self.pages:
-            raise TimeoutError(f"{url} did not load")
+            raise RenderFailed(f"{url} timed out")
         return self.final.get(url, url), self.pages[url]
 
 
@@ -168,18 +169,41 @@ def test_a_render_that_ends_on_a_refused_host_is_dropped(tmp_path: Path) -> None
         assert r.failed == 1
 
 
-def test_without_a_browser_rendering_is_off_and_never_waits(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    class Missing:
-        def __init__(self, _user_agent: str) -> None:
-            raise render_module._Unavailable("Playwright is not installed")
+def test_without_a_browser_rendering_is_off_and_never_waits(tmp_path: Path) -> None:
+    calls: list[str] = []
 
-    monkeypatch.setattr(render_module, "_PlaywrightSession", Missing)
-    with Renderer(user_agent=UA, cache_dir=tmp_path, resolve=public) as r:
+    def missing(url: str, _user_agent: str, _proxy: str) -> tuple[str, str]:
+        calls.append(url)
+        raise BrowserUnavailable("Chromium did not start: Executable doesn't exist")
+
+    with Renderer(user_agent=UA, cache_dir=tmp_path, browse=missing, resolve=public) as r:
         assert r.render("https://quokka.example/") is None
-        assert r.unavailable is not None and "Playwright" in r.unavailable
+        assert r.unavailable is not None and "Chromium" in r.unavailable
         assert r.render("https://quokka.example/other") is None
+    assert calls == ["https://quokka.example/"]
+
+
+def test_a_malformed_cache_entry_is_rendered_again(tmp_path: Path) -> None:
+    browser = FakeBrowser({"https://quokka.example/": APP})
+    with renderer(tmp_path, browser) as r:
+        assert r.render("https://quokka.example/") is not None
+        path = r._cache_path("https://quokka.example/")
+        assert path is not None
+        path.write_text('{"rendered_at": null, "html": 3}')
+        assert r.render("https://quokka.example/") is not None
+    assert len(browser.opened) == 2
+
+
+def test_images_fonts_and_cloudflares_email_decoder_are_never_loaded() -> None:
+    assert blocked_resource("image", "https://quokka.example/logo.png")
+    assert blocked_resource("font", "https://fonts.example/a.woff2")
+    assert blocked_resource(
+        "script",
+        "https://quokka.example/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+    )
+    assert blocked_resource("script", "https://connect.facebook.net/en_GB/sdk.js")
+    assert not blocked_resource("script", "https://quokka.example/assets/index.js")
+    assert not blocked_resource("xhr", "https://api.quokka.example/events")
 
 
 # -- the website reader -------------------------------------------------------------------------
@@ -226,6 +250,43 @@ def test_a_render_that_leaves_the_site_is_not_read(tmp_path: Path, net) -> None:
     with renderer(tmp_path, browser) as r:
         page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
     assert not page.rendered
+    assert page.render_failed and page.page is None
+
+
+def test_a_shell_that_does_not_render_is_not_read_this_run(tmp_path: Path, net) -> None:
+    # Read as served, the empty shell would retract what last week's render
+    # read; not read, those readings stand.
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    with renderer(tmp_path, FakeBrowser({})) as r:
+        result = Enricher(polite(tmp_path), None, renderer=r).enrich(
+            Target(key="org-quokka", name="Quokka Society", website="https://quokka.example/")
+        )
+    (home,) = result.website
+    assert home.fields == []
+    assert any("did not render" in note for note in result.notes)
+    assert not result.website_dead
+
+
+def test_rendering_off_reads_the_shell_as_served(tmp_path: Path, net) -> None:
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    page = _fetch(polite(tmp_path), "home", "https://quokka.example/")
+    assert page.page is not None and not page.rendered and not page.render_failed
+
+
+def test_addresses_a_page_hides_are_not_read_off_its_render(tmp_path: Path, net) -> None:
+    hidden = SHELL.replace(
+        '<div id="root"></div>',
+        '<div id="root"></div>'
+        '<a href="/cdn-cgi/l/email-protection#1234">[email&#160;protected]</a>',
+    )
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=hidden)
+    with renderer(tmp_path, FakeBrowser({"https://quokka.example/": APP})) as r:
+        page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
+    assert page.rendered and page.page is not None
+    assert page.page.emails == [] and page.page.obfuscated_emails >= 1
 
 
 def test_a_rendered_site_is_read_and_its_sources_row_says_so(tmp_path: Path, net) -> None:

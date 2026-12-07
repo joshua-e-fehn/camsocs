@@ -7,17 +7,21 @@ a headless Chromium and its rendered DOM is parsed instead (`needs_rendering`).
 
 The browser only ever opens a page the `PoliteClient` already fetched for the
 society purpose (robots.txt, never-fetched hosts and public-address checks
-held there). Inside the browser every request is checked again: never-fetched
-hosts (social networks), talks.cam / tbc.xyz and non-public addresses are
-refused, and images, media and fonts are not loaded. Cookies and storage are
-never kept between pages (a fresh context per page), and the client's
-User-Agent is sent.
+held there), in the client's turn for its host (`PoliteClient.paced`). Every
+connection the browser makes goes through a local proxy that checks it
+(`browser_proxy.py`: every redirect hop and WebSocket too, each host resolved
+once and only to public addresses): never-fetched hosts and the social
+networks' CDNs, talks.cam / tbc.xyz and non-public addresses are refused.
+Images, media, fonts and Cloudflare's email-decoding script are not loaded.
+Each page is rendered by a process of its own (`render_worker.py`) with a
+fresh browser — no cookies or storage kept — and killed when its time is up.
 
 Renders are cached beside the client's copies (``<host>/<sha256(url)>.rendered``)
 and reused while fresh, so a weekly run opens each app once.
 
-The browser is optional: without Playwright or its Chromium the renderer
-reports itself unavailable once and pages are read as served.
+With rendering on, a page that needs it and does not render (the browser
+is missing or the page timed out) is not read this run, so what earlier runs
+read on it stands; with it off (``CAMSOCS_RENDER=0``) pages are read as served.
 """
 
 from __future__ import annotations
@@ -26,11 +30,14 @@ import contextlib
 import hashlib
 import json
 import logging
-import queue
+import os
 import re
+import signal
+import subprocess
+import sys
 import threading
 from collections.abc import Callable
-from concurrent.futures import Future
+from contextlib import AbstractContextManager as ContextManager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,6 +46,7 @@ from urllib.parse import urlsplit
 
 from camsocs_pipeline.sources.base import RESOLVE, FetchResult, Resolver, address_refusal
 from camsocs_pipeline.sources.policy import never_fetched, never_overridden
+from camsocs_pipeline.sources.websites.browser_proxy import FilteringProxy
 from camsocs_pipeline.sources.websites.page import Page
 
 logger = logging.getLogger(__name__)
@@ -67,10 +75,14 @@ NAVIGATION_TIMEOUT_MS = 25_000
 SETTLE_TIMEOUT_MS = 8_000
 #: A render is reused for as long as the client's copies (`enrich.FRESH_FOR`).
 RENDER_FRESH_FOR = timedelta(days=6)
-#: How long a caller waits for its render (pages queue behind each other).
-RENDER_WAIT_SECONDS = 180
+#: The most one render may take, browser start included; then it is killed.
+RENDER_TIMEOUT_SECONDS = 60
+#: Renders at once (each is a Chromium of its own).
+MAX_RENDERS = 2
 #: Resource types never loaded: they add nothing to the text.
 _SKIPPED_RESOURCES = frozenset({"image", "media", "font"})
+#: Cloudflare's script that decodes the addresses its email protection hides.
+_EMAIL_DECODER = re.compile(r"/cdn-cgi/scripts/[^?#]*email-decode", re.IGNORECASE)
 #: The note on a rendered page's `sources` row.
 RENDERED_NOTE = "rendered with a headless browser (the page builds its text with JavaScript)"
 
@@ -107,8 +119,9 @@ SOCIAL_HOSTS = (
 )
 
 
-def request_refusal(url: str, resolve: Resolver = RESOLVE) -> str | None:
-    """Why the browser may not make a request for `url`, or None."""
+def host_refusal(url: str) -> str | None:
+    """Why the browser may not make a request for `url` whatever its host's
+    addresses, or None."""
     parts = urlsplit(url)
     if parts.scheme in ("data", "blob", "about"):
         return None
@@ -122,7 +135,23 @@ def request_refusal(url: str, resolve: Resolver = RESOLVE) -> str | None:
         return "a social network: never loaded"
     if never_overridden(url):
         return "never read for a society page"
-    return address_refusal(url, resolve)
+    return None
+
+
+def request_refusal(url: str, resolve: Resolver = RESOLVE) -> str | None:
+    """`host_refusal`, then the public-address check (`address_refusal`)."""
+    if urlsplit(url).scheme in ("data", "blob", "about"):
+        return None
+    return host_refusal(url) or address_refusal(url, resolve)
+
+
+def blocked_resource(resource_type: str, url: str) -> bool:
+    """Whether the browser skips a request outright: an image, media or font,
+    Cloudflare's email decoder, or a host `host_refusal` refuses (the proxy
+    would refuse it too; this spares the connection)."""
+    if resource_type in _SKIPPED_RESOURCES or _EMAIL_DECODER.search(url):
+        return True
+    return urlsplit(url).scheme in ("http", "https") and host_refusal(url) is not None
 
 
 @dataclass(frozen=True)
@@ -136,38 +165,60 @@ class Rendered:
     from_cache: bool = False
 
 
-class _Host:
-    """Refusals, once per origin (the browser asks for many resources)."""
-
-    def __init__(self, resolve: Resolver) -> None:
-        self._resolve = resolve
-        self._seen: dict[str, str | None] = {}
-        self._lock = threading.Lock()
-
-    def refusal(self, url: str) -> str | None:
-        parts = urlsplit(url)
-        if parts.scheme not in ("http", "https"):
-            return request_refusal(url, self._resolve)
-        origin = f"{parts.scheme}://{parts.netloc.lower()}"
-        with self._lock:
-            if origin in self._seen:
-                return self._seen[origin]
-        refused = request_refusal(url, self._resolve)
-        with self._lock:
-            self._seen[origin] = refused
-        return refused
+class RenderFailed(Exception):
+    """One page did not render (it timed out, its browser crashed)."""
 
 
-#: Opens `url` with the given User-Agent and request filter, returns
-#: (final URL, HTML). The default drives Playwright's Chromium; tests pass
-#: their own.
-Browse = Callable[[str, str, Callable[[str], str | None]], tuple[str, str]]
+class BrowserUnavailable(Exception):
+    """No page can render: Playwright or its Chromium is missing."""
+
+
+#: Renders `url` with the given User-Agent through the proxy at the given
+#: address; returns (final URL, HTML). The default runs `render_worker` in a
+#: process of its own; tests pass their own.
+Browse = Callable[[str, str, str], tuple[str, str]]
+
+
+def browse_in_subprocess(url: str, user_agent: str, proxy: str) -> tuple[str, str]:
+    """`render_worker` for one page, killed (with its browser) after
+    `RENDER_TIMEOUT_SECONDS`."""
+    request = json.dumps({"url": url, "user_agent": user_agent, "proxy": proxy})
+    process = subprocess.Popen(
+        [sys.executable, "-m", "camsocs_pipeline.sources.websites.render_worker"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        out, _ = process.communicate(request.encode(), timeout=RENDER_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        _kill_group(process)
+        raise RenderFailed(f"timed out after {RENDER_TIMEOUT_SECONDS} s") from error
+    finally:
+        # The browser's own processes, whatever the worker left behind.
+        _kill_group(process)
+    try:
+        answer = json.loads(out or b"{}")
+    except ValueError as error:
+        raise RenderFailed(f"worker exited {process.returncode} without an answer") from error
+    if "html" in answer:
+        return str(answer["final_url"]), str(answer["html"])
+    if answer.get("unavailable"):
+        raise BrowserUnavailable(answer.get("error") or "no browser")
+    raise RenderFailed(answer.get("error") or f"worker exited {process.returncode}")
+
+
+def _kill_group(process: subprocess.Popen[bytes]) -> None:
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=5)
 
 
 class Renderer:
-    """Renders app-shell pages in one headless Chromium. Thread-safe: every
-    render runs on the renderer's own thread (Playwright's sync API is bound
-    to the thread that started it), one page at a time."""
+    """Renders app-shell pages, at most `MAX_RENDERS` at once, each in a
+    process of its own behind the filtering proxy. Thread-safe."""
 
     def __init__(
         self,
@@ -180,12 +231,12 @@ class Renderer:
     ) -> None:
         self.user_agent = user_agent
         self.cache_dir = cache_dir
-        self._browse = browse
-        self._hosts = _Host(resolve)
+        self._browse = browse or browse_in_subprocess
+        self._resolve = resolve
         self._now = now
-        self._jobs: queue.Queue[tuple[str, Future[tuple[str, str]]] | None] = queue.Queue()
-        self._thread: threading.Thread | None = None
-        self._start_lock = threading.Lock()
+        self._slots = threading.BoundedSemaphore(MAX_RENDERS)
+        self._lock = threading.Lock()
+        self._proxy: FilteringProxy | None = None
         self._unavailable: str | None = None
         self.rendered = 0
         self.failed = 0
@@ -199,91 +250,70 @@ class Renderer:
         self.close()
 
     def close(self) -> None:
-        if self._thread is not None:
-            self._jobs.put(None)
-            self._thread.join(timeout=30)
-            self._thread = None
+        with self._lock:
+            if self._proxy is not None:
+                self._proxy.close()
+                self._proxy = None
 
     @property
     def unavailable(self) -> str | None:
         """Why no page can be rendered (no Playwright, no Chromium), once known."""
         return self._unavailable
 
+    @property
+    def refused_hosts(self) -> dict[str, str]:
+        """Hosts the proxy refused the browser, and why."""
+        return dict(self._proxy.refused) if self._proxy is not None else {}
+
     # -- rendering -------------------------------------------------------------
 
-    def render(self, url: str) -> Rendered | None:
+    def render(
+        self, url: str, paced: Callable[[], ContextManager[object]] | None = None
+    ) -> Rendered | None:
         """`url` rendered, from the cache while fresh; None when the browser
-        is unavailable, the page is refused or it fails to load."""
+        is unavailable, the page is refused or it fails to render. `paced`:
+        the host's turn to hold while the browser visits (`PoliteClient.paced`)."""
         cached = self._cached(url)
         if cached is not None:
             return cached
-        refused = self._hosts.refusal(url)
+        if self._unavailable is not None:
+            return None
+        refused = request_refusal(url, self._resolve)
         if refused is not None:
             logger.info("not rendered: %s (%s)", url, refused)
             return None
-        future: Future[tuple[str, str]] = Future()
-        with self._start_lock:
-            # Under the lock that `_drain` holds: a job is never queued after
-            # the thread has given up.
+        proxy = self._proxy_address()
+        with self._slots, paced() if paced is not None else contextlib.nullcontext():
             if self._unavailable is not None:
                 return None
-            if self._thread is None:
-                self._thread = threading.Thread(
-                    target=self._run, name="camsocs-renderer", daemon=True
-                )
-                self._thread.start()
-            self._jobs.put((url, future))
-        try:
-            final_url, html = future.result(timeout=RENDER_WAIT_SECONDS)
-        except _Unavailable:
+            try:
+                final_url, html = self._browse(url, self.user_agent, proxy)
+            except BrowserUnavailable as error:
+                with self._lock:
+                    if self._unavailable is None:
+                        self._unavailable = str(error)
+                        logger.warning("headless rendering unavailable: %s", error)
+                return None
+            except Exception as error:
+                with self._lock:
+                    self.failed += 1
+                logger.warning("rendering %s failed: %s", url, error)
+                return None
+        if host_refusal(final_url) is not None:
+            with self._lock:
+                self.failed += 1
             return None
-        except Exception as error:
-            self.failed += 1
-            logger.warning("rendering %s failed: %s", url, error)
-            return None
-        if self._hosts.refusal(final_url) is not None:
-            self.failed += 1
-            return None
-        self.rendered += 1
+        with self._lock:
+            self.rendered += 1
         rendered = Rendered(url, final_url, html, self._now())
         self._write_cache(rendered)
         return rendered
 
-    def _run(self) -> None:
-        browse = self._browse
-        session: _PlaywrightSession | None = None
-        if browse is None:
-            try:
-                session = _PlaywrightSession(self.user_agent)
-            except Exception as error:
-                first = str(error).splitlines()[0] if str(error) else ""
-                self._drain(_Unavailable(f"{type(error).__name__}: {first}"))
-                return
-            browse = session.browse
-        try:
-            while (job := self._jobs.get()) is not None:
-                url, future = job
-                try:
-                    future.set_result(browse(url, self.user_agent, self._hosts.refusal))
-                except Exception as error:
-                    future.set_exception(error)
-        finally:
-            if session is not None:
-                session.close()
-
-    def _drain(self, error: Exception) -> None:
-        """Fail every waiting and later render with `error` (the thread ends)."""
-        with self._start_lock:
-            if self._unavailable is None:
-                self._unavailable = str(error)
-                logger.warning("headless rendering unavailable: %s", error)
-            while True:
-                try:
-                    job = self._jobs.get_nowait()
-                except queue.Empty:
-                    break
-                if job is not None:
-                    job[1].set_exception(error)
+    def _proxy_address(self) -> str:
+        with self._lock:
+            if self._proxy is None:
+                self._proxy = FilteringProxy(host_refusal, self._resolve)
+            return self._proxy.address
 
     # -- cache -----------------------------------------------------------------
 
@@ -300,12 +330,13 @@ class Renderer:
             return None
         try:
             data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-            when = datetime.fromisoformat(data["rendered_at"])
-        except (OSError, ValueError, KeyError):
+            when = datetime.fromisoformat(str(data["rendered_at"]))
+            final_url, html = str(data["final_url"]), str(data["html"])
+        except (OSError, ValueError, KeyError, TypeError):
             return None
-        if self._now() - when > RENDER_FRESH_FOR:
+        if when.tzinfo is None or self._now() - when > RENDER_FRESH_FOR:
             return None
-        return Rendered(url, data["final_url"], data["html"], when, from_cache=True)
+        return Rendered(url, final_url, html, when, from_cache=True)
 
     def _write_cache(self, rendered: Rendered) -> None:
         path = self._cache_path(rendered.url)
@@ -313,7 +344,7 @@ class Renderer:
             return
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")
+            tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
             tmp.write_text(
                 json.dumps(
                     {
@@ -330,67 +361,14 @@ class Renderer:
             logger.warning("could not cache the render of %s: %s", rendered.url, error)
 
 
-class _Unavailable(RuntimeError):
-    """Playwright or its Chromium is missing."""
-
-
-class _PlaywrightSession:
-    """One Chromium for the renderer's thread."""
-
-    def __init__(self, user_agent: str) -> None:
-        try:
-            from playwright.sync_api import sync_playwright
-        except ImportError as error:
-            raise _Unavailable("Playwright is not installed") from error
-        self._playwright = sync_playwright().start()
-        try:
-            self._browser = self._playwright.chromium.launch(headless=True)
-        except Exception:
-            self._playwright.stop()
-            raise
-        self._user_agent = user_agent
-
-    def browse(
-        self, url: str, user_agent: str, refusal: Callable[[str], str | None]
-    ) -> tuple[str, str]:
-        # A fresh context per page: no cookies, storage or service workers
-        # carried from one society's site to the next.
-        context = self._browser.new_context(
-            user_agent=user_agent,
-            java_script_enabled=True,
-            service_workers="block",
-            accept_downloads=False,
-        )
-        try:
-            page = context.new_page()
-
-            def route(request_route: Any) -> None:
-                request = request_route.request
-                if request.resource_type in _SKIPPED_RESOURCES or refusal(request.url):
-                    request_route.abort()
-                else:
-                    request_route.continue_()
-
-            context.route("**/*", route)
-            page.goto(url, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT_MS)
-            # A page that keeps polling is read as it stands.
-            with contextlib.suppress(Exception):
-                page.wait_for_load_state("networkidle", timeout=SETTLE_TIMEOUT_MS)
-            return page.url, page.content()
-        finally:
-            context.close()
-
-    def close(self) -> None:
-        try:
-            self._browser.close()
-        finally:
-            self._playwright.stop()
-
-
 __all__ = [
     "RENDERED_NOTE",
+    "BrowserUnavailable",
+    "RenderFailed",
     "Rendered",
     "Renderer",
+    "blocked_resource",
+    "host_refusal",
     "needs_rendering",
     "request_refusal",
 ]
