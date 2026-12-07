@@ -68,6 +68,12 @@ crons.daily(
   internal.searchConsole.resubmit,
   {},
 )
+crons.daily(
+  "formal-alerts-daily",
+  { hourUTC: 6, minuteUTC: 20 },
+  internal.formalAlerts.sendDaily,
+  {},
+)
 crons.daily("indexing-check-daily", { hourUTC: 7, minuteUTC: 0 }, internal.indexing.run, {})
 
 export default crons

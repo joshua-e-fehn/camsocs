@@ -55,6 +55,15 @@ export function useEraseFormalTracker() {
   return useMutation(api.formals.eraseMine)
 }
 
+/** The signed-in member's college formal email alert subscriptions (ENG-354). */
+export function useFormalAlerts() {
+  return useQuery(api.formalAlerts.mine, useSignedIn({}))
+}
+
+export function useToggleFormalAlert() {
+  return useMutation(api.formalAlerts.toggle)
+}
+
 /**
  * Society-organised formals in the next 8 weeks, annotated with the college
  * whose hall they dine in (ENG-353). Read only in the browser after hydration
