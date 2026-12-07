@@ -1402,6 +1402,29 @@ export const formalProfileFields = {
 }
 
 /**
+ * A verified member's subscription to email alerts when a society lists a
+ * formal at `collegeKey` (ENG-354; convex/formalAlerts.ts). Private to the
+ * account; erased on opt-out or tracker erasure.
+ */
+export const formalAlertFields = {
+  userId: v.string(),
+  collegeKey: v.string(),
+  createdAt: v.number(),
+}
+
+/**
+ * Deduplication log for sent formal alerts (convex/formalAlerts.ts): keeps a
+ * member from receiving two emails for the same society formal. Pruned after
+ * 90 days (R15).
+ */
+export const formalAlertDeliveryFields = {
+  userId: v.string(),
+  collegeKey: v.string(),
+  eventKey: v.string(),
+  sentAt: v.number(),
+}
+
+/**
  * Verified @cam.ac.uk guest-spot and formal-swap listings (ENG-356,
  * convex/formalSwaps.ts). Zero payment handling on CAMsocs; face-value only;
  * visible only to signed-in verified @cam.ac.uk members; purged 30 days after
@@ -1449,7 +1472,6 @@ export const formalListingReportFields = {
   reason: v.string(),
   createdAt: v.number(),
 }
-
 export default defineSchema({
   // public, pipeline-owned
   organisations: defineTable(organisationFields)
@@ -1668,7 +1690,7 @@ export default defineSchema({
     .index("by_clientHash_sentAt", ["clientHash", "sentAt"])
     .index("by_sentAt", ["sentAt"]),
 
-  // private to each member: the formal tracker (convex/formals.ts)
+  // private to each member: the formal tracker & college alerts (convex/formals.ts, convex/formalAlerts.ts)
   formalEntries: defineTable(formalEntryFields).index("by_userId_and_collegeKey", [
     "userId",
     "collegeKey",
@@ -1676,6 +1698,13 @@ export default defineSchema({
   formalProfiles: defineTable(formalProfileFields)
     .index("by_userId", ["userId"])
     .index("by_onLeaderboard_and_colleges_and_visits", ["onLeaderboard", "colleges", "visits"]),
+  formalAlerts: defineTable(formalAlertFields)
+    .index("by_userId", ["userId"])
+    .index("by_userId_and_collegeKey", ["userId", "collegeKey"])
+    .index("by_collegeKey", ["collegeKey"]),
+  formalAlertDeliveries: defineTable(formalAlertDeliveryFields)
+    .index("by_userId_and_eventKey", ["userId", "eventKey"])
+    .index("by_sentAt", ["sentAt"]),
 
   // verified @cam.ac.uk formal guest & swap board (convex/formalSwaps.ts, ENG-356)
   formalListings: defineTable(formalListingFields)

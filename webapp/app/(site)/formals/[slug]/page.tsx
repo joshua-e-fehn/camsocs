@@ -364,7 +364,11 @@ export default async function FormalCollegePage({ params }: Props) {
             hall for a society formal — joining or buying a ticket through the society is often an
             indirect way in.
           </p>
-          <CollegeSocietyFormals collegeKey={college.key} collegeShortName={college.shortName} />
+          <CollegeSocietyFormals
+            collegeKey={college.key}
+            collegeSlug={college.slug}
+            collegeShortName={college.shortName}
+          />
         </section>
 
         <section id="same-night" aria-labelledby="same-night-title" className={SECTION}>
