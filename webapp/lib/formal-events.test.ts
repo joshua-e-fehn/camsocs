@@ -50,6 +50,20 @@ describe("matchCollegeInText", () => {
     expect(matchCollegeInText("Downing Site")).toBeNull()
     expect(matchCollegeInText("Jesus Lane")).toBeNull()
   })
+
+  it("resolves explicit host clauses when multiple colleges are named and rejects ambiguous swaps", () => {
+    expect(matchCollegeInText("Trinity Hall Society formal at King's")?.key).toBe(
+      "org-kings-college",
+    )
+    expect(matchCollegeInText("Clare Hall & Pembroke Formal in Pembroke Hall")?.key).toBe(
+      "org-pembroke-college",
+    )
+    expect(matchCollegeInText("Emma x Caius Formal @ Caius")?.key).toBe(
+      "org-gonville-and-caius-college",
+    )
+    expect(matchCollegeInText("Selwyn x King's Formal Swap")).toBeNull()
+    expect(matchCollegeInText("Trinity and Emmanuel Joint Formal")).toBeNull()
+  })
 })
 
 describe("matchFormalCollege", () => {

@@ -130,16 +130,51 @@ const ALIAS_MATCHERS: readonly AliasMatcher[] = (() => {
   return entries.sort((a, b) => b.length - a.length)
 })()
 
+/** Explicit host preposition clauses (e.g. "at King's", "in Selwyn Hall", "@ Caius"). */
+const HOST_CLAUSE_RE = /(?:(?:\bat|\bin)\s+|@\s*)([^,;()–—]+)/gi
+
+/**
+ * Find every distinct college mentioned in `text` without letting a shorter
+ * alias re-match inside a longer one (e.g. "Trinity" inside "Trinity Hall").
+ */
+function findDistinctColleges(text: string): MatchedCollegeRef[] {
+  let remaining = text
+  const found = new Map<string, MatchedCollegeRef>()
+  for (const matcher of ALIAS_MATCHERS) {
+    const global = new RegExp(matcher.pattern.source, "gi")
+    if (global.test(remaining)) {
+      found.set(matcher.college.key, matcher.college)
+      remaining = remaining.replace(global, (m) => " ".repeat(m.length))
+    }
+  }
+  return [...found.values()]
+}
+
 /**
  * Match a single Cambridge college mentioned in venue or title text, or null
  * when none is unambiguously named. Street names and museums sharing a
- * college's name are stripped first.
+ * college's name are stripped first. When multiple colleges appear (e.g.
+ * "Trinity Hall Society formal at King's"), an explicit host clause ("at ...",
+ * "in ...", "@ ...") wins; unresolved multi-college mentions return null
+ * rather than guessing.
  */
 export function matchCollegeInText(raw: string | undefined | null): MatchedCollegeRef | null {
   if (!raw) return null
   const cleaned = normaliseText(raw).replace(NON_COLLEGE_PLACE_RE, " ")
-  for (const matcher of ALIAS_MATCHERS) {
-    if (matcher.pattern.test(cleaned)) return matcher.college
+
+  const all = findDistinctColleges(cleaned)
+  if (all.length === 0) return null
+  if (all.length === 1) return all[0]
+
+  // Multiple colleges named: only accept an unambiguous explicit host clause.
+  const hostMatches = new Map<string, MatchedCollegeRef>()
+  for (const match of cleaned.matchAll(HOST_CLAUSE_RE)) {
+    for (const college of findDistinctColleges(match[1])) {
+      hostMatches.set(college.key, college)
+    }
+  }
+  if (hostMatches.size === 1) {
+    return [...hostMatches.values()][0]
   }
   return null
 }
