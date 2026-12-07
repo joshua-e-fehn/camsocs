@@ -37,6 +37,8 @@ runs too (nothing is written to Convex; results are cached under
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 from camsocs_pipeline.claims import llm_field, parser_field
 from camsocs_pipeline.config import ConfigError
 from camsocs_pipeline.extract.llm import LLMClient
@@ -56,6 +58,7 @@ from camsocs_pipeline.sources.websites.enrich import (
     restate_readings,
     targets_from,
 )
+from camsocs_pipeline.sources.websites.render import Renderer
 from camsocs_pipeline.sources.websites.seeds import confirmed_websites, seeded_websites
 from camsocs_pipeline.sources.websites.site import SU_PROFILE
 from camsocs_pipeline.staging.store import RESOLVED
@@ -93,13 +96,34 @@ def run(ctx: StageContext) -> None:
     settings = ctx.settings
     # One retry: a society site that is down is retried by the next run, and
     # a dead domain should not hold a worker for minutes of backoff.
-    with PoliteClient(
-        user_agent=settings.require_user_agent(),
-        cache_dir=settings.cache_dir,
-        min_interval=settings.min_host_interval,
-        max_retries=1,
-    ) as client:
-        results = enrich_all(Enricher(client, llm, cache_dir=settings.cache_dir), targets)
+    renderer = (
+        Renderer(user_agent=settings.require_user_agent(), cache_dir=settings.cache_dir)
+        if settings.render_pages
+        else None
+    )
+    with (
+        PoliteClient(
+            user_agent=settings.require_user_agent(),
+            cache_dir=settings.cache_dir,
+            min_interval=settings.min_host_interval,
+            max_retries=1,
+        ) as client,
+        renderer or nullcontext(),
+    ):
+        enricher = Enricher(client, llm, cache_dir=settings.cache_dir, renderer=renderer)
+        results = enrich_all(enricher, targets)
+    if renderer is not None:
+        if renderer.unavailable:
+            # The app-shell pages are then not read at all (earlier readings
+            # stand): a warning, so the run says so loudly.
+            ctx.report.warnings.append(
+                f"pages not rendered: {renderer.unavailable} "
+                "(run `pixi run install-browser`, docs/ops-vps.md)"
+            )
+        else:
+            ctx.report.notes.append(
+                f"{renderer.rendered} JavaScript page(s) rendered, {renderer.failed} failed"
+            )
 
     crosswalk = Crosswalk.load(crosswalk_path(settings.staging_dir))
     crosswalk.add_resolved(resolved, run_key=ctx.run.run_key)

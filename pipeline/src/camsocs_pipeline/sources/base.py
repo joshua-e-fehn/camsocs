@@ -778,6 +778,15 @@ class PoliteClient:
     # -- transport -------------------------------------------------------------
 
     @contextmanager
+    def paced(self, url: str) -> Iterator[None]:
+        """Hold `url`'s host turn, as a request of this client would: at
+        least the client's interval (or the robots.txt Crawl-delay) after
+        the host's last request, and no other request to it meanwhile. For
+        a visit made by other means (the headless browser, `render.py`)."""
+        with self._slot(urlsplit(url).netloc.lower(), self._robots_policy(url).delay):
+            yield
+
+    @contextmanager
     def _slot(self, host: str, robots_delay: float) -> Iterator[None]:
         gate = self._gates.gate(host, max(self.min_interval, robots_delay))
         with gate.lock:

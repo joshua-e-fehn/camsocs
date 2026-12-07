@@ -207,6 +207,7 @@ from camsocs_pipeline.sources.websites.mapping import (
     quote_names_someone,
 )
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
+from camsocs_pipeline.sources.websites.render import Renderer, complete_render, needs_rendering
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
     SU_EVIDENCE,
@@ -646,10 +647,16 @@ def _json_body(result: FetchResult) -> bool:
 
 
 def _fetch(
-    client: PoliteClient, kind: str, url: str, purpose: FetchPurpose = SOCIETY_WEBSITE
+    client: PoliteClient,
+    kind: str,
+    url: str,
+    purpose: FetchPurpose = SOCIETY_WEBSITE,
+    renderer: Renderer | None = None,
 ) -> Fetched:
     """One page of a society's own site (or its Linktree), fetched with the
-    society purpose: D3 lets robots.txt be overridden for it."""
+    society purpose: D3 lets robots.txt be overridden for it. A page that is
+    an app shell (`render.needs_rendering`) is read as the `renderer`'s
+    browser renders it, when that gives it more text."""
     result = client.fetch(url, fresh_for=FRESH_FOR, accept=PAGE_ACCEPT, purpose=purpose)
     if _json_body(result):
         # Asked for again as a page; kept as it was if the site still
@@ -660,7 +667,74 @@ def _fetch(
     fetched = Fetched(kind, result)
     if _is_html(result):
         fetched.page = parse_page(fetched.url, result.text)
+        if renderer is not None and needs_rendering(result, fetched.page):
+            _rendered(client, renderer, fetched)
     return fetched
+
+
+_RENDERED_ADDRESS = re.compile(
+    r"(?<![a-z0-9._%+-])[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.IGNORECASE
+)
+
+
+def _without_addresses(value: Any, kept: set[str]) -> Any:
+    """`value` (structured data) with every address not in `kept` dropped:
+    strings holding one become empty."""
+    if isinstance(value, dict):
+        return {key: _without_addresses(item, kept) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_without_addresses(item, kept) for item in value]
+    if isinstance(value, str) and any(
+        m.group(0).lower() not in kept for m in _RENDERED_ADDRESS.finditer(value)
+    ):
+        return ""
+    return value
+
+
+def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> None:
+    """Read an app-shell page as the browser renders it (`render.py`), in its
+    host's turn. A page that does not render, leaves its host, or renders
+    only a skeleton (`render.complete_render`) is not read this run
+    (`Fetched.render_failed`): a shell or a skeleton would read as a page
+    that says nothing and retract what earlier runs read there. An address
+    is read off a render only when a body the browser received wrote it in
+    plain text (`Rendered.plain_emails`) or the served page shows it: one a
+    script decoded is never read (AGENTS.md), nor anything the served page
+    hid from harvesters."""
+    served = fetched.page
+    assert served is not None
+    rendered = renderer.render(fetched.url, paced=lambda: client.paced(fetched.url))
+    page = None
+    if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
+        page = parse_page(rendered.final_url, rendered.html)
+        if len(page.text) <= len(served.text) or not complete_render(
+            page.text, settled=rendered.settled, links=len(page.links)
+        ):
+            page = None
+    if page is None or rendered is None:
+        fetched.page = None
+        fetched.render_failed = True
+        return
+    # Read at the URL fetched (the app's own routing may rewrite it): the
+    # record stays the page's.
+    page.url = fetched.url
+    kept = set(served.emails)
+    if not served.obfuscated_emails:
+        kept |= rendered.plain_emails or set()
+    page.emails = [e for e in page.emails if e in kept]
+    page.main_emails = [e for e in page.main_emails if e in kept]
+    page.attributed_emails = [e for e in page.attributed_emails if e in kept]
+    page.obfuscated_emails = max(page.obfuscated_emails, served.obfuscated_emails)
+    # Nor in what the model reads, or the page's structured data.
+    page.text = _RENDERED_ADDRESS.sub(
+        lambda m: m.group(0) if m.group(0).lower() in kept else "[email withheld]", page.text
+    )
+    page.structured = {
+        syntax: [_without_addresses(item, kept) for item in items]
+        for syntax, items in page.structured.items()
+    }
+    fetched.page = page
+    fetched.rendered = True
 
 
 # --- per-organisation result -----------------------------------------------------------------
@@ -678,10 +752,14 @@ class Enricher:
         llm: LLMClient | None,
         *,
         cache_dir: Any = None,
+        renderer: Renderer | None = None,
     ) -> None:
         self.client = client
         self.llm = llm
         self.cache_dir = cache_dir
+        #: Renders the society pages that build their text with JavaScript
+        #: (`render.py`); None reads every page as served.
+        self.renderer = renderer
         #: The public ``soc-`` Sympa lists, read once a run when first needed
         #: (`_public_lists`); None when the search could not be read.
         self._sympa_lock = threading.Lock()
@@ -780,7 +858,7 @@ class Enricher:
     def _website(self, target: Target, result: TargetResult) -> None:
         assert target.website is not None
         buckets = SiteRecords(target, "society_website")
-        home = _fetch(self.client, "home", target.website)
+        home = _fetch(self.client, "home", target.website, renderer=self.renderer)
         result.home_answered = home.result.ok and home.result.detail != "fresh in cache"
         home_record = buckets.page(home)
         result.website = buckets.records
@@ -802,6 +880,11 @@ class Enricher:
         home_record.internal["website_health"] = self._health(
             home, home.page.platform if home.page else None
         )
+        if home.render_failed:
+            # An app's shell that did not render: not read this run, so
+            # what earlier runs read on the site stands.
+            result.notes.append(f"{target.key}: {home.url} needs a browser and did not render")
+            return
         if home.page is None:
             result.stats.unreachable += 1
             what = "unreachable" if outcome == "disallowed_by_robots" else outcome
@@ -996,9 +1079,9 @@ class Enricher:
         toggled (``/Events`` → ``/Events/``): discovery compares URLs without
         it, and some servers serve only one spelling."""
         for kind, url in chosen:
-            other = _fetch(self.client, kind, url)
+            other = _fetch(self.client, kind, url, renderer=self.renderer)
             if other.page is None and other.result.status == 404:
-                retry = _fetch(self.client, kind, _toggle_slash(url))
+                retry = _fetch(self.client, kind, _toggle_slash(url), renderer=self.renderer)
                 if retry.page is not None:
                     other = retry
             if other.page is not None and not ({"noindex", "none"} & other.page.robots):

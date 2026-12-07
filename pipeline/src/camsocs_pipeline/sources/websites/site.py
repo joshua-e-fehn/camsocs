@@ -22,6 +22,7 @@ from camsocs_pipeline.sources.links import host_of, name_tokens
 from camsocs_pipeline.sources.policy import SOCIETY_WEBSITE, FetchPurpose, ai_optout_override
 from camsocs_pipeline.sources.su import academic_year_of
 from camsocs_pipeline.sources.websites.page import Page
+from camsocs_pipeline.sources.websites.render import RENDERED_NOTE
 
 #: An organisation's own website or Linktree is its own channel.
 EVIDENCE = "primary"
@@ -108,6 +109,10 @@ class Fetched:
     #: A document's link: its anchor, file name and a bare anchor's sentence
     #: (`documents.DocumentLink.words`), which may date it.
     words: str = ""
+    #: The page was read as a headless browser rendered it (`render.py`).
+    rendered: bool = False
+    #: The page is an app's shell that did not render: not read this run.
+    render_failed: bool = False
 
     @property
     def url(self) -> str:
@@ -263,7 +268,11 @@ class SiteRecords:
                 source_url=url,
                 retrieved_at=when(fetched.result),
                 content_sha256=fetched.result.content_sha256,
-                fetch=fetch_info(fetched.result),
+                fetch=(
+                    with_note(fetch_info(fetched.result), RENDERED_NOTE)
+                    if fetched.rendered
+                    else fetch_info(fetched.result)
+                ),
                 entity_type="organisation",
                 identity=IdentityHints(name=self.target.name, known_key=self.target.key),
                 entity_key=self.target.key,

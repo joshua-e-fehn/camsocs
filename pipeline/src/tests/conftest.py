@@ -79,6 +79,8 @@ def _isolated_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for name in ENV_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("CAMSOCS_STRICT_STAGING", "1")
+    # No test opens a browser: rendering is tested with a fake one.
+    monkeypatch.setenv("CAMSOCS_RENDER", "0")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

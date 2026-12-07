@@ -29,6 +29,10 @@ dependencies = [
   # Run telemetry (telemetry.py): counts and durations to PostHog EU, off
   # without POSTHOG_KEY. 7.x: keyword-only capture(), Python >= 3.10.
   "posthog>=7.81,<8",
+  # Society pages that build their text with JavaScript (single-page apps)
+  # are rendered in a headless Chromium (sources/websites/render.py). The
+  # browser itself: `pixi run install-browser`.
+  "playwright>=1.49",
 ]
 
 [project.optional-dependencies]

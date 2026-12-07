@@ -174,6 +174,11 @@ class Settings(BaseSettings):
     reports_dir: Path = Field(default=DEFAULT_REPORTS_DIR, validation_alias="CAMSOCS_REPORTS_DIR")
     #: Seconds between two requests to one host: at least 1 (source-research
     #: "Global rules"). Tests that must not wait replace it after validation.
+    #: Render society pages that build their text with JavaScript in a
+    #: headless Chromium (`sources/websites/render.py`). With it on and the
+    #: browser missing, such pages are not read (a run warning; earlier
+    #: readings stand); ``CAMSOCS_RENDER=0`` reads every page as served.
+    render_pages: bool = Field(default=True, validation_alias="CAMSOCS_RENDER")
     min_host_interval: float = Field(
         default=DEFAULT_MIN_HOST_INTERVAL, ge=1.0, validation_alias="CAMSOCS_MIN_HOST_INTERVAL"
     )
