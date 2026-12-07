@@ -280,7 +280,27 @@ export const pendingDigests = internalQuery({
   },
 })
 
-/** Records sent alert deliveries and prunes delivery logs older than 90 days. */
+/** Prune delivery deduplication logs older than 90 days (R15), independently of sends. */
+export const pruneDeliveries = internalMutation({
+  args: { now: v.optional(v.number()) },
+  returns: v.object({ pruned: v.number() }),
+  handler: async (ctx, args) => {
+    const cutoff = (args.now ?? Date.now()) - DELIVERY_RETENTION_MS
+    const stale = await ctx.db
+      .query("formalAlertDeliveries")
+      .withIndex("by_sentAt", (q) => q.lt("sentAt", cutoff))
+      .take(MAX_DELIVERIES_PRUNE)
+    for (const row of stale) {
+      await ctx.db.delete("formalAlertDeliveries", row._id)
+    }
+    if (stale.length === MAX_DELIVERIES_PRUNE) {
+      await ctx.scheduler.runAfter(0, internal.formalAlerts.pruneDeliveries, {})
+    }
+    return { pruned: stale.length }
+  },
+})
+
+/** Records sent alert deliveries. */
 export const recordDeliveries = internalMutation({
   args: {
     userId: v.string(),
@@ -306,15 +326,6 @@ export const recordDeliveries = internalMutation({
         })
       }
     }
-
-    const cutoff = now - DELIVERY_RETENTION_MS
-    const stale = await ctx.db
-      .query("formalAlertDeliveries")
-      .withIndex("by_sentAt", (q) => q.lt("sentAt", cutoff))
-      .take(MAX_DELIVERIES_PRUNE)
-    for (const row of stale) {
-      await ctx.db.delete("formalAlertDeliveries", row._id)
-    }
     return null
   },
 })
@@ -324,6 +335,8 @@ export const sendDaily = internalAction({
   args: {},
   returns: v.object({ sent: v.number(), skipped: v.boolean() }),
   handler: async (ctx) => {
+    await ctx.runMutation(internal.formalAlerts.pruneDeliveries, {})
+
     const apiKey = process.env.RESEND_API_KEY?.trim()
     const from = process.env.RESEND_FROM?.trim()
     if (!apiKey || !from) return { sent: 0, skipped: true }
