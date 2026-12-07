@@ -207,6 +207,7 @@ from camsocs_pipeline.sources.websites.mapping import (
     quote_names_someone,
 )
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
+from camsocs_pipeline.sources.websites.render import Renderer, needs_rendering
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
     SU_EVIDENCE,
@@ -646,10 +647,16 @@ def _json_body(result: FetchResult) -> bool:
 
 
 def _fetch(
-    client: PoliteClient, kind: str, url: str, purpose: FetchPurpose = SOCIETY_WEBSITE
+    client: PoliteClient,
+    kind: str,
+    url: str,
+    purpose: FetchPurpose = SOCIETY_WEBSITE,
+    renderer: Renderer | None = None,
 ) -> Fetched:
     """One page of a society's own site (or its Linktree), fetched with the
-    society purpose: D3 lets robots.txt be overridden for it."""
+    society purpose: D3 lets robots.txt be overridden for it. A page that is
+    an app shell (`render.needs_rendering`) is read as the `renderer`'s
+    browser renders it, when that gives it more text."""
     result = client.fetch(url, fresh_for=FRESH_FOR, accept=PAGE_ACCEPT, purpose=purpose)
     if _json_body(result):
         # Asked for again as a page; kept as it was if the site still
@@ -660,6 +667,16 @@ def _fetch(
     fetched = Fetched(kind, result)
     if _is_html(result):
         fetched.page = parse_page(fetched.url, result.text)
+        if renderer is not None and needs_rendering(result, fetched.page):
+            rendered = renderer.render(fetched.url)
+            if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
+                page = parse_page(rendered.final_url, rendered.html)
+                if len(page.text) > len(fetched.page.text):
+                    # Read at the URL fetched (the app's own routing may
+                    # rewrite it): the record stays the page's.
+                    page.url = fetched.url
+                    fetched.page = page
+                    fetched.rendered = True
     return fetched
 
 
@@ -678,10 +695,14 @@ class Enricher:
         llm: LLMClient | None,
         *,
         cache_dir: Any = None,
+        renderer: Renderer | None = None,
     ) -> None:
         self.client = client
         self.llm = llm
         self.cache_dir = cache_dir
+        #: Renders the society pages that build their text with JavaScript
+        #: (`render.py`); None reads every page as served.
+        self.renderer = renderer
         #: The public ``soc-`` Sympa lists, read once a run when first needed
         #: (`_public_lists`); None when the search could not be read.
         self._sympa_lock = threading.Lock()
@@ -780,7 +801,7 @@ class Enricher:
     def _website(self, target: Target, result: TargetResult) -> None:
         assert target.website is not None
         buckets = SiteRecords(target, "society_website")
-        home = _fetch(self.client, "home", target.website)
+        home = _fetch(self.client, "home", target.website, renderer=self.renderer)
         result.home_answered = home.result.ok and home.result.detail != "fresh in cache"
         home_record = buckets.page(home)
         result.website = buckets.records
@@ -996,9 +1017,9 @@ class Enricher:
         toggled (``/Events`` → ``/Events/``): discovery compares URLs without
         it, and some servers serve only one spelling."""
         for kind, url in chosen:
-            other = _fetch(self.client, kind, url)
+            other = _fetch(self.client, kind, url, renderer=self.renderer)
             if other.page is None and other.result.status == 404:
-                retry = _fetch(self.client, kind, _toggle_slash(url))
+                retry = _fetch(self.client, kind, _toggle_slash(url), renderer=self.renderer)
                 if retry.page is not None:
                     other = retry
             if other.page is not None and not ({"noindex", "none"} & other.page.robots):

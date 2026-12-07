@@ -75,6 +75,14 @@ cmd = "python -m camsocs_pipeline.cli prune-cache"
 cwd = "pipeline"
 description = "Retention R7: delete var/cache files (and superseded staging) older than 90 days."
 
+[tasks.install-browser]
+cmd = "python -m playwright install chromium"
+# The headless Chromium the website reader renders JavaScript-only society
+# pages with (sources/websites/render.py). On a fresh Linux host its system
+# libraries come first: `pixi run python -m playwright install-deps chromium`
+# (root). Without it pages are read as served.
+description = "Install the headless Chromium for rendering JavaScript-only society pages."
+
 [tasks.pipeline-graph]
 cmd = "python -m camsocs_pipeline.cli graph --json ../webapp/lib/generated/pipeline-graph.cam.json --mermaid ../docs/pipeline-map.md"
 cwd = "pipeline"
