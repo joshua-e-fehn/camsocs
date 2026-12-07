@@ -3,18 +3,27 @@
 
 from __future__ import annotations
 
+import os
+import re
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from camsocs_pipeline.sources.base import FetchResult, PoliteClient
+from camsocs_pipeline.sources.websites import render as render_module
 from camsocs_pipeline.sources.websites.enrich import Enricher, Target, _fetch
 from camsocs_pipeline.sources.websites.page import parse_page
 from camsocs_pipeline.sources.websites.render import (
     RENDERED_NOTE,
+    Browsed,
     BrowserUnavailable,
     Renderer,
     RenderFailed,
     blocked_resource,
+    browse_in_subprocess,
+    complete_render,
     needs_rendering,
     request_refusal,
 )
@@ -55,18 +64,37 @@ def fetched(html: str, url: str = "https://quokka.example/") -> FetchResult:
 
 
 class FakeBrowser:
-    def __init__(self, pages: dict[str, str], *, final: dict[str, str] | None = None) -> None:
+    """Answers each page from `pages`. The addresses a page shows count as
+    written in plain text unless `decoded` (a script built them)."""
+
+    def __init__(
+        self,
+        pages: dict[str, str],
+        *,
+        final: dict[str, str] | None = None,
+        decoded: bool = False,
+        settled: bool = True,
+    ) -> None:
         self.pages = pages
         self.final = final or {}
+        self.decoded = decoded
+        self.settled = settled
         self.opened: list[str] = []
 
-    def __call__(self, url: str, user_agent: str, proxy: str) -> tuple[str, str]:
+    def __call__(self, url: str, user_agent: str, proxy: str) -> Browsed:
         assert user_agent == UA
         assert proxy.startswith("http://127.0.0.1:")
         self.opened.append(url)
         if url not in self.pages:
             raise RenderFailed(f"{url} timed out")
-        return self.final.get(url, url), self.pages[url]
+        html = self.pages[url]
+        shown = frozenset(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", html.lower()))
+        return Browsed(
+            self.final.get(url, url),
+            html,
+            settled=self.settled,
+            plain_emails=frozenset() if self.decoded else shown,
+        )
 
 
 def renderer(tmp_path: Path, browser: FakeBrowser, now=lambda: NOW) -> Renderer:
@@ -172,7 +200,7 @@ def test_a_render_that_ends_on_a_refused_host_is_dropped(tmp_path: Path) -> None
 def test_without_a_browser_rendering_is_off_and_never_waits(tmp_path: Path) -> None:
     calls: list[str] = []
 
-    def missing(url: str, _user_agent: str, _proxy: str) -> tuple[str, str]:
+    def missing(url: str, _user_agent: str, _proxy: str) -> Browsed:
         calls.append(url)
         raise BrowserUnavailable("Chromium did not start: Executable doesn't exist")
 
@@ -309,3 +337,169 @@ def test_a_rendered_site_is_read_and_its_sources_row_says_so(tmp_path: Path, net
     assert home.fetch is not None and RENDERED_NOTE in (home.fetch.access_note or "")
     assert {field.field for field in home.fields} >= {"website", "email"}
     assert "https://quokka.example/join" in browser.opened
+
+
+# -- second review (2026-12-07) ------------------------------------------------------------------
+
+
+def test_a_skeleton_is_not_a_complete_render() -> None:
+    article = "We are the Cambridge University Quokka Society. " * 5
+    assert complete_render(article, settled=True)
+    assert not complete_render("Home About Events Contact", settled=True)
+    assert not complete_render("Home About Events Contact " + "Loading events… " * 10, settled=True)
+    # Never quiet: a render is the page only with plenty of text.
+    assert not complete_render(article[:200], settled=False)
+    assert complete_render(article * 2, settled=False)
+
+
+def test_a_skeleton_render_is_not_read(tmp_path: Path, net) -> None:
+    skeleton = (
+        "<html><body><nav><a href='/'>Quokka Society</a></nav>"
+        "<main><p>Quokka Society</p><p>Loading events, please wait…</p></main></body></html>"
+    )
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    with renderer(tmp_path, FakeBrowser({"https://quokka.example/": skeleton})) as r:
+        page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
+    assert page.render_failed and page.page is None
+
+
+def test_an_address_a_script_decoded_is_not_read(tmp_path: Path, net) -> None:
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    browser = FakeBrowser({"https://quokka.example/": APP}, decoded=True)
+    with renderer(tmp_path, browser) as r:
+        page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
+    assert page.rendered and page.page is not None
+    assert "Anyone can join" in page.page.text
+    assert page.page.emails == [] and page.page.main_emails == []
+
+
+def test_an_address_written_in_plain_text_is_read_and_survives_the_cache(
+    tmp_path: Path, net
+) -> None:
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html=SHELL)
+    with renderer(tmp_path, FakeBrowser({"https://quokka.example/": APP})) as r:
+        _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=r)
+    with renderer(tmp_path, FakeBrowser({})) as again:
+        page = _fetch(polite(tmp_path), "home", "https://quokka.example/", renderer=again)
+    assert page.rendered and page.page is not None
+    assert page.page.emails == ["hello@quokka.example"]
+
+
+def test_more_social_and_ad_hosts_are_never_loaded() -> None:
+    for url in (
+        "https://static.ads-twitter.com/uwt.js",
+        "https://t.co/i/adsct",
+        "https://sf16-website-login.neutral.ttwstatic.com/x.js",
+        "https://lf16-tiktok-web.tiktokcdn-us.com/a.js",
+        "https://www.threads.com/embed.js",
+        "https://www.fbsbx.com/x",
+    ):
+        assert blocked_resource("script", url), url
+        assert request_refusal(url, public), url
+    assert request_refusal("https://not-t.co.example/", public) is None
+
+
+def test_the_browser_visits_in_its_hosts_turn(tmp_path: Path, net) -> None:
+    net.get("https://quokka.example/robots.txt").respond(404)
+    net.get("https://quokka.example/").respond(200, html="<p>hi</p>")
+    sleeps: list[float] = []
+    clock = [100.0]
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock[0] += seconds
+
+    client = PoliteClient(
+        user_agent=UA,
+        cache_dir=tmp_path / "cache",
+        min_interval=3.0,
+        max_retries=0,
+        sleep=sleep,
+        clock=lambda: clock[0],
+    )
+    client.fetch("https://quokka.example/")
+    before = len(sleeps)
+    with client.paced("https://quokka.example/other"):
+        pass
+    assert sleeps[before:] == [pytest.approx(3.0)]
+
+
+def _worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, body: str) -> str:
+    (tmp_path / f"{name}.py").write_text(body)
+    monkeypatch.setenv("PYTHONPATH", f"{tmp_path}:{os.environ.get('PYTHONPATH', '')}")
+    return name
+
+
+def test_a_worker_answer_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _worker(
+        tmp_path,
+        monkeypatch,
+        "fake_worker_ok",
+        "import json, sys\njson.loads(sys.stdin.read())\n"
+        "print(json.dumps({'final_url': 'https://quokka.example/', 'html': '<p>x</p>', "
+        "'settled': False, 'plain_emails': ['a@quokka.example']}))\n",
+    )
+    browsed = browse_in_subprocess(
+        "https://quokka.example/", UA, "http://127.0.0.1:1", module=module
+    )
+    assert browsed.html == "<p>x</p>" and not browsed.settled
+    assert browsed.plain_emails == frozenset({"a@quokka.example"})
+
+
+def test_a_worker_without_a_browser_makes_rendering_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _worker(
+        tmp_path,
+        monkeypatch,
+        "fake_worker_missing",
+        "import json\nprint(json.dumps({'error': 'no Chromium', 'unavailable': True}))\n",
+    )
+    with pytest.raises(BrowserUnavailable):
+        browse_in_subprocess("https://quokka.example/", UA, "http://127.0.0.1:1", module=module)
+
+
+def test_a_worker_that_hangs_is_killed_with_its_children(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    marker = tmp_path / "child.pid"
+    module = _worker(
+        tmp_path,
+        monkeypatch,
+        "fake_worker_hang",
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(marker)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(60)\n",
+    )
+    monkeypatch.setattr(render_module, "RENDER_TIMEOUT_SECONDS", 2)
+    started = time.monotonic()
+    with pytest.raises(RenderFailed, match="timed out"):
+        browse_in_subprocess("https://quokka.example/", UA, "http://127.0.0.1:1", module=module)
+    assert time.monotonic() - started < 15
+    child = int(marker.read_text())
+    for _ in range(50):
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        pytest.fail("the worker's child outlived it")
+
+
+def test_only_addresses_written_in_plain_text_somewhere_count_as_plain() -> None:
+    from camsocs_pipeline.sources.websites.render_worker import plain_addresses
+
+    html = (
+        '<a href="mailto:Hello@Quokka.example">Hello@Quokka.example</a>'
+        "<p>secretary@quokka.example</p>"
+    )
+    bundle = b'const contact = "hello@quokka.example";'
+    decoded = b'const c = "elpmaxe.akkouq@yraterces".split("").reverse().join("");'
+    assert plain_addresses(html, [bundle, decoded]) == {"hello@quokka.example"}
+    assert plain_addresses(html, []) == set()
+    assert plain_addresses("<p>no address</p>", [bundle]) == set()

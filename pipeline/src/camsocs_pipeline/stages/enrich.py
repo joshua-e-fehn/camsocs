@@ -114,7 +114,12 @@ def run(ctx: StageContext) -> None:
         results = enrich_all(enricher, targets)
     if renderer is not None:
         if renderer.unavailable:
-            ctx.report.notes.append(f"pages not rendered: {renderer.unavailable}")
+            # The app-shell pages are then not read at all (earlier readings
+            # stand): a warning, so the run says so loudly.
+            ctx.report.warnings.append(
+                f"pages not rendered: {renderer.unavailable} "
+                "(run `pixi run install-browser`, docs/ops-vps.md)"
+            )
         else:
             ctx.report.notes.append(
                 f"{renderer.rendered} JavaScript page(s) rendered, {renderer.failed} failed"

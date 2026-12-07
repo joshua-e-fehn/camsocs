@@ -115,8 +115,34 @@ SOCIAL_HOSTS = (
     "twimg.com",
     "tiktok.com",
     "tiktokcdn.com",
+    "tiktokcdn-us.com",
+    "tiktokv.com",
+    "ttwstatic.com",
+    "ads-twitter.com",
+    "t.co",
+    "fbsbx.com",
     "threads.net",
+    "threads.com",
 )
+
+
+#: A render showing only this, briefly, is still loading its content.
+_LOADING = re.compile(r"\bloading\b|please wait|\bfetching\b|one moment", re.IGNORECASE)
+#: A loading notice is the page's state only on a render this short.
+LOADING_TEXT = 600
+
+
+def complete_render(text: str, *, settled: bool) -> bool:
+    """Whether a render's parsed text is the page, not a skeleton: at least
+    `THIN_TEXT` characters; no "Loading…" notice in a short one; and,
+    when the network never went quiet, at least twice that. A skeleton read
+    as the page would retract what earlier runs read there."""
+    text = text.strip()
+    if len(text) < THIN_TEXT:
+        return False
+    if len(text) < LOADING_TEXT and _LOADING.search(text):
+        return False
+    return settled or len(text) >= 2 * THIN_TEXT
 
 
 def host_refusal(url: str) -> str | None:
@@ -163,6 +189,22 @@ class Rendered:
     html: str
     rendered_at: datetime
     from_cache: bool = False
+    #: The network went quiet before the page was read.
+    settled: bool = True
+    #: The addresses the page shows that a body the browser received (the
+    #: page, a script, its data) wrote in plain text; any other was decoded
+    #: by a script and is never read. None: not known (every one dropped).
+    plain_emails: frozenset[str] | None = None
+
+
+@dataclass(frozen=True)
+class Browsed:
+    """What the browser answers for one page (`render_worker`)."""
+
+    final_url: str
+    html: str
+    settled: bool = True
+    plain_emails: frozenset[str] = frozenset()
 
 
 class RenderFailed(Exception):
@@ -174,17 +216,21 @@ class BrowserUnavailable(Exception):
 
 
 #: Renders `url` with the given User-Agent through the proxy at the given
-#: address; returns (final URL, HTML). The default runs `render_worker` in a
-#: process of its own; tests pass their own.
-Browse = Callable[[str, str, str], tuple[str, str]]
+#: address. The default runs `render_worker` in a process of its own; tests
+#: pass their own.
+Browse = Callable[[str, str, str], Browsed]
+WORKER_MODULE = "camsocs_pipeline.sources.websites.render_worker"
 
 
-def browse_in_subprocess(url: str, user_agent: str, proxy: str) -> tuple[str, str]:
-    """`render_worker` for one page, killed (with its browser) after
-    `RENDER_TIMEOUT_SECONDS`."""
+def browse_in_subprocess(
+    url: str, user_agent: str, proxy: str, *, module: str = WORKER_MODULE
+) -> Browsed:
+    """`render_worker` for one page, killed after `RENDER_TIMEOUT_SECONDS`
+    with its process group (the Playwright driver; the browser it started
+    exits when its pipe to the driver closes)."""
     request = json.dumps({"url": url, "user_agent": user_agent, "proxy": proxy})
     process = subprocess.Popen(
-        [sys.executable, "-m", "camsocs_pipeline.sources.websites.render_worker"],
+        [sys.executable, "-m", module],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -196,14 +242,19 @@ def browse_in_subprocess(url: str, user_agent: str, proxy: str) -> tuple[str, st
         _kill_group(process)
         raise RenderFailed(f"timed out after {RENDER_TIMEOUT_SECONDS} s") from error
     finally:
-        # The browser's own processes, whatever the worker left behind.
+        # Whatever the worker left behind in its group.
         _kill_group(process)
     try:
         answer = json.loads(out or b"{}")
     except ValueError as error:
         raise RenderFailed(f"worker exited {process.returncode} without an answer") from error
     if "html" in answer:
-        return str(answer["final_url"]), str(answer["html"])
+        return Browsed(
+            str(answer["final_url"]),
+            str(answer["html"]),
+            settled=bool(answer.get("settled", True)),
+            plain_emails=frozenset(str(e) for e in answer.get("plain_emails") or ()),
+        )
     if answer.get("unavailable"):
         raise BrowserUnavailable(answer.get("error") or "no browser")
     raise RenderFailed(answer.get("error") or f"worker exited {process.returncode}")
@@ -287,7 +338,7 @@ class Renderer:
             if self._unavailable is not None:
                 return None
             try:
-                final_url, html = self._browse(url, self.user_agent, proxy)
+                browsed = self._browse(url, self.user_agent, proxy)
             except BrowserUnavailable as error:
                 with self._lock:
                     if self._unavailable is None:
@@ -299,13 +350,20 @@ class Renderer:
                     self.failed += 1
                 logger.warning("rendering %s failed: %s", url, error)
                 return None
-        if host_refusal(final_url) is not None:
+        if host_refusal(browsed.final_url) is not None:
             with self._lock:
                 self.failed += 1
             return None
         with self._lock:
             self.rendered += 1
-        rendered = Rendered(url, final_url, html, self._now())
+        rendered = Rendered(
+            url,
+            browsed.final_url,
+            browsed.html,
+            self._now(),
+            settled=browsed.settled,
+            plain_emails=browsed.plain_emails,
+        )
         self._write_cache(rendered)
         return rendered
 
@@ -332,11 +390,16 @@ class Renderer:
             data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
             when = datetime.fromisoformat(str(data["rendered_at"]))
             final_url, html = str(data["final_url"]), str(data["html"])
+            settled = bool(data.get("settled", True))
+            plain = data.get("plain_emails")
+            plain_emails = None if plain is None else frozenset(str(e) for e in plain)
         except (OSError, ValueError, KeyError, TypeError):
             return None
         if when.tzinfo is None or self._now() - when > RENDER_FRESH_FOR:
             return None
-        return Rendered(url, final_url, html, when, from_cache=True)
+        return Rendered(
+            url, final_url, html, when, from_cache=True, settled=settled, plain_emails=plain_emails
+        )
 
     def _write_cache(self, rendered: Rendered) -> None:
         path = self._cache_path(rendered.url)
@@ -352,6 +415,10 @@ class Renderer:
                         "final_url": rendered.final_url,
                         "rendered_at": rendered.rendered_at.isoformat(),
                         "html": rendered.html,
+                        "settled": rendered.settled,
+                        "plain_emails": (
+                            None if rendered.plain_emails is None else sorted(rendered.plain_emails)
+                        ),
                     }
                 ),
                 encoding="utf-8",
@@ -363,11 +430,13 @@ class Renderer:
 
 __all__ = [
     "RENDERED_NOTE",
+    "Browsed",
     "BrowserUnavailable",
     "RenderFailed",
     "Rendered",
     "Renderer",
     "blocked_resource",
+    "complete_render",
     "host_refusal",
     "needs_rendering",
     "request_refusal",

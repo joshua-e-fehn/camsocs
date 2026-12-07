@@ -27,8 +27,9 @@ from camsocs_pipeline.sources.base import RESOLVE, Resolver, public_address
 
 logger = logging.getLogger(__name__)
 
-#: The most a request head may be.
+#: The most a request head, and a request body, may be.
 MAX_HEAD = 64 * 1024
+MAX_BODY = 1024 * 1024
 #: Seconds a connection may sit idle, and to connect upstream.
 IDLE_TIMEOUT = 30.0
 CONNECT_TIMEOUT = 10.0
@@ -104,18 +105,23 @@ class FilteringProxy:
                 client.sendall(_BAD)
                 return
             host, port = parts.hostname, parts.port or 80
-        address = self._checked_address(url, host, port)
-        if address is None:
+        addresses = self._checked_addresses(url, host, port)
+        if not addresses:
             client.sendall(_REFUSED)
             return
-        try:
-            upstream = socket.create_connection((address, port), timeout=CONNECT_TIMEOUT)
-        except OSError:
+        upstream = _connect(addresses, port)
+        if upstream is None:
             client.sendall(_GATEWAY)
+            return
+        plain = method.upper() != b"CONNECT"
+        if plain and b"transfer-encoding:" in header_block.lower():
+            # A chunked request body; the browser sends none for a page.
+            upstream.close()
+            client.sendall(_BAD)
             return
         with upstream:
             upstream.settimeout(IDLE_TIMEOUT)
-            if method.upper() == b"CONNECT":
+            if not plain:
                 client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if rest:
                     upstream.sendall(rest)
@@ -128,13 +134,21 @@ class FilteringProxy:
                     if line and name not in _HOP_HEADERS:
                         lines.append(line)
                 # One request per connection: the browser opens another for
-                # the next, which is checked again.
+                # the next, which is checked again. The request's body is
+                # sent (its Content-Length), then nothing more the browser
+                # writes on this connection reaches this upstream.
                 lines.append(b"Connection: close")
-                upstream.sendall(b"\r\n".join(lines) + b"\r\n\r\n" + rest)
+                length = _content_length(header_block)
+                # Bytes past the body are a next request: never forwarded.
+                body = rest[:length] + _read_more(client, length - len(rest))
+                upstream.sendall(b"\r\n".join(lines) + b"\r\n\r\n" + body)
+                _relay(upstream, client)
+                return
             _pipe(client, upstream)
 
-    def _checked_address(self, url: str, host: str, port: int) -> str | None:
-        """The public address to connect to for `host`, or None (refused)."""
+    def _checked_addresses(self, url: str, host: str, port: int) -> list[str]:
+        """The public addresses to connect to for `host`, in order; none
+        when it is refused."""
         reason = self._refusal(url)
         if reason is None:
             try:
@@ -149,8 +163,51 @@ class FilteringProxy:
             with self._lock:
                 self.refused.setdefault(host, reason)
             logger.debug("browser proxy refused %s: %s", host, reason)
-            return None
-        return addresses[0]
+            return []
+        return list(addresses)
+
+
+def _connect(addresses: list[str], port: int) -> socket.socket | None:
+    """A connection to the first of the checked `addresses` that answers."""
+    for address in addresses:
+        try:
+            return socket.create_connection((address, port), timeout=CONNECT_TIMEOUT)
+        except OSError:
+            continue
+    return None
+
+
+def _content_length(header_block: bytes) -> int:
+    for line in header_block.split(b"\r\n"):
+        name, _, value = line.partition(b":")
+        if name.strip().lower() == b"content-length":
+            try:
+                return max(0, min(int(value.strip()), MAX_BODY))
+            except ValueError:
+                return 0
+    return 0
+
+
+def _read_more(client: socket.socket, count: int) -> bytes:
+    data = b""
+    while len(data) < count:
+        chunk = client.recv(min(65536, count - len(data)))
+        if not chunk:
+            break
+        data += chunk
+    return data
+
+
+def _relay(source: socket.socket, target: socket.socket) -> None:
+    """Copy `source` to `target` until `source` closes or sits idle."""
+    while True:
+        try:
+            data = source.recv(65536)
+            if not data:
+                return
+            target.sendall(data)
+        except OSError:
+            return
 
 
 def _read_head(client: socket.socket) -> tuple[bytes, bytes]:

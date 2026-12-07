@@ -162,3 +162,55 @@ def test_a_malformed_request_is_answered_bad_request() -> None:
         proxy.close()
     assert answer.startswith(b"HTTP/1.1 400")
     assert ftp.startswith(b"HTTP/1.1 400")
+
+
+def test_a_kept_alive_connection_carries_only_one_request(origin) -> None:
+    # A second request on the same connection would reach this upstream
+    # unchecked: the proxy relays only the first.
+    port, seen = origin
+    proxy = proxy_for({"society.example": ["127.0.0.1"]}, public={"127.0.0.1"})
+    try:
+        answer = ask(
+            proxy,
+            b"GET http://society.example:%d/a HTTP/1.1\r\nHost: society.example\r\n\r\n"
+            b"GET http://www.instagram.com/b HTTP/1.1\r\nHost: www.instagram.com\r\n\r\n" % port,
+        )
+    finally:
+        proxy.close()
+    assert answer.count(b"HTTP/1.1 200") == 1
+    assert len(seen) == 1 and seen[0].startswith(b"GET /a ")
+    assert b"instagram" not in seen[0]
+
+
+def test_a_request_body_is_forwarded_by_its_length(origin) -> None:
+    port, seen = origin
+    proxy = proxy_for({"society.example": ["127.0.0.1"]}, public={"127.0.0.1"})
+    try:
+        answer = ask(
+            proxy,
+            b"POST http://society.example:%d/form HTTP/1.1\r\nHost: society.example\r\n"
+            b"Content-Length: 5\r\n\r\nhello" % port,
+        )
+    finally:
+        proxy.close()
+    assert answer.startswith(b"HTTP/1.1 200")
+    assert seen[0].startswith(b"POST /form ")
+
+
+def test_the_next_checked_address_is_tried_when_one_does_not_answer(origin) -> None:
+    port, seen = origin
+    # Nothing listens on the first (a closed port on a test address).
+    proxy = proxy_for({"society.example": ["127.0.0.1"]}, public={"127.0.0.1"})
+    proxy._resolve = lambda _host, _port: ["192.0.2.1", "127.0.0.1"]  # type: ignore[method-assign]
+    proxy._is_public = lambda address: address in {"192.0.2.1", "127.0.0.1"}  # type: ignore[method-assign]
+    import camsocs_pipeline.sources.websites.browser_proxy as module
+
+    old = module.CONNECT_TIMEOUT
+    module.CONNECT_TIMEOUT = 0.5
+    try:
+        answer = ask(proxy, b"GET http://society.example:%d/ HTTP/1.1\r\n\r\n" % port)
+    finally:
+        module.CONNECT_TIMEOUT = old
+        proxy.close()
+    assert answer.startswith(b"HTTP/1.1 200")
+    assert len(seen) == 1

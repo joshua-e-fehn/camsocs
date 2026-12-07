@@ -207,7 +207,7 @@ from camsocs_pipeline.sources.websites.mapping import (
     quote_names_someone,
 )
 from camsocs_pipeline.sources.websites.page import Link, Page, parse_page
-from camsocs_pipeline.sources.websites.render import Renderer, needs_rendering
+from camsocs_pipeline.sources.websites.render import Renderer, complete_render, needs_rendering
 from camsocs_pipeline.sources.websites.site import (
     EVIDENCE,
     SU_EVIDENCE,
@@ -674,30 +674,38 @@ def _fetch(
 
 def _rendered(client: PoliteClient, renderer: Renderer, fetched: Fetched) -> None:
     """Read an app-shell page as the browser renders it (`render.py`), in its
-    host's turn. A page that does not render, or renders to no more text, or
-    leaves its host, is not read this run (`Fetched.render_failed`): its
-    shell would read as a page that says nothing and retract what earlier
-    runs read there. Addresses the served page hid from harvesters are never
-    read off the render, whose scripts may have decoded them (AGENTS.md)."""
+    host's turn. A page that does not render, leaves its host, or renders
+    only a skeleton (`render.complete_render`) is not read this run
+    (`Fetched.render_failed`): a shell or a skeleton would read as a page
+    that says nothing and retract what earlier runs read there. An address
+    is read off a render only when a body the browser received wrote it in
+    plain text (`Rendered.plain_emails`) or the served page shows it: one a
+    script decoded is never read (AGENTS.md), nor anything the served page
+    hid from harvesters."""
     served = fetched.page
     assert served is not None
     rendered = renderer.render(fetched.url, paced=lambda: client.paced(fetched.url))
     page = None
     if rendered is not None and host_of(rendered.final_url) == host_of(fetched.url):
         page = parse_page(rendered.final_url, rendered.html)
-    if page is None or len(page.text) <= len(served.text):
+        if len(page.text) <= len(served.text) or not complete_render(
+            page.text, settled=rendered.settled
+        ):
+            page = None
+    if page is None or rendered is None:
         fetched.page = None
         fetched.render_failed = True
         return
     # Read at the URL fetched (the app's own routing may rewrite it): the
     # record stays the page's.
     page.url = fetched.url
-    if served.obfuscated_emails:
-        kept = set(served.emails)
-        page.emails = [e for e in page.emails if e in kept]
-        page.main_emails = [e for e in page.main_emails if e in kept]
-        page.attributed_emails = [e for e in page.attributed_emails if e in kept]
-        page.obfuscated_emails = max(page.obfuscated_emails, served.obfuscated_emails)
+    kept = set(served.emails)
+    if not served.obfuscated_emails:
+        kept |= rendered.plain_emails or set()
+    page.emails = [e for e in page.emails if e in kept]
+    page.main_emails = [e for e in page.main_emails if e in kept]
+    page.attributed_emails = [e for e in page.attributed_emails if e in kept]
+    page.obfuscated_emails = max(page.obfuscated_emails, served.obfuscated_emails)
     fetched.page = page
     fetched.rendered = True
 
