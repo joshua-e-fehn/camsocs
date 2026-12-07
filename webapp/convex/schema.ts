@@ -1401,6 +1401,55 @@ export const formalProfileFields = {
   updatedAt: v.number(),
 }
 
+/**
+ * Verified @cam.ac.uk guest-spot and formal-swap listings (ENG-356,
+ * convex/formalSwaps.ts). Zero payment handling on CAMsocs; face-value only;
+ * visible only to signed-in verified @cam.ac.uk members; purged 30 days after
+ * `formalDate` (P14, R17).
+ */
+export const formalListingFields = {
+  authorUserId: v.string(),
+  authorDisplayName: v.string(),
+  kind: v.union(v.literal("hosting"), v.literal("seeking")),
+  collegeKey: v.string(),
+  offerCollegeKey: v.optional(v.string()),
+  /** `YYYY-MM-DD` of the formal. */
+  formalDate: v.string(),
+  /** Seats offered or requested, 1–4. */
+  seats: v.number(),
+  /** Optional face-value price in GBP (0–120). */
+  faceValueGbp: v.optional(v.number()),
+  note: v.string(),
+  status: v.union(v.literal("open"), v.literal("filled"), v.literal("closed")),
+  hidden: v.boolean(),
+  reportCount: v.number(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+}
+
+export const formalListingRequestFields = {
+  listingId: v.id("formalListings"),
+  requesterUserId: v.string(),
+  requesterDisplayName: v.string(),
+  seatsRequested: v.number(),
+  message: v.string(),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("accepted"),
+    v.literal("declined"),
+    v.literal("withdrawn"),
+  ),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+}
+
+export const formalListingReportFields = {
+  listingId: v.id("formalListings"),
+  reporterUserId: v.string(),
+  reason: v.string(),
+  createdAt: v.number(),
+}
+
 export default defineSchema({
   // public, pipeline-owned
   organisations: defineTable(organisationFields)
@@ -1627,6 +1676,20 @@ export default defineSchema({
   formalProfiles: defineTable(formalProfileFields)
     .index("by_userId", ["userId"])
     .index("by_onLeaderboard_and_colleges_and_visits", ["onLeaderboard", "colleges", "visits"]),
+
+  // verified @cam.ac.uk formal guest & swap board (convex/formalSwaps.ts, ENG-356)
+  formalListings: defineTable(formalListingFields)
+    .index("by_status_and_date", ["status", "formalDate"])
+    .index("by_college_and_status", ["collegeKey", "status", "formalDate"])
+    .index("by_author", ["authorUserId", "createdAt"])
+    .index("by_date", ["formalDate"]),
+  formalListingRequests: defineTable(formalListingRequestFields)
+    .index("by_listing", ["listingId", "createdAt"])
+    .index("by_requester", ["requesterUserId", "createdAt"])
+    .index("by_listing_and_requester", ["listingId", "requesterUserId"]),
+  formalListingReports: defineTable(formalListingReportFields)
+    .index("by_listing", ["listingId", "createdAt"])
+    .index("by_listing_and_reporter", ["listingId", "reporterUserId"]),
 
   // private broker CRM
   people: defineTable(personFields)

@@ -27,6 +27,7 @@ const appModules = {
   "./eventSeries.ts": () => import("../eventSeries"),
   "./feeds.ts": () => import("../feeds"),
   "./formals.ts": () => import("../formals"),
+  "./formalSwaps.ts": () => import("../formalSwaps"),
   "./http.ts": () => import("../http"),
   "./indexing.ts": () => import("../indexing"),
   "./listingRequests.ts": () => import("../listingRequests"),

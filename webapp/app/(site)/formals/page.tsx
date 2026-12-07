@@ -478,6 +478,10 @@ export default async function FormalsPage() {
               <Link href="/guides/formal-hall#swaps" className={LINK}>
                 guide’s section on formal swaps
               </Link>
+              , or browse the{" "}
+              <Link href="/formals/swaps" className={LINK}>
+                verified @cam.ac.uk guest-spot &amp; swap board
+              </Link>
               .
             </p>
           </div>
