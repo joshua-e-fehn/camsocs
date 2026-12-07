@@ -131,7 +131,6 @@ export const list = query({
   args: {
     collegeKey: v.optional(v.string()),
     kind: v.optional(v.union(v.literal("hosting"), v.literal("seeking"))),
-    now: v.optional(v.number()),
   },
   returns: v.union(
     v.null(),
@@ -146,7 +145,7 @@ export const list = query({
     if (!isMember(viewer)) return { canUse: false, listings: [] }
 
     const userId = viewer.userId
-    const today = londonIsoDate(args.now ?? Date.now())
+    const today = londonIsoDate(Date.now())
 
     const openRows = args.collegeKey
       ? await ctx.db
@@ -178,6 +177,20 @@ export const list = query({
     }
     for (const row of ownRows) {
       if (row.hidden || row.status === "closed" || row.formalDate < today) continue
+      if (args.collegeKey && row.collegeKey !== args.collegeKey) continue
+      if (args.kind && row.kind !== args.kind) continue
+      merged.set(row._id, row)
+    }
+
+    // Preserve accepted matches for requesters even after the listing becomes filled.
+    const viewerRequests = await ctx.db
+      .query("formalListingRequests")
+      .withIndex("by_requester", (q) => q.eq("requesterUserId", userId))
+      .collect()
+    for (const req of viewerRequests) {
+      if (req.status !== "accepted") continue
+      const row = await ctx.db.get("formalListings", req.listingId)
+      if (!row || row.hidden || row.status === "closed" || row.formalDate < today) continue
       if (args.collegeKey && row.collegeKey !== args.collegeKey) continue
       if (args.kind && row.kind !== args.kind) continue
       merged.set(row._id, row)
@@ -266,7 +279,6 @@ export const create = mutation({
     faceValueGbp: v.optional(v.number()),
     note: v.string(),
     faceValueConfirmed: v.boolean(),
-    now: v.optional(v.number()),
   },
   returns: v.id("formalListings"),
   handler: async (ctx, args) => {
@@ -279,7 +291,7 @@ export const create = mutation({
       throw new ConvexError("Confirm that this listing is face-value only (no markup).")
     }
 
-    const now = args.now ?? Date.now()
+    const now = Date.now()
     const authorDisplayName = requireDisplayName(args.authorDisplayName)
     const collegeKey = validateCollegeKey(args.collegeKey)
     const offerCollegeKey = args.offerCollegeKey
@@ -425,6 +437,22 @@ export const respondRequest = mutation({
     }
 
     const now = Date.now()
+    if (args.decision === "accept") {
+      if (listing.status !== "open" || listing.hidden || listing.formalDate < londonIsoDate(now)) {
+        throw new ConvexError("This listing is no longer open.")
+      }
+      const existingReqs = await ctx.db
+        .query("formalListingRequests")
+        .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
+        .collect()
+      const alreadyAccepted = existingReqs
+        .filter((r) => r.status === "accepted")
+        .reduce((sum, r) => sum + r.seatsRequested, 0)
+      if (alreadyAccepted + req.seatsRequested > listing.seats) {
+        throw new ConvexError("There are not enough remaining seats for this request.")
+      }
+    }
+
     const nextStatus = args.decision === "accept" ? "accepted" : "declined"
     await ctx.db.patch("formalListingRequests", req._id, {
       status: nextStatus,

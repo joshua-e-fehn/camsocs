@@ -43,6 +43,9 @@ export const ROUTE_INDEXING: Record<string, RouteIndexing> = {
   "/colleges": { sitemap: "pages.xml", linkedFrom: "footer" },
   "/colleges/wealth": { sitemap: "pages.xml", linkedFrom: "footer" },
   "/formals": { sitemap: "pages.xml", linkedFrom: "header" },
+  "/formals/swaps": {
+    excluded: "verified @cam.ac.uk guest-spot and swap board: noindex, member-only",
+  },
   "/formals/tracker": { sitemap: "pages.xml", linkedFrom: "page:/formals" },
   "/formals/[slug]": { sitemap: "pages.xml", rows: "colleges", linkedFrom: "page:/formals" },
   "/finder": { sitemap: "pages.xml", linkedFrom: "footer" },
