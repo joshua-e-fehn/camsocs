@@ -30,6 +30,7 @@ import type * as eventFeed from "../eventFeed.js";
 import type * as eventSeries from "../eventSeries.js";
 import type * as events from "../events.js";
 import type * as feeds from "../feeds.js";
+import type * as formalAlerts from "../formalAlerts.js";
 import type * as formals from "../formals.js";
 import type * as http from "../http.js";
 import type * as indexing from "../indexing.js";
@@ -126,6 +127,7 @@ declare const fullApi: ApiFromModules<{
   eventSeries: typeof eventSeries;
   events: typeof events;
   feeds: typeof feeds;
+  formalAlerts: typeof formalAlerts;
   formals: typeof formals;
   http: typeof http;
   indexing: typeof indexing;

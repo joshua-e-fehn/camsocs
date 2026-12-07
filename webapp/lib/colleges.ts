@@ -1,4 +1,4 @@
-import data from "@/lib/data/colleges.json"
+import data from "./data/colleges.json"
 
 /**
  * The 31 colleges' crests and formal hall rules (ENG-107, ENG-112), carried
@@ -241,7 +241,7 @@ export function collegeInfo(key: string): CollegeInfo | undefined {
   return BY_KEY.get(key)
 }
 
-export { FORMAL_ANCHOR } from "@/lib/college-anchors"
+export { FORMAL_ANCHOR } from "./college-anchors"
 
 /** What a client component needs to draw a college: no formal hall text,
  * so the browser never receives lib/data/colleges.json (`collegeRefs`). */
