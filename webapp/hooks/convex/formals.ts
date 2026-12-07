@@ -5,7 +5,14 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { ConvexError } from "convex/values"
+import { useEffect, useMemo, useState } from "react"
 import { api } from "@/convex/_generated/api"
+import { addDays, londonIsoDate, londonMidnight } from "@/lib/calendar"
+import {
+  annotateSocietyFormals,
+  type MatchedSocietyFormal,
+  SOCIETY_FORMALS_WINDOW_DAYS,
+} from "@/lib/formal-events"
 
 export type FormalTracker = NonNullable<FunctionReturnType<typeof api.formals.mine>>
 export type FormalEntry = FormalTracker["entries"][number]
@@ -46,6 +53,34 @@ export function useSaveFormalProfile() {
 
 export function useEraseFormalTracker() {
   return useMutation(api.formals.eraseMine)
+}
+
+/**
+ * Society-organised formals in the next 8 weeks, annotated with the college
+ * whose hall they dine in (ENG-353). Read only in the browser after hydration
+ * so static pages (`/formals/<slug>`, `/formals/tracker`) stay anonymous and
+ * prerendered.
+ */
+export function useUpcomingSocietyFormals(): MatchedSocietyFormal[] | undefined {
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => setHydrated(true), [])
+  const windowArgs = useMemo(() => {
+    if (!hydrated) return "skip" as const
+    const today = londonIsoDate(Date.now())
+    return {
+      from: londonMidnight(today),
+      to: londonMidnight(addDays(today, SOCIETY_FORMALS_WINDOW_DAYS)),
+      eventTypes: ["formal" as const],
+      includeTakingPart: false,
+      university: "hide" as const,
+    }
+  }, [hydrated])
+  const events = useQuery(api.events.list, windowArgs)
+  const venues = useQuery(api.venues.list, hydrated ? {} : "skip")
+  return useMemo(() => {
+    if (events === undefined || venues === undefined) return undefined
+    return annotateSocietyFormals(events, venues)
+  }, [events, venues])
 }
 
 /** The readable part of a failed tracker write: a `ConvexError`'s message,
