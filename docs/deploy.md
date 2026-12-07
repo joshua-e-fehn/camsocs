@@ -14,6 +14,8 @@ browser ──► Vercel (camsocs.uk, root dir webapp/) ──► Convex prod  �
                  │        build-env-defaults.sh → next build
 ```
 
+Vercel skips a build when nothing under `webapp/` changed since the last deployment (`ignoreCommand` in `webapp/vercel.json`, which overrides the project setting). Vercel's clone is shallow, so the last deployed commit can be missing from it once `main` has moved on; the command then builds rather than failing (a bare `git diff` against a missing commit exits 128, which Vercel reports as a build error: every production build failed that way from 4 to 7 December 2026 and Convex prod kept the functions of 1 December).
+
 ## 1. The Convex production deployment
 
 Every command runs in `webapp/` after `unset CONVEX_DEPLOY_KEY`; `.env.local` names the dev deployment, and `--prod` / `convex deploy` then mean *this project's default production deployment*.
