@@ -29,6 +29,7 @@ export const metadata: Metadata = {
 
 const TOC = [
   ["#routes", "Getting into another college’s formal"],
+  ["#booking-systems", "How booking systems work"],
   ["#swaps", "Formal swaps"],
   ["#dress", "What to wear"],
   ["#before", "Before you pay"],
@@ -50,6 +51,8 @@ export default function FormalHallGuide() {
   const caius = college("gonville-and-caius-college")
   const homerton = college("homerton-college")
   const gowns = dressMentions(COLLEGE_INFO, /gown/i).length
+  const upayCount = COLLEGE_INFO.filter((c) => c.formal.bookingPortal.system === "upay").length
+  const portalCount = COLLEGE_INFO.length - upayCount
   return (
     <GuideArticle
       guide={GUIDE}
@@ -129,14 +132,46 @@ export default function FormalHallGuide() {
           describes regular formal swaps across colleges and has a mailing list
           <Cite source={S.fhn} />. Check each event’s eligibility and ticket release: a listing does
           not guarantee places this term. The{" "}
-          <Link href={`${FORMALS_PATH}#swaps`}>swaps and society formals coming up</Link> are listed
-          under the week of formals.
+          <Link href={`${FORMALS_PATH}#society-formals`}>swaps and society formals coming up</Link>{" "}
+          are listed under the week of formals, with direct booking links where societies publish
+          them.
         </p>
         <h3>4. For a group, ask for the group route</h3>
         <p>
           A group may need the college’s permission, a minimum share of the college’s own members,
           or a special night. The rules differ a lot between colleges (see the table below); do not
           split a group across several ordinary guest bookings without asking.
+        </p>
+      </ProseSection>
+
+      <ProseSection id="booking-systems" title="How booking systems work">
+        <p>
+          CAMsocs is unofficial and cannot book into a college’s system on your behalf, but every
+          college’s formal page on CAMsocs links directly to its booking portal where one is public.
+        </p>
+        <h3>Upay ({upayCount} colleges)</h3>
+        <p>
+          Over half of Cambridge colleges book formal hall through{" "}
+          <a href="https://www.upay.co.uk/" target="_blank" rel="noreferrer">
+            Upay
+          </a>{" "}
+          (web or app). Members top up meal credit first, pick the formal date under <em>Events</em>{" "}
+          or <em>Function Booking</em>, add any permitted guests’ full names and dietary needs, and
+          bring their University card on the night.
+        </p>
+        <h3>College portals &amp; intranets ({portalCount} colleges)</h3>
+        <p>
+          The remaining {portalCount} colleges run their own meal-booking portal or Raven-gated
+          intranet (such as King’s KiFoMaSy, Wolfson’s Dining Portal, Robinson’s Meal Booking
+          Website, or Sidney Sussex’s SidNet). Only current members of that college can log in and
+          book.
+        </p>
+        <h3>Society formals</h3>
+        <p>
+          When a university or college society hires a college hall for a formal, tickets are sold
+          through the society’s own form or ticketing page rather than the college’s portal. Check{" "}
+          <Link href={`${FORMALS_PATH}#society-formals`}>upcoming society formals</Link> for direct
+          sign-up links and filter by college.
         </p>
       </ProseSection>
 

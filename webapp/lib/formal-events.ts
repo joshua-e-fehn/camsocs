@@ -19,6 +19,7 @@ export type FormalEventItem = {
   allDay: boolean
   venueKey?: string
   venueText?: string
+  bookingUrl?: string
   organisers: readonly { key: string; slug: string; name: string }[]
   cancelled: boolean
 }

@@ -499,6 +499,8 @@ export const eventListItemValidator = v.object({
   source: literalUnion(EVENT_SOURCES),
   /** The event's page (a show's nights share it); absent for mailing-list events. */
   sourceUrl: v.optional(v.string()),
+  /** Direct ticket or sign-up link when published (http(s) only, ENG-354). */
+  bookingUrl: v.optional(v.string()),
   /** `takes_part`: the organisers only take part in someone else's event
    * (decision D6) — show them as taking part, never as organising it. */
   hosting: literalUnion(EVENT_HOSTING),
@@ -666,6 +668,7 @@ export async function eventListItem(
     status: event.status,
     source: event.source,
     sourceUrl: eventSourceUrl(event),
+    bookingUrl: event.bookingUrl && isHttpUrl(event.bookingUrl) ? event.bookingUrl : undefined,
     ...eventHosting(event),
     talksDerived: event.talksDerived,
     ...(event.startsAtMeta ? { meta: { startsAt: event.startsAtMeta } } : {}),

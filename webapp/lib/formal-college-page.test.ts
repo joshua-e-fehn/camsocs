@@ -64,4 +64,15 @@ describe("a college's formal hall page", () => {
       }
     }
   })
+
+  test("every college has structured booking portal details with valid https URLs when public", () => {
+    for (const college of COLLEGE_INFO) {
+      const portal = college.formal.bookingPortal
+      expect(portal.name.length).toBeGreaterThan(0)
+      expect(portal.login.length).toBeGreaterThan(0)
+      if (portal.url !== null) {
+        expect(portal.url.startsWith("https://")).toBe(true)
+      }
+    }
+  })
 })

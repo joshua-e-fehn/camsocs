@@ -185,7 +185,14 @@
           "sourceUrl": "https://drive.google.com/file/d/1hkcOm_ZzY_eRssSob5M_r1E8JYPGnnPO/view",
           "note": "Christ's JCR Freshers' Guide 2024 (still the guide the JCR links): three courses £12.60, guests £17.39. The undated college Hall page's 'about £11.50' is older; the alumni form's £18.63 is for alumni guests. MCR Grad Hall £8.00 for Christ's members (undated)."
         },
-        "bookingDeadline": "Students: noon the day before; noon Thursday for Sunday (JCR guide 2024-25). Alumni: before 14:00 two days before."
+        "bookingDeadline": "Students: noon the day before; noon Thursday for Sunday (JCR guide 2024-25). Alumni: before 14:00 two days before.",
+        "bookingPortal": {
+          "system": "college_intranet",
+          "name": "Christ’s intranet meal-booking system",
+          "url": null,
+          "login": "Raven login (Christ’s members)",
+          "opens": null
+        }
       }
     },
     {
@@ -269,7 +276,14 @@
           "sourceUrl": "https://www.chu.cam.ac.uk/about/campus/dining-at-college/",
           "note": "\"Formal Halls cost £15.70 for students and £16.70 for guests (as at June 2026).\" 2025-26 UG Handbook lists older prices £15.40/£16.40; web page (June 2026) used."
         },
-        "bookingDeadline": "Not published."
+        "bookingDeadline": "Not published.",
+        "bookingPortal": {
+          "system": "college_intranet",
+          "name": "Churchill Student Hub",
+          "url": null,
+          "login": "College login (Churchill members)",
+          "opens": null
+        }
       }
     },
     {
@@ -378,7 +392,14 @@
           "sourceUrl": "https://ucs.clare.cam.ac.uk/current-students/life-in-cambridge/",
           "note": "Undated page: '£13.00 for Clare students'; guest tickets 'currently £28.00'."
         },
-        "bookingDeadline": "Undergraduate: none published (book a week or more ahead advised). MCR Friday: opens midday the Sunday before, closes end of the following Monday."
+        "bookingDeadline": "Undergraduate: none published (book a week or more ahead advised). MCR Friday: opens midday the Sunday before, closes end of the following Monday.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay (UG) / Clare MCR events booker (MCR)",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (UG) or Raven login (MCR)",
+          "opens": "MCR Friday: Sunday 12:00 before; UG: book a week or more ahead"
+        }
       }
     },
     {
@@ -441,7 +462,14 @@
           "note": "Second and further guests £32.00; optional wine £6.00. Price carried from 7 Nov research (PDF not re-opened).",
           "caveat": "first guest; further guests £32.00"
         },
-        "bookingDeadline": "\"Typically, booking closes at 3:00pm the Monday before a Formal Hall.\" Feasts close 23:59 seven days before."
+        "bookingDeadline": "\"Typically, booking closes at 3:00pm the Monday before a Formal Hall.\" Feasts close 23:59 seven days before.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Clare Hall members)",
+          "opens": null
+        }
       }
     },
     {
@@ -518,7 +546,14 @@
           "sourceUrl": "https://www.jcr.corpus.cam.ac.uk/finance",
           "note": "JCR Catering says 'around £14 for yourself and £20 for your guests'."
         },
-        "bookingDeadline": "Tickets on Upay from 22:00 the Sunday before; \"bookable until they have sold out, or until Thursday at midday.\""
+        "bookingDeadline": "Tickets on Upay from 22:00 the Sunday before; \"bookable until they have sold out, or until Thursday at midday.\"",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Corpus Christi members)",
+          "opens": "Sunday 22:00 before"
+        }
       }
     },
     {
@@ -593,7 +628,14 @@
           "note": "Formal Hall menu, 31 Jan 2025: default vegetarian meal £14.50 student, £18.85 student guest (£17.40 alumni, £34.00 external guest); opt-in menu £15.50 / £20.15.",
           "caveat": "default vegetarian menu"
         },
-        "bookingDeadline": "Book/cancel/amend until 14:00 the day before."
+        "bookingDeadline": "Book/cancel/amend until 14:00 the day before.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (current Darwin members)",
+          "opens": null
+        }
       }
     },
     {
@@ -698,7 +740,14 @@
           "sourceUrl": "https://www.dow.cam.ac.uk/sites/default/files/Disclosure%20Log%20Jan-Nov%202024.pdf",
           "note": "College FOI disclosure log (Jan-Nov 2024), 'Catering charges 2023-24': JCR Formal Hall £12.45 student, £18.40 guest; MCR Formal Hall £11.95 / £17.90; meal only, no wine."
         },
-        "bookingDeadline": "\"The cut-off for booking tickets is 11am, two days before the event\" (also for changes/cancellations)."
+        "bookingDeadline": "\"The cut-off for booking tickets is 11am, two days before the event\" (also for changes/cancellations).",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Downing members)",
+          "opens": null
+        }
       }
     },
     {
@@ -822,7 +871,14 @@
           "note": "College Formal Hall Arrangements sheet: £13.10 living in College, £13.95 living out; first guest £22.65, each further guest £28.30. Undated; PDF created 10 Nov 2025.",
           "caveat": "first guest; £13.10 living in College"
         },
-        "bookingDeadline": "Book by 19:00 three days (72 hours) ahead; groups at least 10 days ahead. Free online cancellation until 18:45 the day before."
+        "bookingDeadline": "Book by 19:00 three days (72 hours) ahead; groups at least 10 days ahead. Free online cancellation until 18:45 the day before.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Emmanuel Member Portal",
+          "url": "https://epos.emma.cam.ac.uk/secure/memberportal/",
+          "login": "Raven / college login (Emmanuel members)",
+          "opens": null
+        }
       }
     },
     {
@@ -989,7 +1045,14 @@
           "note": "SU Alternative Prospectus (Fitzwilliam page, student-written, cites 2022-23 rent): formals 'cost around £15'. No guest price published.",
           "caveat": "around"
         },
-        "bookingDeadline": "MCR page (older): 'Bookings and cancellations are available until 14:00, two days before.' 2026 PG welcome pack: book at least 48 hours ahead."
+        "bookingDeadline": "MCR page (older): 'Bookings and cancellations are available until 14:00, two days before.' 2026 PG welcome pack: book at least 48 hours ahead.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Fitzwilliam College Bills Portal",
+          "url": "https://collegebills.fitz.cam.ac.uk/collegebill/",
+          "login": "Raven login (Fitzwilliam members)",
+          "opens": null
+        }
       }
     },
     {
@@ -1052,7 +1115,14 @@
           "sourceUrl": "https://www.girton.cam.ac.uk/postgraduates/incoming-postgraduates/about-university-and-college",
           "note": null
         },
-        "bookingDeadline": "Upay opens Thursday 08:00 one week before; closes 12:00 on the Tuesday (two days before)."
+        "bookingDeadline": "Upay opens Thursday 08:00 one week before; closes 12:00 on the Tuesday (two days before).",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Girton members)",
+          "opens": "Thursday 08:00 one week before"
+        }
       }
     },
     {
@@ -1181,7 +1251,14 @@
           "note": "JCR food page (undated): each Hall meal, Formal Hall included, costs one MDR ticket, 'Current MDR ticket cost = £4.93'; five of your tickets can book guests in, after which 'Additional guest MDR ticket cost = £7.18'.",
           "caveat": "extra guest; members dine on prepaid MDR tickets (£4.93)"
         },
-        "bookingDeadline": "JCR page (Dec 2022): opens about 4 days before, closes 10:00 on the day."
+        "bookingDeadline": "JCR page (Dec 2022): opens about 4 days before, closes 10:00 on the day.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay (Meal Booking System)",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Caius members)",
+          "opens": "About 4 days before (JCR page)"
+        }
       }
     },
     {
@@ -1257,7 +1334,14 @@
           "sourceUrl": "https://homerton-mcr.co.uk/formal-hall-dates",
           "note": "MCR FAQ (on 2026/27 dates page, FAQ itself undated)."
         },
-        "bookingDeadline": "Released on Upay at 18:00 on the Monday of the week before (8 days ahead); \"Booking for the formal closes on the Friday prior.\""
+        "bookingDeadline": "Released on Upay at 18:00 on the Monday of the week before (8 days ahead); \"Booking for the formal closes on the Friday prior.\"",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Homerton members)",
+          "opens": "Monday 18:00, eight days before (MCR)"
+        }
       }
     },
     {
@@ -1328,7 +1412,14 @@
           "sourceUrl": "https://www.hughes.cam.ac.uk/student-centre/practical/dining/formal-halls/",
           "note": "\"£17 for students and £20 per guest\"; no year given."
         },
-        "bookingDeadline": "Tuesday formal by 10:00 the preceding Friday; Friday formal by 10:00 the preceding Tuesday."
+        "bookingDeadline": "Tuesday formal by 10:00 the preceding Friday; Friday formal by 10:00 the preceding Tuesday.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account with meal credit (Hughes Hall members)",
+          "opens": null
+        }
       }
     },
     {
@@ -1446,7 +1537,14 @@
           "note": "College Formal Hall page as archived 23 May 2023: 'Tickets cost £7.10 for Jesus undergraduates and £9.40 for each guest and for postgraduates'; Wednesday Postgraduate Halls £10.40 members, £14.35 guests. The current page gives no prices (they are on JNet).",
           "caveat": "2023 figure"
         },
-        "bookingDeadline": "No deadline published; college advises booking up to seven days ahead."
+        "bookingDeadline": "No deadline published; college advises booking up to seven days ahead.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Jesus members)",
+          "opens": "Up to 7 days ahead advised"
+        }
       }
     },
     {
@@ -1629,7 +1727,14 @@
           "note": "Varsity (17 Jun 2024) reported the College's plan to cut the student Formal Hall price to £16; the SU Alternative Prospectus (about 2022-23) gave about £20. The College subsidises the members' price (Varsity, Mar 2026). Guest prices are set per formal on KiFoMaSy.",
           "caveat": "around"
         },
-        "bookingDeadline": null
+        "bookingDeadline": null,
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "KiFoMaSy",
+          "url": "https://store.kcsu.org.uk/",
+          "login": "College login (King’s members)",
+          "opens": null
+        }
       }
     },
     {
@@ -1706,7 +1811,14 @@
           "sourceUrl": "https://www.lucy.cam.ac.uk/formal-hall-faqs",
           "note": "\"For 25/26 the cost for Lucy Cavendish students is £18.07 and for guests of students £21.68.\" Others £32.39; Superformals £30.94/£34.56/£45.27. 2026/27 prices only in the portal."
         },
-        "bookingDeadline": "\"midday (12:00) two days before the dinner\": 12:00 Tuesday for Thursday, 12:00 Wednesday for Friday."
+        "bookingDeadline": "\"midday (12:00) two days before the dinner\": 12:00 Tuesday for Thursday, 12:00 Wednesday for Friday.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Lucy Cavendish Services Portal",
+          "url": "https://services.lucy.cam.ac.uk/",
+          "login": "College login with EPOS meal funds (Lucy Cavendish members)",
+          "opens": null
+        }
       }
     },
     {
@@ -1808,7 +1920,14 @@
           "sourceUrl": "https://www.jcr.magd.cam.ac.uk/catering",
           "note": "JCR page undated; 2025/26 Accommodation Handbook gives £11.65/£19.35."
         },
-        "bookingDeadline": "JCR: on UPay \"by 12:00 the day before the formal\"; 2024/25 Student Guide says 18:00 the day before."
+        "bookingDeadline": "JCR: on UPay \"by 12:00 the day before the formal\"; 2024/25 Student Guide says 18:00 the day before.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Magdalene members)",
+          "opens": null
+        }
       }
     },
     {
@@ -1934,7 +2053,14 @@
           "sourceUrl": "https://www.murrayedwards.cam.ac.uk/sites/default/files/2024-08/UG%20Freshers%27%20Pack%202024.pdf",
           "note": "UG Freshers' Pack 2024/25: 'The cost for a Formal Hall meal for the academic year 2023-2024 was £12.48 for MEC Undergraduates and £14.98 for a guest' (2024/25 to be confirmed). Super Hall £16.64 / £19.97. PG pack: postgraduates get one free Formal Hall a week."
         },
-        "bookingDeadline": "2024/25 pack: closes 12:00 Sunday for Tuesday; 14:00 Wednesday for the Friday formal."
+        "bookingDeadline": "2024/25 pack: closes 12:00 Sunday for Tuesday; 14:00 Wednesday for the Friday formal.",
+        "bookingPortal": {
+          "system": "college_intranet",
+          "name": "Murray Edwards meal booking system",
+          "url": null,
+          "login": "Raven login (Murray Edwards members)",
+          "opens": null
+        }
       }
     },
     {
@@ -2049,7 +2175,14 @@
           "sourceUrl": "https://newn.cam.ac.uk/study-here/life-newnham/societies-and-facilities/food-and-drink",
           "note": "Member £19.90, non-member £24.90; undated page."
         },
-        "bookingDeadline": "Opens Mondays 17:00 the week before; closes Wednesday 22:00 of the prior week."
+        "bookingDeadline": "Opens Mondays 17:00 the week before; closes Wednesday 22:00 of the prior week.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Newnham Food & Drink Portal",
+          "url": "https://foodanddrink.newn.cam.ac.uk/",
+          "login": "College login (Newnham members)",
+          "opens": "Monday 17:00 the week before"
+        }
       }
     },
     {
@@ -2169,7 +2302,14 @@
           "sourceUrl": "https://www.pem.cam.ac.uk/current-students/finance-information/student-prices",
           "note": null
         },
-        "bookingDeadline": "Tickets go on sale a week before; no final deadline published."
+        "bookingDeadline": "Tickets go on sale a week before; no final deadline published.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Pembroke members)",
+          "opens": "One week before"
+        }
       }
     },
     {
@@ -2358,7 +2498,14 @@
           "sourceUrl": "https://www.pet.cam.ac.uk/sites/default/files/2026-10/UG%20handbook%202026_Final.pdf",
           "note": "Guest price is inclusive of VAT."
         },
-        "bookingDeadline": "Opens one week in advance; closes 11:00 the day prior; no changes/refunds after."
+        "bookingDeadline": "Opens one week in advance; closes 11:00 the day prior; no changes/refunds after.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Peterhouse members)",
+          "opens": "One week before"
+        }
       }
     },
     {
@@ -2447,7 +2594,14 @@
           "sourceUrl": "https://qjcr.org.uk/resources/costs/",
           "note": "QJCR Key College Expenditure page (with 2025-26 accommodation figures; same text in the QJCR cost-of-living sheet, Aug 2025): '£12.95 for formal hall'. No guest price published."
         },
-        "bookingDeadline": "\"The system will not accept bookings after 2.00pm, two days before the event.\""
+        "bookingDeadline": "\"The system will not accept bookings after 2.00pm, two days before the event.\"",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Queens’ members)",
+          "opens": null
+        }
       }
     },
     {
@@ -2529,7 +2683,14 @@
           "sourceUrl": "https://www.robinson.cam.ac.uk/college-life/formal-halls",
           "note": "Undated; guest price incl. VAT."
         },
-        "bookingDeadline": "\"Bookings close 5 p.m. the day before the hall.\" On sale six days before (midnight Wednesday for Tuesday, midnight Saturday for Friday)."
+        "bookingDeadline": "\"Bookings close 5 p.m. the day before the hall.\" On sale six days before (midnight Wednesday for Tuesday, midnight Saturday for Friday).",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Robinson Meal Booking Website",
+          "url": "https://meal.robinson.cam.ac.uk/",
+          "login": "College login (Robinson members)",
+          "opens": "Six days before (midnight Wed for Tue; midnight Sat for Fri)"
+        }
       }
     },
     {
@@ -2605,7 +2766,14 @@
           "sourceUrl": "https://www.sel.cam.ac.uk/ughandbook/finance/summary-undergraduate-fees-charges",
           "note": "Postgraduate schedule: £17.75/£21.30. Carried from 7 Nov research."
         },
-        "bookingDeadline": "Not published."
+        "bookingDeadline": "Not published.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Selwyn Meal Booking Portal",
+          "url": "https://meals.sel.cam.ac.uk/",
+          "login": "College login (Selwyn members)",
+          "opens": null
+        }
       }
     },
     {
@@ -2693,7 +2861,14 @@
           "sourceUrl": "https://www.sid.cam.ac.uk/apply/undergraduate-study/covering-costs/finance-and-funding",
           "note": "SSCSU hall page still shows older £9/£12.65; College finance page 2026-27 (£14.50/£19.95) used."
         },
-        "bookingDeadline": "No cutoff published; SSCSU: \"You can book a place up to a fortnight before on Sidnet.\""
+        "bookingDeadline": "No cutoff published; SSCSU: \"You can book a place up to a fortnight before on Sidnet.\"",
+        "bookingPortal": {
+          "system": "college_intranet",
+          "name": "SidNet",
+          "url": null,
+          "login": "College login (Sidney Sussex members)",
+          "opens": "Up to two weeks before (SSCSU)"
+        }
       }
     },
     {
@@ -2773,7 +2948,14 @@
         "visitorRoute": "as_guest",
         "guestNote": "Only members and their named guests; member enters Hall with guests. MCR: up to three guests for a normal Hall formal, one in the SCR. Super Hall on a Friday twice a term (not weekly).",
         "priceGbp": null,
-        "bookingDeadline": "Closes 13:00 on Sunday (Wed formal), Monday (Thu), Tuesday (Fri Super Hall), Thursday (Sun). MCR: opens two weeks before."
+        "bookingDeadline": "Closes 13:00 on Sunday (Wed formal), Monday (Thu), Tuesday (Fri Super Hall), Thursday (Sun). MCR: opens two weeks before.",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (St Catharine’s members)",
+          "opens": "Two weeks before (MCR)"
+        }
       }
     },
     {
@@ -2887,7 +3069,14 @@
         "visitorRoute": "as_guest",
         "guestNote": "Dinner Booking System works only for current members; guests must dine with the booking member; allowance 'as indicated in the DBS' (2025/26 Notes).",
         "priceGbp": null,
-        "bookingDeadline": "Cancel before the DBS list closes (closing time not public)."
+        "bookingDeadline": "Cancel before the DBS list closes (closing time not public).",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Dinner Booking System (DBS)",
+          "url": "https://my.st-edmunds.cam.ac.uk/dinner-booking-system/",
+          "login": "College login (current St Edmund’s members)",
+          "opens": null
+        }
       }
     },
     {
@@ -3018,7 +3207,14 @@
           "note": "With wine; without wine £13.18 member / £19.39 guest. Informal SBR guide, not a College tariff.",
           "caveat": "with wine (£13.18 / £19.39 without); from an informal graduate guide, not a College tariff"
         },
-        "bookingDeadline": "Upay \"before 9am one day before the dinner (and 9am on Friday for dinner on Sunday)\"."
+        "bookingDeadline": "Upay \"before 9am one day before the dinner (and 9am on Friday for dinner on Sunday)\".",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (St John’s members)",
+          "opens": null
+        }
       }
     },
     {
@@ -3109,7 +3305,14 @@
         "visitorRoute": "as_guest",
         "guestNote": "One guest per student when capacity allows (one extra in exceptional cases via the Head of Catering ten days before); host accompanies guests throughout; college-society exchange dinners are the group route.",
         "priceGbp": null,
-        "bookingDeadline": "Upay opens ten days before (08:00), closes three days before (20:00); sales final (carried from 7 Nov research)."
+        "bookingDeadline": "Upay opens ten days before (08:00), closes three days before (20:00); sales final (carried from 7 Nov research).",
+        "bookingPortal": {
+          "system": "upay",
+          "name": "Upay",
+          "url": "https://www.upay.co.uk/",
+          "login": "Upay account (Trinity members)",
+          "opens": "Ten days before at 08:00"
+        }
       }
     },
     {
@@ -3224,7 +3427,14 @@
         "visitorRoute": "as_guest",
         "guestNote": "No public guest cap; members book on the intranet Meal Booking and Accounts System; MCR External Entertainments Officer organises exchange dinners.",
         "priceGbp": null,
-        "bookingDeadline": null
+        "bookingDeadline": null,
+        "bookingPortal": {
+          "system": "college_intranet",
+          "name": "Meal Booking and Accounts System",
+          "url": null,
+          "login": "Raven login (Trinity Hall members)",
+          "opens": null
+        }
       }
     },
     {
@@ -3292,7 +3502,14 @@
           "note": "With wine; without wine student £17.80, student guest £21.36. No academic year stated.",
           "caveat": "with wine (£17.80 / £21.36 without)"
         },
-        "bookingDeadline": "\"Bookings close at 12 noon the day before the dinner\"; cancellation same."
+        "bookingDeadline": "\"Bookings close at 12 noon the day before the dinner\"; cancellation same.",
+        "bookingPortal": {
+          "system": "college_portal",
+          "name": "Wolfson Dining Portal",
+          "url": "https://formal.wolfson.cam.ac.uk/DiningPortal/",
+          "login": "College / Raven login with card credit (Wolfson members)",
+          "opens": null
+        }
       }
     }
   ]
