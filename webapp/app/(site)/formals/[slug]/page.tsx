@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { CollegeCrest } from "@/components/molecules/college-crest"
 import { ExternalLink } from "@/components/molecules/external-link"
 import { RichText } from "@/components/molecules/rich-text"
+import { CollegeSocietyFormals } from "@/components/organisms/college-society-formals"
 import { formatDate } from "@/lib/calendar"
 import {
   COLLEGE_INFO,
@@ -87,6 +88,7 @@ const JUMP = [
   ["#booking", "Booking"],
   ["#dress-code", "Dress code"],
   ["#visitors", "Visitors"],
+  ["#society-formals", "Society formals"],
   ["#same-night", "Same night"],
   ["#sources", "Sources"],
 ] as const
@@ -289,6 +291,18 @@ export default async function FormalCollegePage({ params }: Props) {
               Formal swaps
             </Link>
           </p>
+        </section>
+
+        <section id="society-formals" aria-labelledby="society-formals-title" className={SECTION}>
+          <h2 id="society-formals-title" className={SECTION_HEAD}>
+            Society formals at {college.shortName}
+          </h2>
+          <p className="text-sm text-muted-foreground text-pretty">
+            Don’t know anyone at {college.shortName}? Societies sometimes book {college.shortName}’s
+            hall for a society formal — joining or buying a ticket through the society is often an
+            indirect way in.
+          </p>
+          <CollegeSocietyFormals collegeKey={college.key} collegeShortName={college.shortName} />
         </section>
 
         <section id="same-night" aria-labelledby="same-night-title" className={SECTION}>

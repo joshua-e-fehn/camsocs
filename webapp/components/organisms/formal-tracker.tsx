@@ -11,6 +11,7 @@ import { FormalCollegeDetail } from "@/components/molecules/formal-college-detai
 import { FormalCollegeTile } from "@/components/molecules/formal-college-tile"
 import { FormalLeaderboard } from "@/components/molecules/formal-leaderboard"
 import { FormalProfileForm } from "@/components/molecules/formal-profile-form"
+import { SocietyFormalRow } from "@/components/molecules/society-formal-row"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,10 +32,12 @@ import {
   useFormalLeaderboard,
   useFormalTracker,
   useSetFormalAttended,
+  useUpcomingSocietyFormals,
 } from "@/hooks/convex/formals"
 import type { CollegeRef } from "@/lib/colleges"
 import { linkProps } from "@/lib/crawl-traps"
-import { formalCollegePath } from "@/lib/formal-paths"
+import { untickedSocietyFormals } from "@/lib/formal-events"
+import { FORMALS_PATH, formalCollegePath } from "@/lib/formal-paths"
 import { badgeProgress, nextRank, percentDone, rankFor, TOTAL_COLLEGES } from "@/lib/formal-ranks"
 
 /** Where a signed-out reader signs in: the Cambridge option, back here after. */
@@ -173,6 +176,7 @@ function SignedInTracker({
   // then, and never remounts (losing what is typed) when a tick creates the profile.
   const [erasures, setErasures] = useState(0)
   const leaderboard = useFormalLeaderboard(tracker.canJoinLeaderboard)
+  const upcomingSocietyFormals = useUpcomingSocietyFormals()
 
   const byKey = useMemo(
     () => new Map(tracker.entries.map((entry) => [entry.collegeKey, entry])),
@@ -181,6 +185,10 @@ function SignedInTracker({
   const ticked = useMemo(
     () => new Set(tracker.entries.filter((e) => e.attended).map((e) => e.collegeKey)),
     [tracker.entries],
+  )
+  const untickedFormals = useMemo(
+    () => (upcomingSocietyFormals ? untickedSocietyFormals(upcomingSocietyFormals, ticked) : []),
+    [upcomingSocietyFormals, ticked],
   )
   const done = ticked.size
   const formals = tracker.entries.reduce(
@@ -274,6 +282,33 @@ function SignedInTracker({
           })}
         </ul>
       </section>
+
+      {untickedFormals.length > 0 && (
+        <section aria-labelledby="formal-ways-in" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="formal-ways-in" className={SECTION_HEAD}>
+              Society formals at colleges you haven’t visited
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Upcoming society-run formals at colleges still unticked above — a way in without
+              needing a personal host there.
+            </p>
+          </div>
+          <ul className="flex flex-col divide-y rounded-xl border text-sm">
+            {untickedFormals.slice(0, 12).map((item) => (
+              <SocietyFormalRow key={item.event.key} item={item} />
+            ))}
+          </ul>
+          <p className="text-sm">
+            <Link
+              href={`${FORMALS_PATH}#society-formals`}
+              className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
+            >
+              See all upcoming society formals
+            </Link>
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="formal-badges" className="flex flex-col gap-2">
         <h2 id="formal-badges" className={SECTION_HEAD}>

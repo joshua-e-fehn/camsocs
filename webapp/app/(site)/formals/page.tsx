@@ -5,8 +5,8 @@ import { unstable_rethrow } from "next/navigation"
 import { CollegeCrest } from "@/components/molecules/college-crest"
 import { ExternalLink } from "@/components/molecules/external-link"
 import { FormalsTonight } from "@/components/molecules/formals-tonight"
-import { UpcomingEventList } from "@/components/molecules/upcoming-event-list"
 import { FormalsWeek } from "@/components/organisms/formals-week"
+import { SocietyFormalsList } from "@/components/organisms/society-formals-list"
 import { api } from "@/convex/_generated/api"
 import { addDays, formatDate, londonIsoDate, londonMidnight } from "@/lib/calendar"
 import {
@@ -16,6 +16,7 @@ import {
   FORMAL_NIGHTS_CHECKED_ON,
 } from "@/lib/colleges"
 import { collectionJsonLd } from "@/lib/directory-hubs"
+import { annotateSocietyFormals, SOCIETY_FORMALS_WINDOW_DAYS } from "@/lib/formal-events"
 import {
   busiestAndQuietest,
   collegesOn,
@@ -52,8 +53,6 @@ const PATH = FORMALS_PATH
 const TITLE = "Cambridge formal hall: which college, which night"
 const HEADING = "Formal hall in Cambridge, night by night"
 const DESCRIPTION = `Cambridge formal hall at all ${COLLEGE_INFO.length} colleges, night by night: who dines tonight, start times, the cheapest published prices, weekend formals, swaps and gowns.`
-/** How far ahead the societies' formals are listed. */
-const SOCIETY_DAYS = 28
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -78,6 +77,7 @@ const JUMP = [
   ["#dress-code", "Dress code"],
   ["#visitors", "Visitors"],
   ["#swaps", "Swaps"],
+  ["#society-formals", "Society formals"],
   ["#faq", "Questions"],
 ] as const
 
@@ -123,20 +123,23 @@ function inFullTerm(clock: TermClock | null): boolean | null {
   )
 }
 
-/** Formals societies list in the next four weeks, or null when Convex cannot
- * be read. The window starts at London midnight, so the cache key holds for
- * the day. */
+/** Formals societies list in the next eight weeks, annotated with their host
+ * college when identifiable (ENG-353), or null when Convex cannot be read. The
+ * window starts at London midnight, so the cache key holds for the day. */
 async function loadSocietyFormals() {
   const today = londonIsoDate(Date.now())
   try {
-    const events = await publicQuery(api.events.list, {
-      from: londonMidnight(today),
-      to: londonMidnight(addDays(today, SOCIETY_DAYS)),
-      eventTypes: ["formal"],
-      includeTakingPart: false,
-      university: "hide",
-    })
-    return events.filter((event) => !event.cancelled)
+    const [events, venues] = await Promise.all([
+      publicQuery(api.events.list, {
+        from: londonMidnight(today),
+        to: londonMidnight(addDays(today, SOCIETY_FORMALS_WINDOW_DAYS)),
+        eventTypes: ["formal"],
+        includeTakingPart: false,
+        university: "hide",
+      }),
+      publicQuery(api.venues.list, {}),
+    ])
+    return annotateSocietyFormals(events, venues)
   } catch (error) {
     unstable_rethrow(error)
     console.error("events.list failed; /formals without societies' formals", error)
@@ -480,29 +483,35 @@ export default async function FormalsPage() {
           </div>
         </section>
 
-        <section aria-labelledby="societies-title" className="flex flex-col gap-3">
+        <section id="society-formals" aria-labelledby="societies-title" className={SECTION}>
           <h2 id="societies-title" className={SECTION_HEAD}>
             Swaps and society formals coming up
           </h2>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Swaps and society formals in the next four weeks, from the societies’ own listings on
-            CAMsocs.
+            Don’t know anyone at a college? Societies regularly book college halls for their own
+            formals — join or book through a society’s listing to dine there. Formals listed on
+            CAMsocs for the next eight weeks, filterable by college.
           </p>
           {societyFormals === null ? (
             <p className="text-sm text-muted-foreground">
               The societies’ formals cannot be shown just now. The{" "}
-              <Link href="/events" prefetch={false} className={LINK}>
+              <Link href="/events?type=formal" prefetch={false} className={LINK}>
                 events calendar
               </Link>{" "}
               lists them.
             </p>
           ) : (
-            <UpcomingEventList
-              events={societyFormals}
-              limit={20}
-              empty="No society has listed a formal in the next four weeks. Swaps are often announced only on JCR and MCR mailing lists, so ask your common room."
+            <SocietyFormalsList
+              items={societyFormals}
+              limit={24}
+              empty="No society has listed a formal in the next eight weeks. Swaps are often announced only on JCR and MCR mailing lists, so ask your common room."
             />
           )}
+          <p className="text-sm">
+            <Link href="/events?type=formal" prefetch={false} className={LINK}>
+              All upcoming formals on the events calendar
+            </Link>
+          </p>
         </section>
 
         <section id="faq" aria-labelledby="faq-title" className={SECTION}>
