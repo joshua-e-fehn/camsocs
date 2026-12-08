@@ -75,14 +75,14 @@ export function requireConvexUrls(env: {
   if (!cloudUrl || parseOrigin(cloudUrl)?.suffix !== "cloud") {
     throw new Error(
       `NEXT_PUBLIC_CONVEX_URL must be a Convex deployment URL like ` +
-        `https://example-animal-123.convex.cloud — received ${JSON.stringify(cloudUrl)}. ` +
+        `https://example-animal-123.convex.cloud. Received ${JSON.stringify(cloudUrl)}. ` +
         `Without it every query returns null and the site renders "not found" for real data.`,
     )
   }
   if (!siteUrl || parseOrigin(siteUrl)?.suffix !== "site") {
     throw new Error(
       `NEXT_PUBLIC_CONVEX_SITE_URL must be a Convex site URL like ` +
-        `https://example-animal-123.convex.site — received ${JSON.stringify(siteUrl)}.`,
+        `https://example-animal-123.convex.site. Received ${JSON.stringify(siteUrl)}.`,
     )
   }
   if (!isSameDeployment(cloudUrl, siteUrl)) {

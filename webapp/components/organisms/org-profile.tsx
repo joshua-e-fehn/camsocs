@@ -660,7 +660,7 @@ export function OrgProfile({
                     {channel.howToJoin && (
                       <span className="text-muted-foreground">
                         {" "}
-                        — {plainLine(channel.howToJoin)}
+                        · {plainLine(channel.howToJoin)}
                       </span>
                     )}
                   </li>

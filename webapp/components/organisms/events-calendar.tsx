@@ -1176,12 +1176,12 @@ export function EventsCalendar({
                 <LockIcon aria-hidden className="size-4 shrink-0" />
                 <span>
                   {plural(camOnly, "Cambridge-only event", "Cambridge-only events")} around these
-                  dates —{" "}
+                  dates.{" "}
                   <Link
                     {...linkProps(camSignInHref(eventsHref(base)))}
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    sign in with your @cam.ac.uk email
+                    Sign in with your @cam.ac.uk email
                   </Link>
                   .
                 </span>
@@ -1537,7 +1537,7 @@ function EmptyEvents({
         <h2 className="font-serif text-2xl font-normal">
           {filtered && !justUniversity
             ? "Nothing on with those"
-            : `Nothing on${termTag ? ` — unusual for ${termTag.replace(" · ", " ")}` : ""}`}
+            : `Nothing on${termTag ? ` (unusual for ${termTag.replace(" · ", " ")})` : ""}`}
         </h2>
         <p className="text-sm text-muted-foreground">
           {q

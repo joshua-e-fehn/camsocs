@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { COLLEGE_INFO } from "./colleges"
+import { COLLEGE_INFO, possessive } from "./colleges"
 import {
   formalCollegeBySlug,
   formalCollegeDescription,
@@ -20,6 +20,14 @@ describe("a college's formal hall page", () => {
     expect(paths).not.toContain(FORMAL_TRACKER_PATH)
     expect(formalCollegeBySlug("kings-college")?.shortName).toBe("King’s")
     expect(formalCollegeBySlug("tracker")).toBeUndefined()
+  })
+
+  test("college possessives do not double up an existing ending", () => {
+    expect(possessive("King’s")).toBe("King’s")
+    expect(possessive("Queens’")).toBe("Queens’")
+    expect(possessive("Darwin")).toBe("Darwin’s")
+    expect(possessive("Trinity")).toBe("Trinity’s")
+    expect(possessive("Corpus")).toBe("Corpus’")
   })
 
   test("titles fit 60 characters and descriptions say the nights", () => {

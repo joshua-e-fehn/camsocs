@@ -290,7 +290,7 @@ function NewListingForm({
 
       <div className="flex flex-col gap-1 text-sm">
         <label htmlFor="swap-note" className="font-medium">
-          Note (dress code, timing, dietary cutoff — no email needed)
+          Note (dress code, timing, dietary cutoff). No email needed.
         </label>
         <Textarea
           id="swap-note"

@@ -290,8 +290,8 @@ function SignedInTracker({
               Society formals at colleges you haven’t visited
             </h2>
             <p className="text-sm text-muted-foreground">
-              Upcoming society-run formals at colleges still unticked above — a way in without
-              needing a personal host there.
+              Upcoming society-run formals at colleges you haven’t ticked off. You can get in
+              without needing a personal host there.
             </p>
           </div>
           <ul className="flex flex-col divide-y rounded-xl border text-sm">

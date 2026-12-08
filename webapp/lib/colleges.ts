@@ -258,3 +258,9 @@ export function collegeRefs(): CollegeRef[] {
     crest,
   }))
 }
+
+/** "Trinity’s", "St John’s" (already possessive), "Jesus’", "Queens’". */
+export function possessive(name: string): string {
+  if (/[’']s?$/.test(name)) return name
+  return name.endsWith("s") ? `${name}’` : `${name}’s`
+}

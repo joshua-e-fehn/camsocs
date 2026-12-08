@@ -84,7 +84,7 @@ describe("placeLineModel", () => {
 
   test("film: says there is no screening venue, with no maps link and no pin", () => {
     expect(placeLineModel({ precision: "film", venue: null }, "On Location")).toEqual({
-      label: "Film — no screening venue listed",
+      label: "Film: no screening venue listed",
       details: [],
       onMap: false,
     })

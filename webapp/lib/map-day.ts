@@ -169,7 +169,7 @@ export function mapPins(
 
 /** Where a film with no screening venue is (a short film, a shoot: precision
  * `film`), on the map's rows and an item's "Where" row. */
-export const FILM_PLACE = "Film — no screening venue listed"
+export const FILM_PLACE = "Film: no screening venue listed"
 
 /** The list's sections: what has a place in or near Cambridge (pinned or
  * not), what is far from it ("Away from Cambridge": a placed venue beyond the

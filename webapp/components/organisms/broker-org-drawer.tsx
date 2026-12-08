@@ -565,7 +565,7 @@ function NeedsOffers({ orgKey, profile }: { orgKey: string; profile: Profile | n
 
 /** A stored value, compactly: text as is, structures as short JSON. */
 function renderValue(value: unknown): string {
-  if (value === undefined || value === null) return "—"
+  if (value === undefined || value === null) return "–"
   if (typeof value === "string") return value
   if (typeof value === "number" || typeof value === "boolean") return String(value)
   const text = JSON.stringify(value)
@@ -646,7 +646,7 @@ function FieldsWithMeta({ detail }: { detail: BrokerOrgDetail }) {
                   key={`${conflict.sourceUrl}-${conflict.retrievedAt}`}
                   className="rounded-md bg-destructive/10 px-2 py-1 text-xs"
                 >
-                  Other reading: {renderValue(conflict.value)} —{" "}
+                  Other reading: {renderValue(conflict.value)}.{" "}
                   {urlHost(conflict.sourceUrl) ?? "private source"},{" "}
                   {formatDate(conflict.retrievedAt)}
                 </span>

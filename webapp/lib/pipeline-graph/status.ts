@@ -224,9 +224,9 @@ export function yieldRatio(view: Pick<StageView, "yield" | "median">): number | 
   return view.yield / view.median
 }
 
-/** "850 ms", "4.2 s", "3 min 05 s", "1 h 12 min"; "—" when not recorded. */
+/** "850 ms", "4.2 s", "3 min 05 s", "1 h 12 min"; "–" when not recorded. */
 export function formatDuration(ms: number | null): string {
-  if (ms === null || !Number.isFinite(ms) || ms < 0) return "—"
+  if (ms === null || !Number.isFinite(ms) || ms < 0) return "–"
   if (ms < 1000) return `${Math.round(ms)} ms`
   const seconds = ms / 1000
   if (seconds < 60) return `${seconds.toFixed(1)} s`
@@ -240,7 +240,7 @@ export function formatDuration(ms: number | null): string {
 
 /** "1,204"; "—" when not recorded. */
 export function formatCount(value: number | null): string {
-  return value === null ? "—" : value.toLocaleString("en-GB")
+  return value === null ? "–" : value.toLocaleString("en-GB")
 }
 
 /** Counts of each state over some views (the per-pillar health line). */

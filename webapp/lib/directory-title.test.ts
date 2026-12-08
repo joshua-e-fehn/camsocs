@@ -15,7 +15,7 @@ import { CATEGORIES } from "./vocab"
 
 test("the directory's title names Cambridge, a query, a single category or the page", () => {
   expect(directoryTitle({ q: "chess", categories: ["sport"] })).toBe(
-    "“chess” — Cambridge societies and clubs",
+    "“chess”: Cambridge societies and clubs",
   )
   expect(directoryTitle({ categories: ["sport"] })).toBe("Sport & Fitness clubs in Cambridge")
   expect(directoryTitle({ categories: ["sport", "music"] })).toBe(DIRECTORY_TITLE)

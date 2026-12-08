@@ -47,7 +47,7 @@ const COVERAGE_LABELS: Record<(typeof COVERAGE_FIELDS)[number], string> = {
 }
 
 const NOT_COMPUTED = (
-  <p className="text-sm text-muted-foreground">Not computed yet — refresh the coverage.</p>
+  <p className="text-sm text-muted-foreground">Not computed yet. Refresh the coverage.</p>
 )
 
 const RUN_STATUS_VARIANT = {
@@ -88,7 +88,10 @@ export function BrokerOverview() {
 
   const refresh = async () => {
     setRefreshing(true)
-    await runWithToast(refreshCoverage({}), "Recomputing coverage — the numbers update shortly")
+    await runWithToast(
+      refreshCoverage({}),
+      "Recomputing coverage. The numbers will update shortly.",
+    )
     setRefreshing(false)
   }
 
@@ -111,7 +114,7 @@ export function BrokerOverview() {
 
       {summary && !summary.coverage && (
         <p className="text-sm text-muted-foreground">
-          No coverage computed yet: it is computed after each pipeline run and daily — or now, with
+          No coverage yet. It updates daily and after each pipeline run. To compute it now, choose
           “Refresh coverage”.
         </p>
       )}
@@ -151,7 +154,7 @@ export function BrokerOverview() {
             />
             <StatTile
               label="Quarantined"
-              value={summary.quarantine ? summary.quarantine.held : "—"}
+              value={summary.quarantine ? summary.quarantine.held : "–"}
               hint={
                 summary.quarantine
                   ? `${summary.quarantine.review} to review · ${summary.quarantine.dropped} dropped · run ${formatDateTime(summary.quarantine.startedAt)}`
@@ -267,7 +270,7 @@ export function BrokerOverview() {
           <CardHeader>
             <CardTitle>Most often missing</CardTitle>
             <CardDescription>
-              Tracked fields listed organisations lack —{" "}
+              Fields missing from listed organisations. See{" "}
               <Link href="/dashboard/reports" className="underline-offset-4 hover:underline">
                 the outreach report
               </Link>

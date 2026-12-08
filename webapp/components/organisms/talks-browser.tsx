@@ -733,8 +733,8 @@ export function TalksBrowser({
                 Follow a department, not a web page.
               </p>
               <p className="text-sm text-muted-foreground">
-                Subscribe once and these talks — with these filters — stay in your own calendar,
-                updated as organisers add or cancel them.
+                Subscribe once and talks matching these filters stay in your own calendar, updated
+                as organisers add or cancel them.
               </p>
               {subscribe("self-start")}
             </div>

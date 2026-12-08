@@ -219,7 +219,7 @@ export function BrokerInteractions() {
                     {row.summary}
                   </TableCell>
                   <TableCell className="hidden max-w-xs align-top text-sm whitespace-normal lg:table-cell">
-                    {row.nextStep ?? "—"}
+                    {row.nextStep ?? "–"}
                     {row.followUpOn && (
                       <div className="text-xs text-muted-foreground">
                         by {formatDate(row.followUpOn)}

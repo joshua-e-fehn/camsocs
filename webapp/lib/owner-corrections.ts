@@ -225,7 +225,7 @@ export function parseCorrection(field: OwnerField, raw: string): Parsed {
       try {
         return { ok: true, value: JSON.parse(text) as unknown }
       } catch {
-        return fail(`Not valid JSON — e.g. ${input.example}`)
+        return fail(`Not valid JSON. Example: ${input.example}`)
       }
   }
 }

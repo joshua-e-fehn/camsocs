@@ -54,7 +54,7 @@ const TILE_PILLARS: Exclude<Pillar, "shared">[] = ["societies", "events", "talks
 /** The fetch cell's words when there are no counters to show. */
 const FETCH_GAP_WORDS: Record<FetchGap, string> = {
   no_fetch: "no fetches",
-  no_result: "—",
+  no_result: "–",
   none_recorded: "none recorded",
 }
 
@@ -237,7 +237,7 @@ function SourceRow({ row }: { row: SourceStatusRow }) {
       <TableCell className="text-right align-top font-mono tabular-nums">
         <span className="flex flex-col items-end">
           <span>
-            {view.median === null ? "—" : formatCount(view.median)}
+            {view.median === null ? "–" : formatCount(view.median)}
             <span className="text-xs text-muted-foreground"> /{view.medianDays} d</span>
           </span>
           {ratio !== null && (
@@ -251,7 +251,7 @@ function SourceRow({ row }: { row: SourceStatusRow }) {
             {FETCH_GAP_WORDS[gap ?? "none_recorded"]}
           </span>
         ) : errorShare === null ? (
-          "—"
+          "–"
         ) : (
           <span className="flex flex-col items-end">
             <span>{percent(errorShare)}</span>
@@ -309,7 +309,7 @@ function SocietiesTile({ health }: { health: string | null }) {
   return (
     <StatTile
       label="Societies · directory"
-      value={coverage ? formatCount(coverage.stats.total) : "—"}
+      value={coverage ? formatCount(coverage.stats.total) : "–"}
       hint={
         <span className="flex flex-col gap-0.5">
           {coverage ? (

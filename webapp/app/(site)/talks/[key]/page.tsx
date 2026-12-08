@@ -138,7 +138,7 @@ export default async function TalkPage({ params }: Props) {
               </p>
               <p className="font-serif text-2xl leading-tight">{department.shortName}</p>
               <p className="text-sm text-muted-foreground">
-                Every talk it lists, day by day — or in your own calendar, kept up to date.
+                Every talk it lists, day by day. Subscribe to keep your own calendar up to date.
               </p>
               <div className="flex flex-col gap-2">
                 <Link

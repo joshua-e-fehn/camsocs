@@ -44,7 +44,7 @@ export function FormalLeaderboard({ rows }: { rows: readonly FormalLeaderboardRo
               {row.isMe && <span className="ml-2 font-mono text-xs text-brand-text">you</span>}
             </TableCell>
             <TableCell className="hidden text-muted-foreground sm:table-cell">
-              {row.homeCollege ?? "—"}
+              {row.homeCollege ?? "–"}
             </TableCell>
             <TableCell className="text-right font-mono tabular-nums">{row.colleges}</TableCell>
             <TableCell className="text-right font-mono tabular-nums">{row.visits}</TableCell>

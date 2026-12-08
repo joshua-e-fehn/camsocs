@@ -136,7 +136,7 @@ export function BrokerReports() {
             <StatTile
               label="Left out"
               value={groups.excluded}
-              hint="Hidden or suppressed — never contacted"
+              hint="Hidden or suppressed listings are never contacted"
             />
           </>
         ) : (

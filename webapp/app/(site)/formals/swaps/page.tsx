@@ -38,7 +38,7 @@ export default function FormalSwapsPage() {
           </h1>
           <p className="max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
             A verified <span className="font-mono text-base">@cam.ac.uk</span> board for spare
-            formal hall guest tickets and college swaps. Face value only — CAMsocs never handles
+            formal hall guest tickets and college swaps. Face value only. CAMsocs never handles
             payments and only shares your email once a match is accepted.
           </p>
         </div>

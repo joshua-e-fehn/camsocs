@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
+import { ArrowRightIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -15,6 +15,7 @@ import {
   type FormalAudience,
   type FormalNight,
   type FormalPrice,
+  possessive,
 } from "@/lib/colleges"
 import { collegeHubPath } from "@/lib/directory-hubs"
 import {
@@ -217,7 +218,7 @@ export default async function FormalCollegePage({ params }: Props) {
           {formal.priceGbp ? (
             <PriceFacts price={formal.priceGbp} />
           ) : (
-            <p>No price is published for {college.shortName}’s formal; ask your host.</p>
+            <p>No price is published for {possessive(college.shortName)} formal. Ask your host.</p>
           )}
           {priced.map((night) => (
             <div key={`${night.weekday}-${night.label}`} className="flex flex-col gap-1">
@@ -253,7 +254,6 @@ export default async function FormalCollegePage({ params }: Props) {
                 className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:self-center"
               >
                 Open {formal.bookingPortal.system === "upay" ? "Upay" : "booking portal"}
-                <ArrowUpRightIcon aria-hidden className="size-4" />
               </ExternalLink>
             ) : (
               <ExternalLink
@@ -261,7 +261,6 @@ export default async function FormalCollegePage({ params }: Props) {
                 className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-lg border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 sm:self-center"
               >
                 College formal hall page
-                <ArrowUpRightIcon aria-hidden className="size-4" />
               </ExternalLink>
             )}
           </div>
@@ -360,9 +359,9 @@ export default async function FormalCollegePage({ params }: Props) {
             Society formals at {college.shortName}
           </h2>
           <p className="text-sm text-muted-foreground text-pretty">
-            Don’t know anyone at {college.shortName}? Societies sometimes book {college.shortName}’s
-            hall for a society formal — joining or buying a ticket through the society is often an
-            indirect way in.
+            Don’t know anyone at {college.shortName}? Societies sometimes book{" "}
+            {possessive(college.shortName)} hall for a formal. Joining or buying a ticket through
+            the society is often an indirect way in.
           </p>
           <CollegeSocietyFormals
             collegeKey={college.key}

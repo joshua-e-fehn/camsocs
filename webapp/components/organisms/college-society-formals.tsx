@@ -61,7 +61,7 @@ export function CollegeSocietyFormals({
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            Eligibility and guest rules are set by the hosting society — open the event or society
+            Eligibility and guest rules are set by the hosting society. Open the event or society
             listing to check whether non-members can sign up.
           </p>
         </div>

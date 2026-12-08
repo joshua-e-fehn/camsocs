@@ -214,7 +214,7 @@ export function TalksSubscribeDialog({
         </Tabs>
 
         <p className="text-xs text-muted-foreground">
-          Calendar apps refresh feeds on their own schedule — Google can take a day; Apple and
+          Calendar apps refresh feeds on their own schedule. Google can take a day. Apple and
           Outlook let you choose. Nothing about you is stored: the link holds only these filters.
         </p>
       </DialogContent>
