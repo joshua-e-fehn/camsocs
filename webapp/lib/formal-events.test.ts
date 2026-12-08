@@ -33,6 +33,7 @@ describe("matchCollegeInText", () => {
     expect(matchCollegeInText("Medwards Dome")?.key).toBe("org-murray-edwards-college")
     expect(matchCollegeInText("Queens' Old Hall")?.key).toBe("org-queens-college")
     expect(matchCollegeInText("Tit Hall Formal")?.key).toBe("org-trinity-hall")
+    expect(matchCollegeInText("Sydney Sussex College")?.key).toBe("org-sidney-sussex-college")
   })
 
   it("prefers longer college names over prefix collisions", () => {
@@ -104,6 +105,31 @@ describe("matchFormalCollege", () => {
       venueMap,
     )
     expect(res).toEqual({ college: null, matchedBy: null })
+  })
+
+  it("falls back to a college-affiliated organiser unless the title is an unspecified swap", () => {
+    const downing = matchFormalCollege(
+      event({
+        title: "Millett Society new term drinks and Formal Hall",
+        venueText: "Tim Cadbury Room",
+        organisers: [{ key: "org-downing-mcr", slug: "downing-mcr", name: "Downing MCR" }],
+      }),
+      venueMap,
+    )
+    expect(downing.college?.key).toBe("org-downing-college")
+    expect(downing.matchedBy).toBe("organiser")
+
+    const swap = matchFormalCollege(
+      event({
+        title: "Formal Swap",
+        venueText: undefined,
+        organisers: [
+          { key: "org-sidney-mcr", slug: "sidney-sussex-mcr", name: "Sidney Sussex MCR" },
+        ],
+      }),
+      venueMap,
+    )
+    expect(swap).toEqual({ college: null, matchedBy: null })
   })
 })
 
