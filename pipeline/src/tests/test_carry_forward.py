@@ -9,7 +9,13 @@ from datetime import UTC, datetime
 from camsocs_pipeline.claims import llm_field, llm_items_field, missing_field
 from camsocs_pipeline.extract.org import same_semantics
 from camsocs_pipeline.models.observation import FetchInfo, IdentityHints, Observation
-from camsocs_pipeline.sources.websites.enrich import _quote_still_says, restate_readings
+from camsocs_pipeline.pipeline.load import STAGING_ONLY_INTERNAL
+from camsocs_pipeline.sources.websites.enrich import (
+    CARRIED,
+    STATED_FIELDS,
+    _quote_still_says,
+    restate_readings,
+)
 
 AT = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
 JOIN = "https://bc.example.org/join"
@@ -122,12 +128,91 @@ def test_a_reading_carried_must_state_its_value_in_so_many_words() -> None:
             JOIN,
             read("beginnerFriendly", True, "The society is open to all.", text=text),
             read("audiences", ["undergraduates"], "A home for Jewish students", text=text),
-            read("categories", ["faith"], "A home for Jewish students", text=text),
         )
     ]
-    now = [page(JOIN, absent("beginnerFriendly"), absent("audiences"), absent("categories"))]
+    now = [page(JOIN, absent("beginnerFriendly"), absent("audiences"))]
     assert restate_readings(now, earlier, texts={JOIN: text}) == 0
     assert all(f.status == "missing" for f in now[0].fields)
+    assert CARRIED not in now[0].internal
+
+
+MEMBERSHIP = "We are always looking for new members and would be delighted to meet you."
+
+
+def test_a_judgement_dropped_once_is_carried_and_noted() -> None:
+    """ENG-361: the model read membership off the join page seven runs
+    running, then left it out with the page unchanged. A judgement cannot be
+    checked against its words, so one miss is not taken as a correction."""
+    text = MEMBERSHIP + " " + TEXT
+    earlier = [
+        page(
+            JOIN,
+            read("membership", {"eligibility": "New members welcome"}, MEMBERSHIP, text=text),
+            read("categories", ["sport"], "Most of our rowers", text=text),
+        )
+    ]
+    now = [page(JOIN, absent("membership"), absent("categories"))]
+    assert restate_readings(now, earlier, texts={JOIN: text}) == 2
+    fields = {f.field: f for f in now[0].fields}
+    assert fields["membership"].value == {"eligibility": "New members welcome"}
+    assert fields["categories"].value == ["sport"]
+    assert now[0].internal[CARRIED] == ["membership", "categories"]
+
+
+def test_a_judgement_left_out_twice_running_is_retracted() -> None:
+    text = MEMBERSHIP + " " + TEXT
+    first = page(
+        JOIN, read("membership", {"eligibility": "New members welcome"}, MEMBERSHIP, text=text)
+    )
+    second = page(JOIN, absent("membership"))
+    restate_readings([second], [first], texts={JOIN: text})
+    assert second.fields[0].value is not None and second.internal[CARRIED] == ["membership"]
+    third = page(JOIN, absent("membership"))
+    assert restate_readings([third], [first, second], texts={JOIN: text}) == 0
+    (field,) = third.fields
+    assert (field.status, field.missing_reason) == ("missing", "not_found")
+    assert CARRIED not in third.internal
+    # Once retracted it stays so: the latest earlier reading has no value.
+    fourth = page(JOIN, absent("membership"))
+    restate_readings([fourth], [first, second, third], texts={JOIN: text})
+    assert fourth.fields[0].status == "missing"
+
+
+def test_a_judgement_the_model_reads_again_gets_its_grace_back() -> None:
+    text = MEMBERSHIP + " " + TEXT
+    value = {"eligibility": "New members welcome"}
+    first = page(JOIN, read("membership", value, MEMBERSHIP, text=text))
+    second = page(JOIN, absent("membership"))
+    restate_readings([second], [first], texts={JOIN: text})
+    third = page(JOIN, read("membership", value, MEMBERSHIP, text=text))
+    restate_readings([third], [first, second], texts={JOIN: text})
+    fourth = page(JOIN, absent("membership"))
+    assert restate_readings([fourth], [first, second, third], texts={JOIN: text}) == 1
+    assert fourth.fields[0].value == value
+
+
+def test_a_judgement_is_not_carried_off_a_changed_page_or_past_another_value() -> None:
+    text = MEMBERSHIP + " " + TEXT
+    earlier = [
+        page(
+            JOIN, read("membership", {"eligibility": "New members welcome"}, MEMBERSHIP, text=text)
+        )
+    ]
+    now = [page(JOIN, absent("membership"))]
+    restate_readings(now, earlier, texts={JOIN: "Membership is closed this year."})
+    assert now[0].fields[0].status == "missing" and CARRIED not in now[0].internal
+    other = "Membership is £10 a year."
+    now = [
+        page(JOIN, absent("membership")),
+        page(HOME, read("membership", {"tiers": []}, other, text=other)),
+    ]
+    restate_readings(now, earlier, texts={JOIN: text, HOME: other})
+    assert now[0].fields[0].status == "missing"
+
+
+def test_the_carried_marker_never_reaches_the_organisation() -> None:
+    assert CARRIED in STAGING_ONLY_INTERNAL
+    assert not STATED_FIELDS & {"membership", "trials", "categories", "description"}
 
 
 def test_a_list_reading_needs_every_part_of_its_quote() -> None:

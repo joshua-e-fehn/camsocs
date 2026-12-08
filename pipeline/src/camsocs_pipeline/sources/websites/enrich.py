@@ -82,7 +82,9 @@ rule 1: only a newer reading of the same page retracts one). A page not read
 again this run (unreachable, no longer chosen, or read for its health only)
 retracts nothing; nor does a page the model did not read this run retract
 the model's readings; the `website` health reading is the health check's
-alone.
+alone. A model reading the model left out on a re-read while its quote is
+still on the page is carried instead (`carry_forward`): a plain fact for as
+long as its quote states it, a judgement once (two misses running retract it).
 """
 
 from __future__ import annotations
@@ -2530,6 +2532,17 @@ _EVENT_VENUE = re.compile(
 )
 
 
+#: The fields whose earlier reading `_quote_still_says` can check against its
+#: quote: carried for as long as the quote says them. Every other model field
+#: is a judgement, carried once (`carry_forward`).
+STATED_FIELDS = frozenset(
+    {"beginnerFriendly", "audiences", "sport.genderCategories", "timeCommitment", "sport.venues"}
+)
+#: The staging-only marker of a page's record listing the judgements it holds
+#: only by being carried (`carry_forward`; never loaded, `load.STAGING_ONLY_INTERNAL`).
+CARRIED = "carried"
+
+
 def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
     """Whether an earlier reading's quote states its value in so many words,
     so carrying it forward repeats no judgement the model has since
@@ -2537,7 +2550,7 @@ def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
     experience, each audience and gender must be named, a time commitment
     must say how often, a venue must be on the page and not a one-off
     competition's. Fields that are a judgement (categories, descriptions,
-    membership, trials …) are never carried."""
+    membership, trials …) are not checked here (`STATED_FIELDS`)."""
 
     def says(pattern: str) -> bool:
         return re.search(pattern, quote, re.I) is not None
@@ -2594,10 +2607,18 @@ def carry_forward(
     verbatim then (exact or normalised) and every part of it is still on the
     page's text as read now (`texts`), and the field means the same under the
     prompt version it was read with as under this one
-    (`extract.org.same_semantics`), and the quote states the value in so
-    many words (`_quote_still_says`: only plain facts — beginners welcome,
-    named audiences and genders, how often, a venue — never a judgement such
-    as a category). An SU text that names a past academic
+    (`extract.org.same_semantics`). A plain fact (`STATED_FIELDS`:
+    beginners welcome, named audiences and genders, how often, a venue) is
+    carried only when the quote states the value in so many words
+    (`_quote_still_says`): one that does not was over-read, and the model's
+    dropping it is a correction. A judgement (membership, trials, a
+    category, a description, how to join …) cannot be checked against its
+    words, and a model that drops one from the very page it read it on is as
+    likely sampling as correcting itself (ENG-361: 66 of 2,881 earlier
+    values re-read on 7 Dec, 2%, mostly judgements with their quote still
+    verbatim on the page): it is carried **once** — the page's record notes
+    it in ``internal["carried"]`` — and restated as not found when the
+    next run's model leaves it out again. An SU text that names a past academic
     year carries none of its dated fields, nor any value on a quote naming
     one; nor does a society's document (`kinds`: document URL → its kind,
     `websites.documents`) carry a field it may not give, all dated ones on
@@ -2615,14 +2636,23 @@ def carry_forward(
         (r.entity_key or "", f.field) for r in current for f in r.fields if f.value is not None
     }
     earlier: dict[tuple[str, str, str], FieldObs] = {}
+    #: Judgements the latest earlier reading of their page held only by being
+    #: carried: the model has left them out twice running.
+    graced: set[tuple[str, str, str]] = set()
     for record in previous:
         if not isinstance(record, Observation) or not record.entity_key:
             continue
+        carried_there = set(record.internal.get(CARRIED, ()))
         # Oldest first: a later claim of the field, valued or not, replaces
         # an earlier one.
         for obs in record.fields:
             if obs.method == "llm":
-                earlier[record.entity_key, record.source_url, obs.field] = obs
+                at = (record.entity_key, record.source_url, obs.field)
+                earlier[at] = obs
+                if obs.field in carried_there:
+                    graced.add(at)
+                else:
+                    graced.discard(at)
     carried = 0
     for record in records:
         key = record.entity_key or ""
@@ -2668,7 +2698,11 @@ def carry_forward(
                 )
             ):
                 continue
-            if not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
+            judgement = obs.field not in STATED_FIELDS
+            if judgement:
+                if (key, record.source_url, obs.field) in graced:
+                    continue
+            elif not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
                 continue
             parts = [p for p in before.evidence_quote.split(QUOTE_JOINER.strip()) if p.strip()]
             matches = [check_quote(part.strip(), text) for part in parts]
@@ -2680,6 +2714,10 @@ def carry_forward(
                 else EvidenceMatch.NORMALISED
             )
             record.fields[index] = before.model_copy(update={"quote_check": check.value})
+            if judgement:
+                noted = record.internal.setdefault(CARRIED, [])
+                if obs.field not in noted:
+                    noted.append(obs.field)
             valued.add((key, obs.field))
             carried += 1
     return carried
