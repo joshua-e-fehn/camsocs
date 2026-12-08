@@ -1664,6 +1664,11 @@ class Enricher:
             body_chats=body_chats_readable(pages[0].url, target),
         )
         mapper.map(extraction)
+        if call.digest:
+            # Which reply this reading is (`carry_forward`: a cached replay
+            # of the reply that left a judgement out is no second miss).
+            for record in buckets.records:
+                record.internal[REPLY] = call.digest
         result.page_texts.update(mapper.texts)
         return True
 
@@ -2533,14 +2538,34 @@ _EVENT_VENUE = re.compile(
 
 
 #: The fields whose earlier reading `_quote_still_says` can check against its
-#: quote: carried for as long as the quote says them. Every other model field
-#: is a judgement, carried once (`carry_forward`).
+#: quote: carried for as long as the quote says them.
 STATED_FIELDS = frozenset(
     {"beginnerFriendly", "audiences", "sport.genderCategories", "timeCommitment", "sport.venues"}
 )
-#: The staging-only marker of a page's record listing the judgements it holds
-#: only by being carried (`carry_forward`; never loaded, `load.STAGING_ONLY_INTERNAL`).
+#: The judgements a model reading gives that its quote cannot check, carried
+#: through one miss (`carry_forward`). Never a link, an address or a chat
+#: (``joinUrl``, ``termcardUrl``, ``mailingList``, ``chatChannels``, ``email``
+#: …): the mapper drops those by rule when the page no longer links or shows
+#: them, so their absence is no sampling miss.
+GRACED_FIELDS = frozenset(
+    {
+        "membership",
+        "trials",
+        "howToJoin",
+        "accessibilityNote",
+        "sport.kitCostNote",
+        "categories",
+        "activityTypes",
+        "description",
+        "shortDescription",
+        "tags",
+    }
+)
+#: Staging-only markers on a page's record (never loaded,
+#: `load.STAGING_ONLY_INTERNAL`): the judgements it holds only by being
+#: carried, and the digest of the model reply it was read from.
 CARRIED = "carried"
+REPLY = "reply"
 
 
 def _quote_still_says(field: str, value: Any, quote: str, text: str) -> bool:
@@ -2616,14 +2641,19 @@ def carry_forward(
     words, and a model that drops one from the very page it read it on is as
     likely sampling as correcting itself (ENG-361: 66 of 2,881 earlier
     values re-read on 7 Dec, 2%, mostly judgements with their quote still
-    verbatim on the page): it is carried **once** — the page's record notes
-    it in ``internal["carried"]`` — and restated as not found when the
-    next run's model leaves it out again. An SU text that names a past academic
+    verbatim on the page): one of `GRACED_FIELDS` is carried through **one**
+    miss — the page's record notes it in ``internal["carried"]`` — and
+    restated as not found when another model reply leaves it out again. A
+    cached replay of the very reply that dropped it (``internal["reply"]``,
+    the reply's digest: the prompt has not changed) is no second miss and
+    carries it again. Links, addresses and chats are never carried as
+    judgements: the mapper drops them by rule. An SU text that names a past academic
     year carries none of its dated fields, nor any value on a quote naming
     one; nor does a society's document (`kinds`: document URL → its kind,
     `websites.documents`) carry a field it may not give, all dated ones on
     a dated document (nor a dated document's prices or fee notes), nor a
-    value on a quote naming a past year or a person (`quote_names_someone`). The
+    value on a quote naming a past year or a person (`quote_names_someone`,
+    with the committee this run's reading listed). The
     carried claim keeps its model and prompt version; its quote is checked
     again. Only the latest earlier reading of each page and field
     counts, and only one made under the current prompt version: a reading a
@@ -2637,8 +2667,9 @@ def carry_forward(
     }
     earlier: dict[tuple[str, str, str], FieldObs] = {}
     #: Judgements the latest earlier reading of their page held only by being
-    #: carried: the model has left them out twice running.
-    graced: set[tuple[str, str, str]] = set()
+    #: carried, with the reply that left them out: another reply that leaves
+    #: one out again is a second miss.
+    graced: dict[tuple[str, str, str], str | None] = {}
     for record in previous:
         if not isinstance(record, Observation) or not record.entity_key:
             continue
@@ -2650,9 +2681,15 @@ def carry_forward(
                 at = (record.entity_key, record.source_url, obs.field)
                 earlier[at] = obs
                 if obs.field in carried_there:
-                    graced.add(at)
+                    graced[at] = record.internal.get(REPLY)
                 else:
-                    graced.discard(at)
+                    graced.pop(at, None)
+    #: The committee names this run's reading of each entity listed: a carried
+    #: document quote naming one is refused as the mapper refused it.
+    people: dict[str, list[str]] = defaultdict(list)
+    for record in current:
+        if record.entity_key:
+            people[record.entity_key].extend(record.broker.get("private_names", ()))
     carried = 0
     for record in records:
         key = record.entity_key or ""
@@ -2689,7 +2726,9 @@ def carry_forward(
             if document is not None and (
                 obs.field not in allowed_fields(document, dated_document)
                 or names_past_year(before.evidence_quote, record.retrieved_at)
-                or quote_names_someone(before.evidence_quote, own_words=_own_words(record))
+                or quote_names_someone(
+                    before.evidence_quote, people.get(key, ()), own_words=_own_words(record)
+                )
                 or (
                     dated_document
                     and obs.field == "membership"
@@ -2698,9 +2737,14 @@ def carry_forward(
                 )
             ):
                 continue
-            judgement = obs.field not in STATED_FIELDS
+            judgement = obs.field in GRACED_FIELDS
             if judgement:
-                if (key, record.source_url, obs.field) in graced:
+                at = (key, record.source_url, obs.field)
+                reply = record.internal.get(REPLY)
+                # A second miss: carried before, and left out again by a reply
+                # that is not the cached replay of the one that dropped it
+                # (or either reply is unknown).
+                if at in graced and (reply is None or graced[at] != reply):
                     continue
             elif not _quote_still_says(obs.field, before.value, before.evidence_quote, text):
                 continue

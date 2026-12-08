@@ -637,6 +637,9 @@ class OrgCall:
     prompt_version: str
     cached: bool
     seconds: float
+    #: The reply's cache key (model, prompt version and prompt): the same
+    #: digest is the same reply, replayed from the cache.
+    digest: str = ""
 
 
 def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None) -> OrgCall:
@@ -650,7 +653,7 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
         try:
             cached = json.loads(path.read_text(encoding="utf-8"))
             extraction = OrgExtraction.model_validate(cached["extraction"])
-            return OrgCall(extraction, cached["model"], PROMPT_VERSION, True, 0.0)
+            return OrgCall(extraction, cached["model"], PROMPT_VERSION, True, 0.0, digest)
         except (OSError, ValueError, KeyError) as error:
             logger.warning("Ignoring unreadable LLM cache %s: %s", path, error)
     started = time.monotonic()
@@ -664,7 +667,7 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
     if path is not None:
         payload = {"model": call.model, "extraction": call.value.model_dump(mode="json")}
         write_json_atomic(path, payload)
-    return OrgCall(call.value, call.model, PROMPT_VERSION, False, seconds)
+    return OrgCall(call.value, call.model, PROMPT_VERSION, False, seconds, digest)
 
 
 __all__ = [

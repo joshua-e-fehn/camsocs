@@ -1569,8 +1569,9 @@ def _merged_notes(previous: str | None, fetch: FetchInfo | None) -> str | None:
 #: stored on the organisation: the website reader marks a read of a linked
 #: document with its kind (``document``), a withdrawn earlier read with
 #: ``retracted``, and the judgements a page's record holds only by being
-#: carried from an earlier run with ``carried`` (`websites.enrich.carry_forward`).
-STAGING_ONLY_INTERNAL = frozenset({"document", "retracted", "carried"})
+#: carried from an earlier run with ``carried``, and the model reply it was
+#: read from with ``reply`` (`websites.enrich.carry_forward`).
+STAGING_ONLY_INTERNAL = frozenset({"document", "retracted", "carried", "reply"})
 
 
 def _plan_organisation(plan: LoadPlan, record: Observation) -> None:
