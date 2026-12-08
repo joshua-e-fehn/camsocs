@@ -208,6 +208,9 @@ class TestText:
     def test_event_types_are_guessed_from_title_keywords_and_say_so(self) -> None:
         assert infer_event_type("Annual Careers Fair") == "careers"
         assert infer_event_type("Speaker Event: In Conversation with X") == "talk"
+        assert infer_event_type("Grad Hall") == "formal"
+        assert infer_event_type("HALLOWEEN SUPERHALL") == "formal"
+        assert infer_event_type("BA Feast") == "formal"
         assert infer_event_type("Something") == "other"
 
 

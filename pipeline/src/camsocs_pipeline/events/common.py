@@ -266,7 +266,7 @@ def single_line(text: str | None, *, max_length: int) -> str | None:
 _TYPE_KEYWORDS: tuple[tuple[str, str], ...] = (
     (r"workshop|masterclass|hackathon|tutorial|bootcamp", "workshop"),
     (r"careers?|recruitment|internship|employer|networking", "careers"),
-    (r"formal|banquet|ball|gala dinner|garden party", "formal"),
+    (r"formal|super\s*hall|grad\s*hall|ba\s*feast|banquet|ball|gala dinner|garden party", "formal"),
     (r"talk|lecture|seminar|colloquium|panel|q\s*&\s*a|in conversation|debate|symposium", "talk"),
     (r"concert|recital|performance|gig|screening|play|musical|opera|show", "performance"),
     (r"exhibitions?", "exhibition"),

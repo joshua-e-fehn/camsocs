@@ -31,7 +31,7 @@ export type VenueCollegeRef = {
 
 export type MatchedCollegeRef = Pick<CollegeRef, "key" | "slug" | "name" | "shortName" | "crest">
 
-export type FormalMatchSource = "venue" | "venue_text" | "title"
+export type FormalMatchSource = "venue" | "venue_text" | "title" | "organiser"
 
 export type MatchedSocietyFormal = {
   event: FormalEventItem
@@ -57,7 +57,7 @@ const EXTRA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   "org-kings-college": ["kings", "kings college"],
   "org-murray-edwards-college": ["medwards"],
   "org-queens-college": ["queens", "queens college"],
-  "org-sidney-sussex-college": ["sidney"],
+  "org-sidney-sussex-college": ["sidney", "sydney sussex", "sydney sussex college"],
   "org-st-catharines-college": [
     "st catharines",
     "st catharines college",
@@ -180,14 +180,19 @@ export function matchCollegeInText(raw: string | undefined | null): MatchedColle
   return null
 }
 
+/** Titles that indicate an away swap rather than a home-college hall dinner. */
+const AWAY_SWAP_RE = /\bswaps?\b/i
+
 /**
  * Resolve which college's hall a society formal is hosted at:
  * 1. Structured venue (`venueKey` → `venue.collegeKey`),
  * 2. Free-text venue (`venueText`),
- * 3. Event title (`title`).
+ * 3. Event title (`title`),
+ * 4. Organiser name (e.g. "Downing MCR" at "Tim Cadbury Room"), unless the
+ *    title indicates a formal swap (which may be hosted at another college).
  */
 export function matchFormalCollege(
-  event: Pick<FormalEventItem, "venueKey" | "venueText" | "title">,
+  event: Pick<FormalEventItem, "venueKey" | "venueText" | "title" | "organisers">,
   venueCollegeByKey: ReadonlyMap<string, string>,
 ): { college: MatchedCollegeRef | null; matchedBy: FormalMatchSource | null } {
   if (event.venueKey) {
@@ -202,6 +207,17 @@ export function matchFormalCollege(
 
   const fromTitle = matchCollegeInText(event.title)
   if (fromTitle) return { college: fromTitle, matchedBy: "title" }
+
+  if (!AWAY_SWAP_RE.test(event.title)) {
+    const organiserMatches = new Map<string, MatchedCollegeRef>()
+    for (const org of event.organisers) {
+      const college = matchCollegeInText(org.name)
+      if (college) organiserMatches.set(college.key, college)
+    }
+    if (organiserMatches.size === 1) {
+      return { college: [...organiserMatches.values()][0], matchedBy: "organiser" }
+    }
+  }
 
   return { college: null, matchedBy: null }
 }
