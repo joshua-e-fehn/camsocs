@@ -24,6 +24,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
@@ -637,9 +638,19 @@ class OrgCall:
     prompt_version: str
     cached: bool
     seconds: float
-    #: The reply's cache key (model, prompt version and prompt): the same
-    #: digest is the same reply, replayed from the cache.
+    #: The reply's identity: a hash of the model and what it answered
+    #: (`reply_id`). A cached replay has the digest of the reply it replays;
+    #: a fresh sample (a changed prompt, a pruned or unreadable cache) has
+    #: another unless it answered word for word the same.
     digest: str = ""
+
+
+def reply_id(model: str, extraction: Mapping[str, Any]) -> str:
+    """The identity of a model reply (`OrgCall.digest`)."""
+    canonical = json.dumps(
+        {"model": model, "extraction": extraction}, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None) -> OrgCall:
@@ -653,7 +664,8 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
         try:
             cached = json.loads(path.read_text(encoding="utf-8"))
             extraction = OrgExtraction.model_validate(cached["extraction"])
-            return OrgCall(extraction, cached["model"], PROMPT_VERSION, True, 0.0, digest)
+            reply = reply_id(cached["model"], cached["extraction"])
+            return OrgCall(extraction, cached["model"], PROMPT_VERSION, True, 0.0, reply)
         except (OSError, ValueError, KeyError) as error:
             logger.warning("Ignoring unreadable LLM cache %s: %s", path, error)
     started = time.monotonic()
@@ -664,10 +676,11 @@ def extract_org(client: LLMClient, prompt: str, *, cache_dir: Path | None = None
         tier="bulk",
     )
     seconds = time.monotonic() - started
+    payload = {"model": call.model, "extraction": call.value.model_dump(mode="json")}
     if path is not None:
-        payload = {"model": call.model, "extraction": call.value.model_dump(mode="json")}
         write_json_atomic(path, payload)
-    return OrgCall(call.value, call.model, PROMPT_VERSION, False, seconds, digest)
+    reply = reply_id(call.model, payload["extraction"])
+    return OrgCall(call.value, call.model, PROMPT_VERSION, False, seconds, reply)
 
 
 __all__ = [
@@ -687,5 +700,6 @@ __all__ = [
     "budget_pages",
     "extract_org",
     "render_prompt",
+    "reply_id",
     "same_semantics",
 ]

@@ -16,13 +16,20 @@ from pydantic import SecretStr
 from camsocs_pipeline.claims import claims_for_observation, parser_field
 from camsocs_pipeline.config import LLMSettings
 from camsocs_pipeline.extract.llm import LLMClient
+from camsocs_pipeline.extract.org import reply_id
 from camsocs_pipeline.extract.redact import Redactor, private_names, redact_claims
 from camsocs_pipeline.models.observation import IdentityHints, Observation
 from camsocs_pipeline.pipeline.context import Stage
 from camsocs_pipeline.pipeline.load import plan_observations
 from camsocs_pipeline.pipeline.sync import run_sync
 from camsocs_pipeline.sources.base import PoliteClient
-from camsocs_pipeline.sources.websites.enrich import Enricher, Target, TargetResult, targets_from
+from camsocs_pipeline.sources.websites.enrich import (
+    REPLY,
+    Enricher,
+    Target,
+    TargetResult,
+    targets_from,
+)
 from camsocs_pipeline.staging.store import RESOLVED, StagingStore
 
 FIXTURES = Path(__file__).parent / "fixtures" / "websites"
@@ -395,6 +402,29 @@ def test_sub_pages_that_keep_ai_out_reach_the_model_under_the_society_override(
         url for url in notes if url.rstrip("/").endswith(("/committee", "/about"))
     )
     assert len(overridden) == 2
+
+
+def test_every_record_the_model_read_names_its_reply_and_a_replay_the_same(
+    tmp_path: Path, net: respx.MockRouter
+) -> None:
+    # ENG-361: a cached replay is the same reply (`carry_forward`'s grace).
+    mock_cuats(net)
+    llm = net.post(f"{LLM_BASE}/chat/completions").mock(return_value=completion(CUATS_REPLY))
+    enricher = Enricher(polite(tmp_path), llm_client(), cache_dir=tmp_path / "cache")
+    first = enricher.enrich(cuats_target())
+    second = enricher.enrich(cuats_target())
+    assert llm.call_count == 1 and second.stats.llm_cached == 1
+    replies = {r.internal.get(REPLY) for r in first.website}
+    (reply,) = replies
+    assert reply is not None and len(reply) == 64
+    assert {r.internal.get(REPLY) for r in second.website} == {reply}
+
+
+def test_a_fresh_sample_is_another_reply_unless_it_says_the_same(tmp_path: Path) -> None:
+    extraction = {"is_about_organisation": True}
+    assert reply_id("m", extraction) == reply_id("m", dict(extraction))
+    assert reply_id("m", extraction) != reply_id("m", {"is_about_organisation": False})
+    assert reply_id("m", extraction) != reply_id("other", extraction)
 
 
 def test_a_site_the_llm_disowns_keeps_only_its_health(

@@ -2645,8 +2645,9 @@ def carry_forward(
     miss — the page's record notes it in ``internal["carried"]`` — and
     restated as not found when another model reply leaves it out again. A
     cached replay of the very reply that dropped it (``internal["reply"]``,
-    the reply's digest: the prompt has not changed) is no second miss and
-    carries it again. Links, addresses and chats are never carried as
+    a hash of the reply's content, `extract.org.reply_id`) is no second miss
+    and carries it again; a fresh sample (after the cache is pruned) is
+    another reply. Links, addresses and chats are never carried as
     judgements: the mapper drops them by rule. An SU text that names a past academic
     year carries none of its dated fields, nor any value on a quote naming
     one; nor does a society's document (`kinds`: document URL → its kind,
