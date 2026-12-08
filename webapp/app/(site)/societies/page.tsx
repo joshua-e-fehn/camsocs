@@ -160,7 +160,7 @@ export default async function SocietiesPage({ searchParams }: Props) {
             {unfiltered && total > 0
               ? `The full list of ${total.toLocaleString("en-GB")} student societies, sports clubs, theatre companies and college groups in Cambridge`
               : "University-wide and college societies, sports clubs, theatre companies and student bodies in Cambridge"}
-            {" — what they do, how to join, and where every fact came from. "}
+            {": what they do, how to join, and where every fact came from. "}
             <Link href={CATEGORIES_PATH} className="text-foreground underline underline-offset-4">
               Browse by category
             </Link>

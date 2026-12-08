@@ -101,7 +101,7 @@ const POUNDS = new Intl.NumberFormat("en-GB", {
 })
 
 function pounds(value: number | null): string {
-  return value === null ? "—" : POUNDS.format(value)
+  return value === null ? "–" : POUNDS.format(value)
 }
 
 /** "Jesus’s £9.40 (by May 2023 …; 2023 figure)": a guest price with its year
@@ -493,7 +493,7 @@ export default async function FormalsPage() {
           </h2>
           <p className="max-w-3xl text-sm text-muted-foreground">
             Don’t know anyone at a college? Societies regularly book college halls for their own
-            formals — join or book through a society’s listing to dine there. Formals listed on
+            formals. Join or book through a society’s listing to dine there. Formals listed on
             CAMsocs for the next eight weeks, filterable by college.
           </p>
           {societyFormals === null ? (
@@ -617,7 +617,7 @@ export default async function FormalsPage() {
             className="group flex flex-col gap-1 rounded-xl border p-6 transition-colors duration-200 hover:border-primary/20 hover:bg-muted/40"
           >
             <span className="inline-flex items-center gap-1.5 font-serif text-2xl font-medium tracking-tight">
-              The every-college formal challenge — track yours
+              The every-college formal challenge: track yours
               <ArrowRightIcon
                 aria-hidden
                 className="size-5 transition-transform group-hover:translate-x-0.5"

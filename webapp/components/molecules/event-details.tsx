@@ -221,8 +221,8 @@ function People({ event }: { event: EventPublic }) {
       {external && (
         <p className="flex gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
           <ArrowUpRightIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Someone else’s event, on the society’s calendar because it takes part — not one it
-          organises.
+          Someone else’s event, on the society’s calendar because it takes part. The society does
+          not organise it.
         </p>
       )}
     </section>

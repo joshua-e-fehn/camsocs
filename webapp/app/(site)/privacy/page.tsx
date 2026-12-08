@@ -482,7 +482,7 @@ export default function PrivacyPage() {
           <li>
             Requests and complaints: two years after they are closed (a request we turned down: 90
             days). If you ask us to remove a listing, a detail or an address, we keep a minimal
-            record — the listing’s key, the field, or only a one-way hash of the address — so it is
+            record (the listing’s key, the field, or only a one-way hash of the address) so it is
             not added back.
           </li>
           <li>Sign-in accounts: until you ask us to delete them, or after two years unused.</li>

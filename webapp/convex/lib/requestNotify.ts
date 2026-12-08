@@ -116,7 +116,7 @@ export function emailDomain(address: string): string {
 /** The listing as a message names it. */
 export function listingLabel(notice: Pick<RequestNotice, "orgName" | "kind" | "eventKey">) {
   return (
-    notice.orgName ?? (notice.kind === "add" ? "a new listing" : notice.eventKey ? "an event" : "—")
+    notice.orgName ?? (notice.kind === "add" ? "a new listing" : notice.eventKey ? "an event" : "–")
   )
 }
 
@@ -163,7 +163,7 @@ export function buildEmail(
       : notice.message
   const facts: [string, string][] = [
     ["Kind", kindLabel(notice.kind)],
-    ["Listing", notice.orgName ? `${notice.orgName} (${notice.orgKey})` : (notice.orgKey ?? "—")],
+    ["Listing", notice.orgName ? `${notice.orgName} (${notice.orgKey})` : (notice.orgKey ?? "–")],
     ...(notice.eventKey ? ([["Event", notice.eventKey]] as [string, string][]) : []),
     ["From", `${notice.submitterEmail} (unverified)`],
     ...(notice.role ? ([["Role", flatten(notice.role, 100)]] as [string, string][]) : []),

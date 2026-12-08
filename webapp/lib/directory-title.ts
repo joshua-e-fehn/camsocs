@@ -46,7 +46,7 @@ export function directoryTitle(
   state: Pick<DirectoryState, "q" | "categories"> & { page?: number },
   total?: number,
 ): string {
-  if (state.q) return `“${state.q}” — Cambridge societies and clubs`
+  if (state.q) return `“${state.q}”: Cambridge societies and clubs`
   if (state.categories.length === 1) return categoryHubTitle(state.categories[0])
   if (state.page && state.page > 1) return `Cambridge societies & clubs, page ${state.page}`
   return total && total > 0 ? societiesListTitle(total) : DIRECTORY_TITLE

@@ -136,7 +136,7 @@ describe("requireConvexUrls", () => {
     // lib/convex-url.ts. A message that does not say which variable was wrong
     // and what it held sends them to the dashboard to guess.
     expect(() => requireConvexUrls({ ...VALID, NEXT_PUBLIC_CONVEX_URL: "nonsense" })).toThrow(
-      /received "nonsense"/,
+      /Received "nonsense"/,
     )
   })
 })

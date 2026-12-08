@@ -528,7 +528,7 @@ export default async function HomePage() {
         <p className="max-w-3xl border-t pt-5 text-sm leading-relaxed text-muted-foreground">
           <span className="font-serif text-base text-foreground">Sourced, not guessed.</span> Every
           fact on a society’s page links to where it was read. Talks come from talks.cam and
-          departments’ own listings, read by parsers alone — no AI model sees them.{" "}
+          departments’ own listings, read by parsers alone. No AI model sees them.{" "}
           <Link
             href="/about"
             className="inline-flex min-h-6 items-center text-foreground underline underline-offset-4 hover:text-brand-text"

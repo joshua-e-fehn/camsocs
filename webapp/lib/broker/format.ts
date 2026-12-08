@@ -7,7 +7,7 @@ const LONDON = "Europe/London"
 
 /** "7 Oct 2026" from epoch ms or an ISO date. */
 export function formatDate(value: number | string | undefined): string {
-  if (value === undefined || value === "") return "—"
+  if (value === undefined || value === "") return "–"
   const date = typeof value === "number" ? new Date(value) : new Date(`${value}T12:00:00Z`)
   if (Number.isNaN(date.getTime())) return String(value)
   return date.toLocaleDateString("en-GB", {
@@ -20,7 +20,7 @@ export function formatDate(value: number | string | undefined): string {
 
 /** "7 Oct 2026, 14:05". */
 export function formatDateTime(ms: number | undefined | null): string {
-  if (ms === undefined || ms === null) return "—"
+  if (ms === undefined || ms === null) return "–"
   return new Date(ms).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",

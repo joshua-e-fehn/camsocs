@@ -240,7 +240,7 @@ export function BrokerOrgTable() {
                     </button>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {row.level ? humanize(row.level) : "—"}
+                    {row.level ? humanize(row.level) : "–"}
                   </TableCell>
                   <TableCell>
                     <Badge variant={row.status === "active" ? "secondary" : "outline"}>
@@ -248,7 +248,7 @@ export function BrokerOrgTable() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
-                    {row.isCounterpart ? "—" : row.missingFields.length}
+                    {row.isCounterpart ? "–" : row.missingFields.length}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     <NeedOfferChips needs={row.needs} offers={row.offers} max={3} />

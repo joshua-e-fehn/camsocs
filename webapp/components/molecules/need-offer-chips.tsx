@@ -24,7 +24,7 @@ export function NeedOfferChips({
       .filter((e) => e.status !== "rejected")
       .map((e) => ({ ...e, kind: "offers" as const })),
   ]
-  if (chips.length === 0) return <span className="text-xs text-muted-foreground">—</span>
+  if (chips.length === 0) return <span className="text-xs text-muted-foreground">–</span>
   return (
     <div className="flex flex-wrap gap-1">
       {chips.slice(0, max).map((chip) => (

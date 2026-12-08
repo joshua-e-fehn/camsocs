@@ -55,7 +55,7 @@ export function ProfileEventRow({ run, href }: { run: EventRun<EventListItem>; h
   )
 }
 
-/** "N more Cambridge-only events — sign in with your @cam.ac.uk email", or
+/** "N more Cambridge-only events. Sign in with your @cam.ac.uk email", or
  * nothing when there are none (or the count is unknown). */
 export function CamOnlyHint({ count, path }: { count: number | null; path: string }) {
   if (count === null || count <= 0) return null
@@ -63,9 +63,9 @@ export function CamOnlyHint({ count, path }: { count: number | null; path: strin
     <p className="flex items-center gap-2 text-sm text-muted-foreground">
       <LockIcon aria-hidden className="size-4" />
       <span>
-        {count} more Cambridge-only {count === 1 ? "event" : "events"} —{" "}
+        {count} more Cambridge-only {count === 1 ? "event" : "events"}.{" "}
         <Link {...linkProps(camSignInHref(path))} className="underline underline-offset-4">
-          sign in with your @cam.ac.uk email
+          Sign in with your @cam.ac.uk email.
         </Link>
       </span>
     </p>

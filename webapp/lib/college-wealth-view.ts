@@ -28,8 +28,10 @@ import {
   type WealthTotals,
   wealthTotals,
 } from "@/lib/college-wealth"
-import { COLLEGES_PATH } from "@/lib/colleges"
+import { COLLEGES_PATH, possessive } from "@/lib/colleges"
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/page-metadata"
+
+export { possessive } from "@/lib/colleges"
 
 /**
  * What /colleges/wealth shows (ENG-272): the year `resolveWealthYear` picks
@@ -153,12 +155,6 @@ export function staticWealthView(): WealthView {
 }
 
 // --- small facts ---------------------------------------------------------------------------
-
-/** "Trinity’s", "St John’s" (already possessive), "Jesus’", "Queens’". */
-export function possessive(name: string): string {
-  if (/[’']s?$/.test(name)) return name
-  return name.endsWith("s") ? `${name}’` : `${name}’s`
-}
 
 /** "30 June 2025" (long month: the snippet sentence). */
 const LONG_MONTHS = [

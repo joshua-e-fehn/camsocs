@@ -249,7 +249,7 @@ describe("text and numbers", () => {
   })
 
   test("formatDuration", () => {
-    expect(formatDuration(null)).toBe("—")
+    expect(formatDuration(null)).toBe("–")
     expect(formatDuration(850)).toBe("850 ms")
     expect(formatDuration(4_200)).toBe("4.2 s")
     expect(formatDuration(185_000)).toBe("3 min 05 s")
@@ -257,7 +257,7 @@ describe("text and numbers", () => {
   })
 
   test("formatCount", () => {
-    expect(formatCount(null)).toBe("—")
+    expect(formatCount(null)).toBe("–")
     expect(formatCount(1204)).toBe("1,204")
   })
 

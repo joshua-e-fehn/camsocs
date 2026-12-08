@@ -82,7 +82,7 @@ function Row({ department, number }: { department: TalkDepartment; number: numbe
               {formatDayShort(londonIsoDate(department.nextStartsAt))}
             </>
           ) : (
-            <span aria-hidden>—</span>
+            <span aria-hidden>–</span>
           )}
         </span>
       </Link>
@@ -172,7 +172,7 @@ export default async function TalkDepartmentsPage({ searchParams }: Props) {
           </h1>
           <p className="max-w-2xl text-pretty text-muted-foreground sm:text-lg">
             {real.length > 0
-              ? `${real.length} departments and institutes across the six Schools and beyond; ${active} have talks in the next four weeks — ${upcoming} in all.`
+              ? `${real.length} departments and institutes across the six Schools and beyond; ${active} have talks in the next four weeks (${upcoming} talks in all).`
               : "The department index could not be read just now. Try again in a moment."}
           </p>
         </div>

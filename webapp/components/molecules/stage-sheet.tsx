@@ -155,7 +155,7 @@ function SheetBody({
       <Section title={single ? "This run" : "Newest result"}>
         <Metrics
           rows={[
-            ["Run", view.runKey ?? "—"],
+            ["Run", view.runKey ?? "–"],
             ["Started", formatDateTime(view.startedAt)],
             ["Duration", formatDuration(view.durationMs)],
             ["Yield", formatCount(view.yield)],
@@ -182,9 +182,9 @@ function SheetBody({
         ) : (
           <Metrics
             rows={[
-              ["Median", view.median === null ? "—" : formatCount(view.median)],
+              ["Median", view.median === null ? "–" : formatCount(view.median)],
               ["Runs in the median", formatCount(view.medianSamples)],
-              ["Latest ÷ median", ratio === null ? "—" : percent(ratio)],
+              ["Latest ÷ median", ratio === null ? "–" : percent(ratio)],
             ]}
           />
         )}

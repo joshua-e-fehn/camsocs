@@ -1,4 +1,3 @@
-import { ArrowUpRightIcon } from "lucide-react"
 import Link from "next/link"
 import { ExternalLink } from "@/components/molecules/external-link"
 import { formatEventWhen } from "@/lib/calendar"
@@ -61,7 +60,6 @@ export function SocietyFormalRow({
           className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border px-2.5 py-1 text-xs font-medium text-brand-text transition-colors duration-150 hover:border-foreground/30 hover:bg-muted/60 sm:self-baseline"
         >
           Book / Sign up
-          <ArrowUpRightIcon aria-hidden className="size-3.5" />
         </ExternalLink>
       )}
     </li>

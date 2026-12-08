@@ -334,7 +334,7 @@ export function EventChip({
       )}
       title={[formatEventWhen(event), spokenTitle(event.title), organiserLine(event)]
         .filter(Boolean)
-        .join(" — ")}
+        .join(" · ")}
     >
       <span
         aria-hidden

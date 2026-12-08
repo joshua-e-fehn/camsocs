@@ -153,7 +153,7 @@ export function BrokerGraph() {
     <>
       <BrokerPageHeader
         title="Graph"
-        description="Sponsors, co-hosts, sister societies and affiliations, your outreach — and who could usefully meet."
+        description="See sponsors, co-hosts, sister societies, affiliations and your outreach. Find people who could usefully meet."
       />
 
       <div className="flex flex-col gap-2">

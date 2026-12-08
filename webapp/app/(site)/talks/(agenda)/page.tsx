@@ -28,7 +28,7 @@ import { stripAnchor } from "@/lib/week-strip"
 type Props = { searchParams: Promise<SearchParams> }
 
 const DESCRIPTION =
-  "Public seminars, lectures and workshops across Cambridge departments, day by day — filter by School, department or kind, and subscribe in your own calendar."
+  "Public seminars, lectures and workshops across Cambridge departments, day by day. Filter by School, department or kind, and subscribe in your own calendar."
 
 /** The `?dept=` department, for the title and description (the page's own
  * preload of the departments is opaque to the metadata). */
@@ -57,7 +57,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const department = await departmentName(state.dept)
   const { title, absolute } = talksPageTitle(state, department?.shortName)
   const description = department
-    ? `Public seminars, lectures and workshops in ${department.name}, Cambridge, day by day — and subscribe in your own calendar.`
+    ? `Public seminars, lectures and workshops in ${department.name}, Cambridge, day by day. Subscribe in your own calendar.`
     : DESCRIPTION
   const base = pageMetadata({ title, description, path: canonical })
   return {

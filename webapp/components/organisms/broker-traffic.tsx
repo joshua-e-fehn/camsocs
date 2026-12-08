@@ -234,7 +234,7 @@ export function BrokerTraffic() {
     setRefreshing(true)
     await runWithToast(
       refreshTraffic({}),
-      "Reading PostHog and Search Console — the numbers update shortly",
+      "Reading PostHog and Search Console. The numbers will update shortly.",
     )
     setRefreshing(false)
   }
@@ -294,7 +294,7 @@ export function TrafficView({
 
       {traffic === null && (
         <p className="text-sm text-muted-foreground">
-          Not read yet: it is read hourly — or now, with “Refresh traffic”.
+          No traffic data yet. It updates hourly, or you can choose “Refresh traffic”.
         </p>
       )}
       {traffic && (
@@ -322,7 +322,7 @@ export function TrafficView({
                 <StatTile
                   emphasis
                   label="Page loads, 30 days"
-                  value={server ? count.format(server.visits) : "—"}
+                  value={server ? count.format(server.visits) : "–"}
                   hint={
                     server
                       ? `${count.format(server.visits7d)} in 7 days · every visitor, counted by our server`
@@ -331,7 +331,7 @@ export function TrafficView({
                 />
                 <StatTile
                   label="Visitors, 30 days"
-                  value={posthog ? count.format(posthog.visitors) : "—"}
+                  value={posthog ? count.format(posthog.visitors) : "–"}
                   hint={
                     posthog
                       ? `${count.format(posthog.visitors7d)} in the last 7 days · consented only`
@@ -340,7 +340,7 @@ export function TrafficView({
                 />
                 <StatTile
                   label="Pageviews, 30 days"
-                  value={posthog ? count.format(posthog.pageviews) : "—"}
+                  value={posthog ? count.format(posthog.pageviews) : "–"}
                   hint={
                     posthog
                       ? `${count.format(posthog.pageviews7d)} in 7 days · ${count.format(posthog.sessions)} sessions`
@@ -349,17 +349,17 @@ export function TrafficView({
                 />
                 <StatTile
                   label="Google clicks, 28 days"
-                  value={gsc ? count.format(gsc.clicks) : "—"}
+                  value={gsc ? count.format(gsc.clicks) : "–"}
                   hint={gsc ? `${count.format(gsc.impressions)} impressions` : "Search Console"}
                 />
                 <StatTile
                   label="Google CTR"
-                  value={gsc ? `${(gsc.ctr * 100).toFixed(1)}%` : "—"}
+                  value={gsc ? `${(gsc.ctr * 100).toFixed(1)}%` : "–"}
                   hint={gsc ? "clicks ÷ impressions" : "Search Console"}
                 />
                 <StatTile
                   label="Average position"
-                  value={gsc && gsc.impressions > 0 ? gsc.position.toFixed(1) : "—"}
+                  value={gsc && gsc.impressions > 0 ? gsc.position.toFixed(1) : "–"}
                   hint={gsc ? "in Google results (1 = top)" : "Search Console"}
                 />
               </>

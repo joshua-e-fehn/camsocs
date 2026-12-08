@@ -478,7 +478,7 @@ function CollegesCard({
 }) {
   const cell = (count: number) => (
     <TableCell className={cn("text-right font-mono tabular-nums", count === 0 && "text-faint")}>
-      {count === 0 ? "—" : n(count)}
+      {count === 0 ? "–" : n(count)}
     </TableCell>
   )
   return (
@@ -531,7 +531,7 @@ function CollegesCard({
                   {cell(line.theatre)}
                   {cell(line.other)}
                   <TableCell className="text-right font-mono tabular-nums">
-                    {line.total ? percent(line.share) : "—"}
+                    {line.total ? percent(line.share) : "–"}
                   </TableCell>
                 </TableRow>
               ))}

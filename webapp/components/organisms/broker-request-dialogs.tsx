@@ -137,7 +137,7 @@ export function AcceptCorrectionsDialog({
                 ? "The request agent drafted these values: edit or drop any, then confirm. "
                 : ""}
               Each value becomes an owner-confirmed claim on {request.org?.name ?? "the listing"}{" "}
-              and outranks every harvested source. The sender&apos;s address is unverified — check
+              and outranks every harvested source. The sender&apos;s address is unverified. Check
               the values first.
             </DialogDescription>
           </DialogHeader>
@@ -483,9 +483,9 @@ export function AcceptRemovalDialog({
                 autoComplete="off"
               />
               <FieldDescription>
-                First and last name. Cut out of every public text — descriptions, event titles,
-                speakers — on every listing and event, and refused from now on. Stored only as a
-                hash.
+                First and last name. Cut out of every public text on all listings and events
+                (including descriptions, event titles and speaker names) and blocked from future
+                imports. Stored only as a hash.
               </FieldDescription>
             </Field>
           )}

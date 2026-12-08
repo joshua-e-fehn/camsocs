@@ -130,7 +130,7 @@ function sourceRef(url: string | undefined): SourceRef {
 
 /** A claimed value as one line of text, for a conflicting reading. */
 export function formatReading(value: unknown): string {
-  if (value === null || value === undefined) return "—"
+  if (value === null || value === undefined) return "–"
   if (typeof value === "string") return value
   if (typeof value === "boolean") return value ? "Yes" : "No"
   if (typeof value === "number") return String(value)
