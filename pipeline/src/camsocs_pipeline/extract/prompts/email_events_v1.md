@@ -25,7 +25,7 @@ Quotes and copying
 - "price_text" is the exact price words ("£3 members / £5 non-members", "Free!"). "free" is true only if the email says it is free. Prices in pence: £3 → 300.
 
 Classification
-- "event_type" is one of: talk, social, performance, competition, match, workshop, trip, formal, careers, meeting, training, worship, fair, other.
+- "event_type" is one of: talk, social, performance, competition, match, workshop, trip, formal, careers, meeting, training, worship, fair, other. Use "formal" for college formal halls, superhalls, grad halls, BA feasts, and society black-tie or annual/termly dinners hosted at a college.
 - "members_only" is true if the email says the event is only for members (e.g. "members only", "for members of the society"); put the exact words in "members_only_quote". Open events and "members get a discount" are not members-only.
 - "cancelled" is true only if the email says the event is cancelled or postponed. "tbc" is true if the date, time or venue is marked TBC.
 - "speakers": only names the email gives for speakers or performers of that event, with their affiliation if stated. Never include committee members who merely signed the email.

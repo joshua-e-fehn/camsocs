@@ -65,16 +65,18 @@ export function useToggleFormalAlert() {
 }
 
 /**
- * Society-organised formals in the next 8 weeks, annotated with the college
+ * Society-organised formals in the next six months, annotated with the college
  * whose hall they dine in (ENG-353). Read only in the browser after hydration
- * so static pages (`/formals/<slug>`, `/formals/tracker`) stay anonymous and
- * prerendered.
+ * so static pages (`/formals`, `/formals/<slug>`, `/formals/tracker`) stay
+ * anonymous and prerendered. Pass `enabled = false` when a signed-out visitor
+ * already has the server-rendered public list.
  */
-export function useUpcomingSocietyFormals(): MatchedSocietyFormal[] | undefined {
+export function useUpcomingSocietyFormals(enabled = true): MatchedSocietyFormal[] | undefined {
   const [hydrated, setHydrated] = useState(false)
   useEffect(() => setHydrated(true), [])
+  const active = hydrated && enabled
   const windowArgs = useMemo(() => {
-    if (!hydrated) return "skip" as const
+    if (!active) return "skip" as const
     const today = londonIsoDate(Date.now())
     return {
       from: londonMidnight(today),
@@ -83,9 +85,9 @@ export function useUpcomingSocietyFormals(): MatchedSocietyFormal[] | undefined 
       includeTakingPart: false,
       university: "hide" as const,
     }
-  }, [hydrated])
+  }, [active])
   const events = useQuery(api.events.list, windowArgs)
-  const venues = useQuery(api.venues.list, hydrated ? {} : "skip")
+  const venues = useQuery(api.venues.list, active ? {} : "skip")
   return useMemo(() => {
     if (events === undefined || venues === undefined) return undefined
     return annotateSocietyFormals(events, venues)

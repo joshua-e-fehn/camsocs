@@ -1,7 +1,9 @@
 "use client"
 
+import { useConvexAuth } from "convex/react"
 import { useMemo, useState } from "react"
 import { SocietyFormalRow } from "@/components/molecules/society-formal-row"
+import { useUpcomingSocietyFormals } from "@/hooks/convex/formals"
 import { collegesWithSocietyFormals, type MatchedSocietyFormal } from "@/lib/formal-events"
 
 const PILL_BASE =
@@ -24,15 +26,19 @@ export function SocietyFormalsList({
   limit?: number
   empty: string
 }) {
+  const { isAuthenticated } = useConvexAuth()
+  const liveItems = useUpcomingSocietyFormals(isAuthenticated)
+  const activeItems = isAuthenticated && liveItems !== undefined ? liveItems : items
+
   const [selectedCollegeKey, setSelectedCollegeKey] = useState<string | null>(null)
-  const collegeOptions = useMemo(() => collegesWithSocietyFormals(items), [items])
+  const collegeOptions = useMemo(() => collegesWithSocietyFormals(activeItems), [activeItems])
 
   const filtered = useMemo(() => {
-    if (!selectedCollegeKey) return items
-    return items.filter((item) => item.college?.key === selectedCollegeKey)
-  }, [items, selectedCollegeKey])
+    if (!selectedCollegeKey) return activeItems
+    return activeItems.filter((item) => item.college?.key === selectedCollegeKey)
+  }, [activeItems, selectedCollegeKey])
 
-  if (items.length === 0) {
+  if (activeItems.length === 0) {
     return <p className="text-sm text-muted-foreground">{empty}</p>
   }
 
@@ -49,7 +55,7 @@ export function SocietyFormalsList({
             aria-pressed={selectedCollegeKey === null}
             className={`${PILL_BASE} ${selectedCollegeKey === null ? PILL_ACTIVE : PILL_IDLE}`}
           >
-            All ({items.length})
+            All ({activeItems.length})
           </button>
           {collegeOptions.map(({ college, count }) => {
             const active = selectedCollegeKey === college.key

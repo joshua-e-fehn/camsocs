@@ -123,7 +123,7 @@ function inFullTerm(clock: TermClock | null): boolean | null {
   )
 }
 
-/** Formals societies list in the next eight weeks, annotated with their host
+/** Formals societies list in the next six months, annotated with their host
  * college when identifiable (ENG-353), or null when Convex cannot be read. The
  * window starts at London midnight, so the cache key holds for the day. */
 async function loadSocietyFormals() {
@@ -494,7 +494,7 @@ export default async function FormalsPage() {
           <p className="max-w-3xl text-sm text-muted-foreground">
             Don’t know anyone at a college? Societies regularly book college halls for their own
             formals. Join or book through a society’s listing to dine there. Formals listed on
-            CAMsocs for the next eight weeks, filterable by college.
+            CAMsocs for the next six months, filterable by college.
           </p>
           {societyFormals === null ? (
             <p className="text-sm text-muted-foreground">
@@ -508,7 +508,7 @@ export default async function FormalsPage() {
             <SocietyFormalsList
               items={societyFormals}
               limit={24}
-              empty="No society has listed a formal in the next eight weeks. Swaps are often announced only on JCR and MCR mailing lists, so ask your common room."
+              empty="No society has listed a formal in the next six months. Swaps are often announced only on JCR and MCR mailing lists, so ask your common room."
             />
           )}
           <p className="text-sm">
