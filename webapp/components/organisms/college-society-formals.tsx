@@ -43,7 +43,7 @@ export function CollegeSocietyFormals({
         </p>
       ) : matching.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No society has listed a formal at {collegeShortName} in the next eight weeks. Browse{" "}
+          No society has listed a formal at {collegeShortName} in the next six months. Browse{" "}
           <Link href={`${FORMALS_PATH}#society-formals`} className={LINK}>
             all upcoming society formals
           </Link>{" "}

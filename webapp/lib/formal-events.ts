@@ -6,9 +6,9 @@ import { COLLEGE_INFO, type CollegeInfo, type CollegeRef } from "./colleges"
  * are not a member and have no host there. Pure, deterministic, no network.
  */
 
-/** How far ahead society formals are surfaced on the formals pages (8 weeks,
- * roughly a Full Term; well inside `events.list`'s 186-day limit). */
-export const SOCIETY_FORMALS_WINDOW_DAYS = 56
+/** How far ahead society formals are surfaced on the formals pages (180 days,
+ * roughly six months / two terms; inside `events.list`'s 186-day limit). */
+export const SOCIETY_FORMALS_WINDOW_DAYS = 180
 
 /** The slice of `EventListItem` a formal list row needs. */
 export type FormalEventItem = {
